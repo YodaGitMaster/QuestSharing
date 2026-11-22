@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.32)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.33)
 
 ## Beta waypoint navigation
 
@@ -14,12 +14,14 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.32/QuestSharing-WindowsNavigation-0.4.32.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.33/QuestSharing-WindowsNavigation-0.4.33.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
 
 1. In WoW, use windowed or borderless mode, open **Settings > Beta**, and enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, hold **Ctrl** and left-click a destination; wait for SPF's route and arrow.
-3. Run **StartNavigation.cmd**, focus WoW and press **F8**. It holds **W** to move and **Left/Right arrows** to turn toward SPF's next bend; use those keys' normal movement bindings.
-4. **F8** toggles steering; **F9** or **Escape** exits and releases its keys. Lost WoW focus, missing/stale data, combat, typing, death/taxi travel or no position/heading progress disarms it; refocus WoW and press F8 to restart.
+3. Close any older navigation companion, then run **StartNavigation.cmd** to open the movable, always-on-top navigation menu. Click **Start in 5 seconds**, then click or Alt-Tab back into WoW before the countdown ends. Steering starts only with WoW focused and live usable route feedback. It holds **W** to move and **Left/Right arrows** to turn; use those keys' normal movement bindings.
+4. Click **Stop** or press **Escape** to release movement. **Quit** or closing the menu also stops it. Lost WoW focus, missing/stale data, combat, typing, death/taxi travel or no position/heading progress disarms it; use Start again to resume.
+
+**F8 is not required.** Keyboard shortcuts are off by default, so use the buttons if F8 opens your bags. The menu shows stopped/countdown/steering status, next-turn distance and heading error. Optional start/stop keys can be selected while stopped, then enabled; these keys also reach WoW, so choose unused bindings.
 
 A virtual environment is **optional**: the companion uses only Python's standard library, so there is nothing to install with pip. Open **PowerShell in the extracted folder containing `navigate.py`** and run:
 
@@ -27,7 +29,7 @@ A virtual environment is **optional**: the companion uses only Python's standard
 py -3 .\navigate.py
 ```
 
-To preview the intended keys without sending input, run this instead, then press **F9** to exit:
+To preview the intended keys without sending input, run this instead, then click **Quit** to exit:
 
 ```powershell
 py -3 .\navigate.py --dry-run
@@ -42,9 +44,17 @@ py -3 -m venv .venv
 
 On later runs, use only the second command; add `--dry-run` for a preview. Activation is unnecessary when using the environment's Python path ([Python documentation](https://docs.python.org/3/library/venv.html#how-venvs-work)). `StartNavigation.cmd` uses `py -3` when available; use the explicit `.venv` command above when you want that environment.
 
+For the original console interface, explicitly choose console mode and unused shortcuts:
+
+```powershell
+py -3 .\navigate.py --no-gui --start-key F10 --stop-key F11
+```
+
+In console mode the stop key or Escape exits. In menu mode Escape stops without closing the panel.
+
 The opt-in colored strip at the game window's upper-left supplies live steering feedback. The companion starts disarmed, reads screen pixels and uses Windows keyboard input; it does not read game memory. Turn either Beta switch off or clear the waypoint to stop navigation. `StartNavigation.cmd --dry-run` shows intended keys without pressing them. The companion handles walking/turning only, with no jumping, combat, dialog actions or blind unsticking.
 
-Protocol round trips and simulated routes with both left and right turns pass. **Native Windows screen capture, key input and real character movement remain unverified on the development Mac**; begin with a short clear path. See the companion README for setup, pixel/display troubleshooting and controls.
+Protocol round trips, simulated routes with both left and right turns, countdown/focus guards and real Tk button/layout checks pass. **Native Windows screen capture, key input and real character movement remain unverified on the development Mac**; begin with a short clear path. See the companion README for setup, pixel/display troubleshooting and controls.
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -830,7 +840,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.32), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.33), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.
