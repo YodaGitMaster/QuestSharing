@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.32
+- Added a separate **Windows keyboard navigation companion** and **Settings > Beta > Enable Windows controller data strip** (off by default). With SPF guiding a measured walking leg, the companion reads live direction/position feedback and steers using W and the Left/Right arrow keys. Run StartNavigation.cmd on the WoW PC, focus the game and press F8 to start; F8 toggles, F9 or Escape exits. Requires Python 3.8+ with no extra packages. Download the Windows companion ZIP separately from the addon ZIP.
+- Keyboard steering starts disarmed and stops on lost focus, missing/stale/invalid data, combat/typing/death/taxi, or six seconds without position or heading progress. Turning either Beta switch off or clearing the waypoint stops feedback. Includes --dry-run to inspect intended keys without input. This experimental controller is tested with cross-language telemetry checks and simulated movement; native Windows/WoW capture, input and physical movement still need verification.
+- Fixed Beta saying **Finding a walking route...** while the route and arrow were already guiding: SPF's background refinement can remain pending after the current walking leg is measured; Beta now shows **Following** for that usable leg while retaining Finding for previews and initial work.
+
 ## 0.4.31
 - New **Settings > Beta > Navigate to my map waypoint** (off by default). Enable it, then place a waypoint on the world map: Shortest Path Forever supplies a walking route, map/minimap guidance and direction arrow. Changing the waypoint updates the destination; clearing it or switching Beta navigation off cancels only its own route. **Navigate now** retries the current pin; **Stop** disables the feature. Requires SPF API 2.6+ with Journeys enabled. You move your character yourself; roads-only travel is not guaranteed. This experimental integration is verified in the Lua 5.1 harness, but still needs a real-client waypoint/route check.
 - Beta navigation waits through combat and SPF loading, reports missing providers and failed walking routes, and respects arrival, cancellation and another guide taking over without repeatedly restarting the same pin. It works independently of the Quest guide and World map tools switches.

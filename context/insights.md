@@ -611,3 +611,6 @@
 - 2026-11-21: WoW runs every addon file before SavedVariables load, so a per-file "skip if off" guard cannot work. Gate at dispatch instead (ns.on / ns.after tags + Core dispatcher). Reset the module tag at the top-level event, or the last loaded file's tag sticks to UI callbacks.
 
 - 2026-11-22: Latest source 32e8ec4 removes intrusive overlays and improves Tools; its TOC/README still say 0.4.22 while published distribution is 0.4.30. Release must use 0.4.31 and preserve published changelog history. SPF walking policy requires API2.6+, so older NavigateRoute cannot be trusted to honor extra options.
+
+- 2026-11-22: User confirms route/arrow visible; SPF detection now succeeds. Original requested “navigate” meant actual keyboard movement; Windows confirmed. Added external controller with opt-in screen telemetry rather than protected addon movement calls. Protocol round trips actual Lua data to Python; simulated north/west/right steering and stop guards pass. Physical Windows/WoW not tested.
+- Reproduced stale Finding status with pending=true plus measured current walk: SPF APIStops.State explicitly combines pending with replanning. Fix requires measured current leg with preview/settling false before displaying Following during background work; current-leg index matters.

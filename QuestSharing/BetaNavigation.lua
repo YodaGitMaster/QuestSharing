@@ -88,8 +88,12 @@ local function update()
                     stopOwned()
                     status("No walking route (" .. tostring(state.failure) .. "). Try another waypoint.")
                 else
+                    local leg = type(state.legs) == "table" and state.legs[state.index or 1]
+                    -- SPF can refine a route while its measured current leg already guides the player.
+                    local following = not state.preview and not state.settling and type(leg) == "table"
+                        and leg.mode == "walk" and leg.measured == true
                     status(state.blocked and "Navigation paused (" .. tostring(state.blocked) .. ")."
-                        or state.pending and "Finding a walking route to your waypoint..."
+                        or (state.pending and not following) and "Finding a walking route to your waypoint..."
                         or "Following your waypoint. Use SPF's map route and direction arrow.")
                 end
             end

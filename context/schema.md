@@ -11,7 +11,7 @@ Last updated: 2026-11-21
 - Ingredient hints retain direct installed Questie drops/vendors/NPC min/max/spawns, existing zone ranges, seven guide-backed water examples and optional AnglerAtlas estimates. Modern TooltipDataProcessor with guarded legacy fallback decorates ingredient IDs, excluding recipe books. Unavailable data is labelled; no runtime network downloads.
 
 ## Addon loading and persistence
-- `QuestSharing/QuestSharing.toc`: Interface 16001, version 0.4.31; declares file load order and SavedVariables.
+- `QuestSharing/QuestSharing.toc`: Interface 16001, version 0.4.32; declares file load order and SavedVariables.
 - Lua modules receive `local ADDON, ns = ...`; `ns` is the shared namespace, not a class.
 - `Core.lua`: `ns.defaults`; `ns.db` initially copies defaults. On `ADDON_LOADED`, missing settings are filled and `ns.db` aliases saved `QuestSharingDB`; current `dbVersion = 3`.
 - SavedVariables: `QuestSharingDB` (settings), `QuestSharingLog` (debug log), `QuestSharingCache` (saved QuestieDB ID lists, 2026-11-19); persisted by the game.
@@ -238,3 +238,10 @@ Last updated: 2026-11-21
   targets: `{id, name, kind="pickup"|"leadin", pickup=place, turnIn=place, unlocks={questID}}`, place = `{source={name}, point={map,x,y,dungeon}}`.
 
 - 2026-11-22: `betaWaypointNavigation` (false) in QuestSharingDB; transient BetaNavigation state holds normalized native waypoint, attempted key and provider ownership, no persisted route/cache. Native `uiMapID, position:GetXY()` -> SPF `{map,x,y,title}`; owner `QuestSharingBetaWaypoint`, policy `walking`; SPF API v2 minor >=6 required.
+
+## Windows controller telemetry — 2026-11-22
+- `betaControlTelemetry=false` in QuestSharingDB; strip visible only with master + Beta waypoint + telemetry on. Independent of other module switches.
+- Physical 40x8 strip at game-client (8,8); five 8x8 RGB tiles. Sentinels `(33,212,99)` and `(221,51,173)`; bytes `[version=1,seqLo,seqHi,flags,angleLo,angleHi,distLo,distHi,xor]`. XOR of first8 bytes; seq wraps65536. Angle uint16 maps [-pi,pi], counterclockwise positive=left; distance uint16 tenths of a yard to next bend.
+- Flags:1 usable measured own walking leg;2 blocked (combat/death/taxi/typing);4 player position changed. Telemetry ticks10Hz; companion reads20Hz. Invalid APIs/coordinates/cross-map/failures/previews fail closed. No route or controller state saved.
+- `companion/navigate.py` uses stdlib only on Windows, starts disarmed; F8 rising-edge arm/toggle, F9/Escape exit. Requires2 live frames, foreground WoW process, checksum/version, seq freshness<=0.75s. W forward only abs(error)<0.65rad; turn arrows beyond0.12rad; hold at2.5yd; six seconds without position/heading progress disarms. Enter/modifiers, invalid/blocked data or focus loss release movement keys. No native Windows input test available on hostMac.
+- Companion ZIP separate from addon: `navigate.py`, `StartNavigation.cmd`, `README.txt`, generated `VERSION.txt`; builder tools/build_windows_companion.py validates manifest and source bytes.

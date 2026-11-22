@@ -196,6 +196,29 @@ def test_settings_beta_controls_work_and_sidebar_fits():
     assert g.eval("BETA_NAV_BOTTOM <= BETA_NAV_LIMIT")
 
 
+def test_measured_current_walk_is_followed_while_spf_refines_in_background():
+    g = game("PIN_AT(.1,.2)")
+    enable(g)
+    g.run('''ShortestPathForever.API.JourneyState = function()
+        return {owner=CURRENT, pending=true, settling=false, preview=false, index=1,
+                legs={{mode="walk", measured=true}}}
+    end''')
+    g.advance(1)
+    assert "Following your waypoint" in g.eval("NS.betaNavigation.status()")
+    assert g.eval("#CALLS") == 1
+
+
+def test_preview_settling_and_unmeasured_current_leg_still_show_finding():
+    for flags in ('preview=true', 'settling=true', 'index=2'):
+        g = game("PIN_AT(.1,.2)")
+        enable(g)
+        g.run('''ShortestPathForever.API.JourneyState = function()
+            local s={owner=CURRENT,pending=true,index=1,legs={{mode="walk",measured=true},{mode="walk",measured=false}}}
+            s.''' + flags + '''; return s end''')
+        g.advance(1)
+        assert "Finding a walking route" in g.eval("NS.betaNavigation.status()")
+
+
 if __name__ == "__main__":
     import sys
     failed = 0

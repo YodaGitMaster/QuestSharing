@@ -2,15 +2,28 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.31)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.32)
 
 ## Beta waypoint navigation
 
-Install [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) with API 2.6 or later and enable its Journeys. Open `/qs settings` > **Beta**, turn on **Navigate to my map waypoint**, then place a normal waypoint on the world map. SPF draws the walking route on the map and minimap and supplies its direction arrow; you move your character yourself.
+Install [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) with API 2.6 or later and enable its Journeys. Open `/qs settings` > **Beta**, turn on **Navigate to my map waypoint**, then place a normal waypoint on the world map. SPF draws the walking route on the map and minimap and supplies its direction arrow. For automatic keyboard steering on Windows, install the separate companion below.
 
 Changing the waypoint changes the destination. Clearing it or pressing **Stop** ends Beta navigation; Stop also turns the switch off. **Navigate now** enables navigation or retries the current waypoint. The Beta page shows waiting, unavailable, failed and arrival status. Combat delays starting the route. After arrival, manual cancellation or another guide taking over, the same pin does not start again until you retry or change it. Enabling this tool or choosing a new destination replaces current SPF guidance; stopping it cancels only its own route.
 
 This is experimental and off by default. Walking routes exclude transport and may take off-road shortcuts; roads-only travel is not guaranteed. Quest guide planning is unchanged, and this feature works with the Quest guide and World map tools switched off. Automated lifecycle checks pass in Lua 5.1; the native waypoint/SPF map-and-arrow behavior still needs in-game confirmation.
+
+### Windows keyboard steering (experimental)
+
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.32/QuestSharing-WindowsNavigation-0.4.32.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
+
+1. In WoW, use windowed or borderless mode, open **Settings > Beta**, and enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
+2. Press **M**, hold **Ctrl** and left-click a destination; wait for SPF's route and arrow.
+3. Run **StartNavigation.cmd**, focus WoW and press **F8**. It holds **W** to move and **Left/Right arrows** to turn toward SPF's next bend; use those keys' normal movement bindings.
+4. **F8** toggles steering; **F9** or **Escape** exits and releases its keys. Lost WoW focus, missing/stale data, combat, typing, death/taxi travel or no position/heading progress disarms it; refocus WoW and press F8 to restart.
+
+The opt-in colored strip at the game window's upper-left supplies live steering feedback. The companion starts disarmed, reads screen pixels and uses Windows keyboard input; it does not read game memory. Turn either Beta switch off or clear the waypoint to stop navigation. `StartNavigation.cmd --dry-run` shows intended keys without pressing them. The companion handles walking/turning only, with no jumping, combat, dialog actions or blind unsticking.
+
+Protocol round trips and simulated routes with both left and right turns pass. **Native Windows screen capture, key input and real character movement remain unverified on the development Mac**; begin with a short clear path. See the companion README for setup, pixel/display troubleshooting and controls.
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -796,7 +809,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.31), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.32), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.

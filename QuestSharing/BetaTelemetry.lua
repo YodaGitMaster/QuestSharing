@@ -1,0 +1,114 @@
+-- BetaTelemetry.lua: opt-in pixel feedback for the external Windows movement controller.
+local ADDON, ns = ...
+ns.inModule(nil)
+local T = {}
+ns.betaTelemetry = T
+local OWNER = "QuestSharingBetaWaypoint"
+local frame, tiles, timer, seq, lastX, lastY, lastMap = nil, nil, nil, 0
+local PI, TURN = math.pi, 2 * math.pi
+
+local function finite(n) return type(n) == "number" and n == n and n > -math.huge and n < math.huge end
+local function active() return ns.db.enabled and ns.db.betaWaypointNavigation and ns.db.betaControlTelemetry end
+local function world(map, x, y)
+    if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end
+    local continent, p = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(x, y))
+    if not p then return end
+    local wx, wy = p:GetXY()
+    if finite(wx) and finite(wy) then return wx, wy, continent end
+end
+
+local function sample()
+    if not active() then return 0, 0, 0 end
+    if (InCombatLockdown and InCombatLockdown()) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))
+        or (UnitOnTaxi and UnitOnTaxi("player")) or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then return 2, 0, 0 end
+    local api = type(ShortestPathForever) == "table" and ShortestPathForever.API
+    if not (type(api) == "table" and type(api.Guidance) == "function" and type(api.JourneyState) == "function") then return 0, 0, 0 end
+    local state, guidance = api.JourneyState(), api.Guidance()
+    if not (type(state) == "table" and state.owner == OWNER and not state.blocked and not state.failure
+        and not state.preview and not state.settling and type(guidance) == "table" and guidance.owner == OWNER) then return 0, 0, 0 end
+    local leg = type(state.legs) == "table" and state.legs[state.index or 1]
+    if not (leg and leg.mode == "walk" and leg.measured) then return 0, 0, 0 end
+    local point = guidance.point
+    if not (type(point) == "table" and finite(point.map) and finite(point.x) and finite(point.y)
+        and point.x >= 0 and point.x <= 1 and point.y >= 0 and point.y <= 1) then return 0, 0, 0 end
+    local tx, ty, targetMap = world(point.map, point.x, point.y)
+    local px, py, _, playerMap
+    if UnitPosition then px, py, _, playerMap = UnitPosition("player") end
+    if not (finite(px) and finite(py) and playerMap == targetMap) then
+        local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+        local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
+        if not pos then return 0, 0, 0 end
+        local x, y = pos:GetXY()
+        px, py, playerMap = world(map, x, y)
+    end
+    local facing = GetPlayerFacing and GetPlayerFacing()
+    if not (finite(tx) and finite(ty) and finite(px) and finite(py) and finite(facing) and playerMap == targetMap) then return 0, 0, 0 end
+    local moved = lastMap == playerMap and lastX and (px - lastX)^2 + (py - lastY)^2 > 0.0025
+    lastX, lastY, lastMap = px, py, playerMap
+    local dx, dy = tx - px, ty - py
+    -- World x points north and y west; positive heading error turns left, like GetPlayerFacing.
+    local error = (math.atan2(dy, dx) - facing + PI) % TURN - PI
+    return moved and 5 or 1, error, math.sqrt(dx * dx + dy * dy)
+end
+
+local function xor(a, b)
+    local value, place = 0, 1
+    for _ = 1, 8 do
+        if a % 2 ~= b % 2 then value = value + place end
+        a, b, place = math.floor(a / 2), math.floor(b / 2), place * 2
+    end
+    return value
+end
+
+function T.packet()
+    seq = (seq + 1) % 65536
+    local ok, flags, error, distance = pcall(sample)
+    if not ok then flags, error, distance = 0, 0, 0 end
+    local angle = math.floor(((error + PI) % TURN) / TURN * 65535 + 0.5)
+    local yards = math.min(65535, math.floor(distance * 10 + 0.5))
+    local bytes = { 1, seq % 256, math.floor(seq / 256), flags, angle % 256, math.floor(angle / 256), yards % 256, math.floor(yards / 256) }
+    local checksum = 0
+    for _, byte in ipairs(bytes) do checksum = xor(checksum, byte) end
+    return { {33,212,99}, {221,51,173}, {bytes[1],bytes[2],bytes[3]}, {bytes[4],bytes[5],bytes[6]}, {bytes[7],bytes[8],checksum} }
+end
+
+local function build()
+    if frame then return end
+    frame = CreateFrame("Frame", "QuestSharingBetaTelemetry", UIParent)
+    frame:SetFrameStrata("TOOLTIP")
+    local scale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+    if scale > 0 then frame:SetScale(1 / scale) end
+    frame:SetWidth(40); frame:SetHeight(8)
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 8, -8)
+    frame:EnableMouse(false)
+    tiles = {}
+    for i = 1, 5 do
+        local tile = frame:CreateTexture(nil, "OVERLAY")
+        tile:SetWidth(8); tile:SetHeight(8)
+        tile:SetPoint("TOPLEFT", frame, "TOPLEFT", (i - 1) * 8, 0)
+        tiles[i] = tile
+    end
+end
+
+local function pulse()
+    timer = nil
+    if not active() then if frame then frame:Hide() end; return end
+    build()
+    for i, rgb in ipairs(T.packet()) do tiles[i]:SetColorTexture(rgb[1]/255, rgb[2]/255, rgb[3]/255, 1) end
+    frame:Show()
+    timer = ns.after(0.1, pulse)
+end
+
+function T.settingChanged()
+    if timer then ns.cancel(timer); timer = nil end
+    lastX, lastY, lastMap = nil, nil, nil
+    if active() then pulse() elseif frame then frame:Hide() end
+end
+
+ns.on("PLAYER_ENTERING_WORLD", T.settingChanged)
+ns.on("DISPLAY_SIZE_CHANGED", T.settingChanged)
+ns.on("UI_SCALE_CHANGED", function()
+    local scale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+    if frame and scale > 0 then frame:SetScale(1 / scale) end
+    T.settingChanged()
+end)
