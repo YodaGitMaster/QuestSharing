@@ -1,11 +1,12 @@
 Quest Sharing — experimental Windows keyboard navigation
 
-1. Install Quest Sharing 0.4.32+ and Shortest Path Forever API 2.6+.
+1. Install Quest Sharing 0.4.34+ and Shortest Path Forever API 2.6+.
 2. Install Python 3.8 or later from https://www.python.org/downloads/windows/.
    No Python packages are required.
 3. In WoW, use windowed or borderless mode. Open /qs settings > Beta.
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
-   A small row of colored squares appears 8 pixels from the top-left of the game.
+   A row of thirty colored squares appears near the top-left of the game.
+   Update BOTH addon and companion to 0.4.34 for this strip protocol.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
 5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
    Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
@@ -56,10 +57,14 @@ To inspect intended keys without sending them, open a command prompt in this
 folder and run: StartNavigation.cmd --dry-run
 
 If it says Waiting for the Beta data strip, check both Beta switches, windowed
-mode and that no other window covers the upper-left game corner. Display color
-processing/HDR can prevent exact pixel decoding; the controller then stays
-disarmed. If Windows blocks input, use matching privilege levels for WoW and
-the companion; do not change Windows security settings.
+mode and that no other window covers the upper-left game corner. The companion
+automatically locates the row within the top-left 1024x192 pixels and tolerates
+small color shifts and display scaling; every packet must pass a CRC check.
+After focusing WoW briefly, click Copy diagnostics in the menu and paste the
+text when reporting a remaining problem. It includes capture status and last
+packet details, without screenshots or a console command.
+If Windows blocks input, use matching privilege levels for WoW and the
+companion; do not change Windows security settings.
 
 This controller follows SPF's current measured walking leg. It does not jump,
 fight, click dialogs, take transport or recover by blindly walking into walls.

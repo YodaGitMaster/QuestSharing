@@ -30,7 +30,7 @@ PIN_AT(.2,0)
 
 def packet(g):
     raw = g.eval("NS.betaTelemetry.packet()")
-    return decode_colors([tuple(raw[i][j] for j in range(1, 4)) for i in range(1, 6)])
+    return decode_colors([tuple(raw[i][j] for j in range(1, 4)) for i in range(1, len(raw)+1)])
 
 
 def telemetry_game():
@@ -99,11 +99,11 @@ def test_bad_guidance_fails_closed_and_ui_strip_hides_when_disabled():
 def test_corrupted_or_unrelated_pixels_rejected():
     g = telemetry_game()
     raw = g.eval("NS.betaTelemetry.packet()")
-    colors = [[raw[i][j] for j in range(1, 4)] for i in range(1, 6)]
+    colors = [[raw[i][j] for j in range(1, 4)] for i in range(1, len(raw)+1)]
     assert decode_colors(colors)
-    for i in range(5):
+    for i in range(len(colors)):
         bad = [row[:] for row in colors]
-        bad[i][0] ^= 1
+        bad[i][0] = 255 - bad[i][0]
         assert decode_colors(bad) is None
     assert decode_colors([]) is None
 

@@ -3,32 +3,7 @@ import argparse
 import math
 import os
 import time
-from dataclasses import dataclass
-
-
-@dataclass(frozen=True)
-class Frame:
-    sequence: int
-    flags: int
-    error: float
-    distance: float
-
-
-def decode_colors(colors):
-    """Decode BetaTelemetry protocol v1; reject altered, partial or unrelated pixels."""
-    if len(colors) != 5 or tuple(colors[0]) != (33, 212, 99) or tuple(colors[1]) != (221, 51, 173):
-        return None
-    data = [value for color in colors[2:] for value in color]
-    if len(data) != 9 or any(type(v) is not int or not 0 <= v <= 255 for v in data):
-        return None
-    checksum = 0
-    for value in data[:8]:
-        checksum ^= value
-    if checksum != data[8] or data[0] != 1 or data[3] & ~7:
-        return None
-    angle = data[4] + 256 * data[5]
-    return Frame(data[1] + 256 * data[2], data[3], angle / 65535 * math.tau - math.pi,
-                 (data[6] + 256 * data[7]) / 10)
+from telemetry import Frame, decode_colors, Image, locate_strip, SCAN_WIDTH, SCAN_HEIGHT
 
 
 class Controller:
@@ -125,6 +100,18 @@ class Session:
         self.keys = set()
         self.message = "Stopped. Set a waypoint, then click Start in 5 seconds."
         self.emergency = False
+        self.last_packet = None
+        self.focused = False
+
+    def diagnostics(self):
+        packet = self.last_packet
+        return ("Quest Sharing navigation capture\n"
+                + "Game focused at last poll: " + str(self.focused) + "\n"
+                + "Capture: " + getattr(self.backend, "capture_status", "No capture details") + "\n"
+                + ("Last packet: v%d seq=%d flags=%d" % (packet.protocol, packet.sequence, packet.flags)
+                   if packet is not None else "Last packet: none decoded") + "\n"
+                + "Controller: " + ("armed" if self.policy.armed else "disarmed") + "\n"
+                + "Status: " + self.message)
 
     def stop(self, reason="Stopped"):
         self.start_at = None
@@ -136,6 +123,7 @@ class Session:
         self.start_at = (time.monotonic() if now is None else now) + 5
 
     def tick(self, now=None, shortcuts=False, start_key="F8", stop_key="F9"):
+        real_clock = now is None
         now = time.monotonic() if now is None else now
         start_vk, stop_vk = function_key(start_key), function_key(stop_key)
         if shortcuts and start_vk == stop_vk:
@@ -151,7 +139,12 @@ class Session:
             self.stop()
             return
         hwnd = self.backend.window()
+        self.focused = bool(hwnd)
         self.packet = self.backend.read(hwnd) if hwnd else None
+        if real_clock:
+            now = time.monotonic()
+        if self.packet is not None:
+            self.last_packet = self.packet
         if self.start_at is not None and now >= self.start_at:
             self.start_at = None
             toggle = True
@@ -175,6 +168,8 @@ class Windows:
         self.gdi = ct.WinDLL("gdi32", use_last_error=True)
         self.kernel = ct.WinDLL("kernel32", use_last_error=True)
         self.held, self.dry_run, self.old_keys = set(), dry_run, set()
+        self.strip_hint, self.capture_geometry = None, None
+        self.capture_status = "No game image captured yet; focus WoW briefly, then copy diagnostics."
 
         class Mouse(ct.Structure):
             _fields_ = [("dx", wt.LONG), ("dy", wt.LONG), ("mouseData", wt.DWORD),
@@ -200,8 +195,17 @@ class Windows:
         self.user.GetDC.argtypes = (wt.HWND,)
         self.user.GetDC.restype = wt.HDC
         self.user.ReleaseDC.argtypes = (wt.HWND, wt.HDC)
-        self.gdi.GetPixel.argtypes = (wt.HDC, ct.c_int, ct.c_int)
-        self.gdi.GetPixel.restype = wt.DWORD
+        self.user.GetClientRect.argtypes = (wt.HWND, ct.POINTER(wt.RECT))
+        self.gdi.CreateCompatibleDC.argtypes = (wt.HDC,)
+        self.gdi.CreateCompatibleDC.restype = wt.HDC
+        self.gdi.CreateCompatibleBitmap.argtypes = (wt.HDC, ct.c_int, ct.c_int)
+        self.gdi.CreateCompatibleBitmap.restype = wt.HANDLE
+        self.gdi.SelectObject.argtypes = (wt.HDC, wt.HANDLE)
+        self.gdi.SelectObject.restype = wt.HANDLE
+        self.gdi.BitBlt.argtypes = (wt.HDC, ct.c_int, ct.c_int, ct.c_int, ct.c_int, wt.HDC, ct.c_int, ct.c_int, wt.DWORD)
+        self.gdi.GetDIBits.argtypes = (wt.HDC, wt.HANDLE, wt.UINT, wt.UINT, ct.c_void_p, ct.c_void_p, wt.UINT)
+        self.gdi.DeleteObject.argtypes = (wt.HANDLE,)
+        self.gdi.DeleteDC.argtypes = (wt.HDC,)
         self.kernel.OpenProcess.argtypes = (wt.DWORD, wt.BOOL, wt.DWORD)
         self.kernel.OpenProcess.restype = wt.HANDLE
         self.kernel.QueryFullProcessImageNameW.argtypes = (wt.HANDLE, wt.DWORD, wt.LPWSTR, ct.POINTER(wt.DWORD))
@@ -261,23 +265,84 @@ class Windows:
         finally:
             self.kernel.CloseHandle(process)
 
-    def read(self, hwnd):
+    def capture(self, hwnd):
         point = self.wt.POINT(0, 0)
-        if not self.user.ClientToScreen(hwnd, self.ct.byref(point)):
-            return None
+        rect = self.wt.RECT()
+        if not self.user.ClientToScreen(hwnd, self.ct.byref(point)) or not self.user.GetClientRect(hwnd, self.ct.byref(rect)):
+            raise RuntimeError("Cannot read the WoW client rectangle")
+        width, height = min(SCAN_WIDTH, rect.right - rect.left), min(SCAN_HEIGHT, rect.bottom - rect.top)
+        if width < 1 or height < 1:
+            raise RuntimeError("WoW client area is empty or minimized")
+        geometry = point.x, point.y, width, height
+        if geometry != self.capture_geometry:
+            self.strip_hint, self.capture_geometry = None, geometry
         dc = self.user.GetDC(None)
         if not dc:
-            return None
+            raise RuntimeError("Windows did not provide a screen capture context")
+        memory, bitmap, previous = None, None, None
         try:
-            colors = []
-            for i in range(5):
-                rgb = self.gdi.GetPixel(dc, point.x + 12 + i * 8, point.y + 12)
-                if rgb == 0xFFFFFFFF:
-                    return None
-                colors.append((rgb & 255, (rgb >> 8) & 255, (rgb >> 16) & 255))
-            return decode_colors(colors)
+            memory = self.gdi.CreateCompatibleDC(dc)
+            bitmap = self.gdi.CreateCompatibleBitmap(dc, width, height)
+            if not memory or not bitmap:
+                raise RuntimeError("Windows could not allocate the capture bitmap")
+            previous = self.gdi.SelectObject(memory, bitmap)
+            if not previous or previous == self.ct.c_void_p(-1).value:
+                previous = None
+                raise RuntimeError("Windows could not select the capture bitmap")
+            if not self.gdi.BitBlt(memory, 0, 0, width, height, dc, point.x, point.y, 0x40CC0020):
+                raise RuntimeError("Windows screen copy failed; use windowed/borderless mode")
+            # GetDIBits requires the bitmap to be deselected from the memory DC.
+            restored = self.gdi.SelectObject(memory, previous)
+            if not restored or restored == self.ct.c_void_p(-1).value:
+                raise RuntimeError("Windows could not restore the screen capture context")
+            previous = None
+
+            class Header(self.ct.Structure):
+                _fields_ = [("size", self.wt.DWORD), ("width", self.wt.LONG), ("height", self.wt.LONG),
+                            ("planes", self.wt.WORD), ("bits", self.wt.WORD), ("compression", self.wt.DWORD),
+                            ("image_size", self.wt.DWORD), ("xppm", self.wt.LONG), ("yppm", self.wt.LONG),
+                            ("used", self.wt.DWORD), ("important", self.wt.DWORD)]
+
+            class BitmapInfo(self.ct.Structure):
+                _fields_ = [("header", Header), ("palette", self.wt.DWORD * 1)]
+
+            info = BitmapInfo()
+            info.header.size = self.ct.sizeof(Header)
+            info.header.width, info.header.height = width, -height
+            info.header.planes, info.header.bits = 1, 32
+            buffer = self.ct.create_string_buffer(width * height * 4)
+            if self.gdi.GetDIBits(dc, bitmap, 0, height, buffer, self.ct.byref(info), 0) != height:
+                raise RuntimeError("Windows could not read captured pixels")
+            return Image(width, height, buffer.raw)
         finally:
+            if previous and memory:
+                self.gdi.SelectObject(memory, previous)
+            if bitmap:
+                self.gdi.DeleteObject(bitmap)
+            if memory:
+                self.gdi.DeleteDC(memory)
             self.user.ReleaseDC(None, dc)
+
+    def read(self, hwnd):
+        try:
+            old_hint = self.strip_hint
+            image = self.capture(hwnd)
+            if old_hint is not None and self.strip_hint is None:
+                self.capture_status = "Game window moved/resized; stopping before re-detecting the strip."
+                return None
+            # On a lost cached strip return immediately, so steering is disarmed before a full scan.
+            packet, hint = locate_strip(image, self.strip_hint, search=self.strip_hint is None)
+            self.strip_hint = hint
+            if packet is None:
+                self.capture_status = "No valid strip in top-left %dx%d; update both downloads and keep the squares uncovered." % (image.width, image.height)
+            else:
+                self.capture_status = "Strip v%d found at (%d,%d), %.2f-pixel cells, capture %dx%d." % (
+                    packet.protocol, hint.x, hint.y, hint.size, image.width, image.height)
+            return packet
+        except Exception as exc:
+            self.strip_hint = None
+            self.capture_status = "Screen capture error: " + str(exc)
+            return None
 
     def send(self, name, down):
         scan, extended = self.SCANS[name]

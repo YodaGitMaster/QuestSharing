@@ -844,3 +844,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Reuse existing Controller through one Session path for menu and console, preserving state/focus/data/progress guards. No new external Python packages; Tk from normal Python installer. Native Windows/WoW input validation remains pending.
 
 - 2026-11-23 publication: v0.4.33 menu built/pushed/released and both ZIPs downloaded/source-byte verified. Default menu uses buttons; F8/F9 polling excluded until shortcuts enabled. Keep original fishing reference read-only. Post-publication notes are separate docs-only source commit; native Windows/WoW remains pending despite actual Tk verification on Mac.
+
+## 2026-11-23 — Robust visible-strip capture
+- User confirms strip visible and game windowed/borderless. Original tests covered bytes, not image location/scale/display color changes. Reproduced clean fixedlayout success vs shifted/scaled strip failure and one-level RGB shift failure. Actual user's framebuffer values unavailable; do not claim exact Windows root cause reproduced.
+- Choose region snapshot + sentinel search/cache + robust binary RGB palette with version2/CRC16. Fixed-location calibration alone would not address color shifts; relaxing payload byte checks risks wrong steering data. Keep legacyv1 decoder, bounded scan and focus/stale/CRC guards; add GUI Copy diagnostics for next real-client report without console.
+- Read-only reference addon_link.py already scans and averages coarse colors. Implement with stdlib Win32 BitBlt/GetDIBits, no numpy/mss packages or copied reference source. Deselect bitmap before GetDIBits, release all GDI handles in finally. Both addon and companion must update for palettev2.

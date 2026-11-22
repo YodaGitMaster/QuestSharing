@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.34
+- Fixed reproduced cases where a visible Beta data strip remained unreadable after display scaling, a position offset or small RGB changes. The Windows companion captures a single top-left image and locates/caches the strip instead of sampling five fixed pixels. The addon now emits thirty coarse-color tiles with CRC16 validation; update **both the addon and Windows companion**.
+- Added capture feedback and **Copy diagnostics** to the menu, so remaining capture failures can be reported without a console command. Cached strip loss or a changed window geometry stops steering before searching again; focus, freshness and input guards remain.
+- Actual Lua-to-image decoding, fractional scales/color shifts, legacy packets, invalid images and GDI cleanup checks pass, along with native Tk controls and simulated movement. Physical Windows/WoW capture and movement remain unverified on the development Mac.
+
 ## 0.4.33
 - The Windows navigation companion now opens a movable **always-on-top menu**, following the wow-fish Start/Stop interface pattern. **Start in 5 seconds** gives you time to click or Alt-Tab back into WoW; steering starts only with game focus and live valid route feedback. **Stop**, **Escape**, **Quit** or closing the menu releases movement keys; a pending start is cancelled by Stop/close.
 - **F8 is no longer required.** Optional keyboard shortcuts default off and have editable start/stop keys. The menu shows stopped/countdown/steering status, next-turn distance and heading error. Shortcut keys still reach WoW, so choose unused bindings if enabling them. Console mode remains available via `--no-gui --start-key F10 --stop-key F11`.

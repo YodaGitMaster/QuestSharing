@@ -11,14 +11,15 @@ cutpdf/
 ├── CHANGELOG.md                                      # Release history
 ├── companion/ # Separate Windows download; excluded from addon ZIP
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
-│   ├── navigate.py # Screen protocol decoder, feedback policy and Windows SendInput controller
+│   ├── navigate.py # Snapshot capture, session/steering policy and Windows SendInput controller
+│   ├── telemetry.py # CRC codecs, bounded marker search and cached image sampling
 │   ├── StartNavigation.cmd # Windows Python launcher; accepts --dry-run
 │   └── README.txt # Setup, start/stop controls and native validation limits
 ├── context/                                          # Session continuity and live architecture
 │   ├── algo-plan-2026-11-17.md                       # Planner algorithm tuning plan (streams E-opt/E-plan: stability, horizon, calibration, yards) with outcome
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
-│   ├── BUGS/                                         # Verified bug methodology and regressions (50 files, collapsed)
+│   ├── BUGS/                                         # Verified bug methodology and regressions (54 files, collapsed)
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
@@ -47,7 +48,7 @@ cutpdf/
 │   ├── Aggro.lua # Aggro.lua: for tanks (aggroPlates). While you fight, every enemy nameplate shows your share of its aggro as a
 │   ├── BagTools.lua # BagTools.lua: three small helpers for your bags, each with its own switch in Settings > Bags.
 │   ├── Bags.lua # Bags.lua: quest items marked in your bags, so you only carry what this zone needs.
-│   ├── BetaTelemetry.lua # Opt-in 40x8 pixel strip with live SPF steering feedback for Windows companion
+│   ├── BetaTelemetry.lua # Opt-in 240x8 palette/CRC16 strip with live SPF steering feedback for Windows companion
 │   ├── BetaNavigation.lua # BetaNavigation.lua: opt-in walking guidance to the game's user waypoint.
 │   ├── Bindings.xml # Player-configurable addon key bindings
 │   ├── BossPortraitResolver.lua # Finds a boss's creature display ID in the game client: one hidden PlayerModel (1x1, alpha 0, on UIParent, made
@@ -188,6 +189,7 @@ cutpdf/
 │   ├── test_vendor_map.py # Map-local seller discovery and search feedback through the real Lua modules.
 │   ├── test_where.py # Showing each other where you are: positions on the world map, a pin where a teammate found the items,
 │   ├── test_windows_navigation.py # Lua/Python protocol, stop guards and closed-loop movement simulation
+│   ├── test_telemetry_capture.py # Actual Lua packet raster location/scale/color and GDI cleanup checks
 │   ├── test_zone.py # Only the quests of where you are: standing in Teldrassil, quests from Stormwind are never in the Party quests
 │   └── test_zone_levels.py # Read-only map ranges from native data and verified standalone zone guides.
 └── tools/                                            # Local UI emulation utilities, never shipped in the addon
@@ -218,7 +220,7 @@ flowchart LR
     Session --> Countdown[5-second refocus countdown]
     Countdown --> Policy[Controller: focus / valid live feedback]
     Policy --> Windows[Windows keyboard input]
-    Session --> Feedback[Menu status / next-turn feedback]
+    Session --> Feedback[Menu status / next-turn feedback / Copy diagnostics]
 ```
 
 ```mermaid
@@ -226,7 +228,9 @@ flowchart LR
     Guidance[SPF Guidance + JourneyState] --> Telemetry[BetaTelemetry.lua]
     Position[UnitPosition + GetPlayerFacing] --> Telemetry
     Telemetry --> Strip[Opt-in pixel strip: live direction / distance / progress]
-    Strip --> Win[companion/navigate.py: focused WoW only]
+    Strip --> Win[companion/navigate.py: focused WoW snapshot]
+    Win --> Decode[companion/telemetry.py: marker search + CRC16]
+    Decode --> Win
     Win --> Input[Windows SendInput: W and Left/Right]
     Input --> Position
 ```
@@ -457,7 +461,8 @@ sequenceDiagram
     participant Game as Windows / WoW
     User->>Lua: Enable route + controller strip
     Lua->>Lua: Read measured own SPF leg, next turn, position and facing
-    Lua-->>Win: 10 Hz pixels with sequence and checksum
+    Lua-->>Win: 10 Hz palette pixels with sequence and CRC16
+    Win->>Win: Capture top-left 1024x192, locate/cache marker and validate CRC
     User->>Win: Start countdown then refocus (or optional shortcut)
     Win->>Win: Require two live packets and valid guidance
     Win->>Game: Hold/release forward and turn keys
@@ -1136,7 +1141,7 @@ sequenceDiagram
 
 ```mermaid
 classDiagram
-    class NavigationMenu { +start() +stop() +tick() +close() }
+    class NavigationMenu { +start() +stop() +tick() +copy_diagnostics() +close() }
     class Session { +start_at +message +packet +keys +start() +stop() +tick() }
     NavigationMenu --> Session : buttons and live status
     Session --> Controller : shared steering policy
@@ -1146,11 +1151,13 @@ classDiagram
 ```mermaid
 classDiagram
     class BetaTelemetry { +packet() +settingChanged() }
-    class Frame { +sequence +flags +error +distance }
+    class Frame { +sequence +flags +error +distance +protocol }
     class Controller { +step() +stop() +armed }
     class Windows { +read() +apply() +hotkeys() +window() }
     BetaTelemetry --> Frame : encoded pixels
-    Windows --> Frame : decode_colors
+    class Image { +width +height +bgra }
+    Windows --> Image : atomic GDI capture
+    Image --> Frame : telemetry.locate_strip
     Controller --> Frame : consumes
     Windows --> Controller : live feedback
 ```

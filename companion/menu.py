@@ -6,11 +6,11 @@ from tkinter import ttk
 class NavigationMenu:
     def __init__(self, session, dry_run=False, start_key="F8", stop_key="F9"):
         self.session, self.dry_run = session, dry_run
-        self.closed, self.after_id = False, None
+        self.closed, self.after_id, self.copy_after_id = False, None, None
         self.root = tk.Tk()
         self.root.title("Quest Sharing Navigation")
         self.root.attributes("-topmost", True)
-        self.root.geometry("+80+80")
+        self.root.geometry("440x440+80+80")
         self.root.minsize(440, 390)
         self.root.resizable(True, True)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -22,7 +22,7 @@ class NavigationMenu:
         self.status = tk.StringVar(value=session.message)
         ttk.Label(body, textvariable=self.status, wraplength=400, justify="left").pack(anchor="w", fill="x", pady=8)
         self.feedback = tk.StringVar(value="Waiting for WoW navigation feedback")
-        ttk.Label(body, textvariable=self.feedback).pack(anchor="w", pady=(0, 8))
+        ttk.Label(body, textvariable=self.feedback, wraplength=400, justify="left").pack(anchor="w", fill="x", pady=(0, 8))
         buttons = ttk.Frame(body)
         buttons.pack(fill="x", pady=(0, 12))
         self.start_button = ttk.Button(buttons, text="Start in 5 seconds", command=self.start)
@@ -44,7 +44,11 @@ class NavigationMenu:
         self.stop_choice.pack(side="left", padx=8)
         ttk.Label(body, text="Shortcuts also reach WoW: choose unused keys.\nEscape always stops. Clicking this menu stops movement.",
                   wraplength=400, justify="left").pack(anchor="w", pady=(0, 8))
-        ttk.Button(body, text="Quit", command=self.close).pack(anchor="e")
+        footer = ttk.Frame(body)
+        footer.pack(fill="x")
+        self.copy_button = ttk.Button(footer, text="Copy diagnostics", command=self.copy_diagnostics)
+        self.copy_button.pack(side="left")
+        ttk.Button(footer, text="Quit", command=self.close).pack(side="right")
         self.render()
         self.after_id = self.root.after(50, self.tick)
 
@@ -76,13 +80,21 @@ class NavigationMenu:
             import math
             self.feedback.set("Next turn: %.1f yd | heading error: %+.0f°" % (packet.distance, math.degrees(packet.error)))
         else:
-            self.feedback.set("Waiting for WoW navigation feedback")
+            self.feedback.set(getattr(self.session.backend, "capture_status", "Waiting for WoW navigation feedback"))
         busy = running or waiting
         self.start_button.configure(state="disabled" if busy else "normal")
         self.shortcut_check.configure(state="disabled" if busy else "normal")
         key_state = "readonly" if self.shortcuts.get() and not busy else "disabled"
         self.start_choice.configure(state=key_state)
         self.stop_choice.configure(state=key_state)
+
+    def copy_diagnostics(self):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.session.diagnostics())
+        self.copy_button.configure(text="Copied")
+        if self.copy_after_id is not None:
+            self.root.after_cancel(self.copy_after_id)
+        self.copy_after_id = self.root.after(2000, lambda: self.copy_button.configure(text="Copy diagnostics"))
 
     def tick(self):
         if self.closed:
@@ -106,6 +118,8 @@ class NavigationMenu:
         finally:
             if self.after_id is not None:
                 self.root.after_cancel(self.after_id)
+            if self.copy_after_id is not None:
+                self.root.after_cancel(self.copy_after_id)
             self.root.destroy()
 
     def run(self):

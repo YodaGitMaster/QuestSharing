@@ -53,11 +53,23 @@ end
 
 local function xor(a, b)
     local value, place = 0, 1
-    for _ = 1, 8 do
+    for _ = 1, 16 do
         if a % 2 ~= b % 2 then value = value + place end
         a, b, place = math.floor(a / 2), math.floor(b / 2), place * 2
     end
     return value
+end
+
+local function crc16(bytes)
+    local crc = 65535
+    for _, byte in ipairs(bytes) do
+        crc = xor(crc, byte * 256)
+        for _ = 1, 8 do
+            if crc >= 32768 then crc = xor((crc * 2) % 65536, 4129)
+            else crc = (crc * 2) % 65536 end
+        end
+    end
+    return crc
 end
 
 function T.packet()
@@ -66,10 +78,18 @@ function T.packet()
     if not ok then flags, error, distance = 0, 0, 0 end
     local angle = math.floor(((error + PI) % TURN) / TURN * 65535 + 0.5)
     local yards = math.min(65535, math.floor(distance * 10 + 0.5))
-    local bytes = { 1, seq % 256, math.floor(seq / 256), flags, angle % 256, math.floor(angle / 256), yards % 256, math.floor(yards / 256) }
-    local checksum = 0
-    for _, byte in ipairs(bytes) do checksum = xor(checksum, byte) end
-    return { {33,212,99}, {221,51,173}, {bytes[1],bytes[2],bytes[3]}, {bytes[4],bytes[5],bytes[6]}, {bytes[7],bytes[8],checksum} }
+    local bytes = { 2, seq % 256, math.floor(seq / 256), flags, angle % 256, math.floor(angle / 256), yards % 256, math.floor(yards / 256) }
+    local checksum = crc16(bytes)
+    bytes[#bytes + 1], bytes[#bytes + 2] = checksum % 256, math.floor(checksum / 256)
+    local bits = {}
+    for _, byte in ipairs(bytes) do
+        for power = 7, 0, -1 do bits[#bits + 1] = math.floor(byte / 2^power) % 2 end
+    end
+    local colors = { {255,0,255}, {0,255,255}, {255,255,0} }
+    for i = 1, #bits, 3 do
+        colors[#colors + 1] = { (bits[i] or 0)*255, (bits[i+1] or 0)*255, (bits[i+2] or 0)*255 }
+    end
+    return colors
 end
 
 local function build()
@@ -78,11 +98,11 @@ local function build()
     frame:SetFrameStrata("TOOLTIP")
     local scale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
     if scale > 0 then frame:SetScale(1 / scale) end
-    frame:SetWidth(40); frame:SetHeight(8)
+    frame:SetWidth(240); frame:SetHeight(8)
     frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 8, -8)
     frame:EnableMouse(false)
     tiles = {}
-    for i = 1, 5 do
+    for i = 1, 30 do
         local tile = frame:CreateTexture(nil, "OVERLAY")
         tile:SetWidth(8); tile:SetHeight(8)
         tile:SetPoint("TOPLEFT", frame, "TOPLEFT", (i - 1) * 8, 0)
