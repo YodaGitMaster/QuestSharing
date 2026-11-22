@@ -21,6 +21,27 @@ Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestShari
 3. Run **StartNavigation.cmd**, focus WoW and press **F8**. It holds **W** to move and **Left/Right arrows** to turn toward SPF's next bend; use those keys' normal movement bindings.
 4. **F8** toggles steering; **F9** or **Escape** exits and releases its keys. Lost WoW focus, missing/stale data, combat, typing, death/taxi travel or no position/heading progress disarms it; refocus WoW and press F8 to restart.
 
+A virtual environment is **optional**: the companion uses only Python's standard library, so there is nothing to install with pip. Open **PowerShell in the extracted folder containing `navigate.py`** and run:
+
+```powershell
+py -3 .\navigate.py
+```
+
+To preview the intended keys without sending input, run this instead, then press **F9** to exit:
+
+```powershell
+py -3 .\navigate.py --dry-run
+```
+
+If you prefer an isolated environment, create it once and run its Python directly:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe .\navigate.py
+```
+
+On later runs, use only the second command; add `--dry-run` for a preview. Activation is unnecessary when using the environment's Python path ([Python documentation](https://docs.python.org/3/library/venv.html#how-venvs-work)). `StartNavigation.cmd` uses `py -3` when available; use the explicit `.venv` command above when you want that environment.
+
 The opt-in colored strip at the game window's upper-left supplies live steering feedback. The companion starts disarmed, reads screen pixels and uses Windows keyboard input; it does not read game memory. Turn either Beta switch off or clear the waypoint to stop navigation. `StartNavigation.cmd --dry-run` shows intended keys without pressing them. The companion handles walking/turning only, with no jumping, combat, dialog actions or blind unsticking.
 
 Protocol round trips and simulated routes with both left and right turns pass. **Native Windows screen capture, key input and real character movement remain unverified on the development Mac**; begin with a short clear path. See the companion README for setup, pixel/display troubleshooting and controls.
