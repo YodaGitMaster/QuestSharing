@@ -35,7 +35,7 @@
 ## Verification
 - Raster/capture8cases and Windows policy/protocol/menu19cases pass; invalid packets and partial/blank images reject; geometry/cache loss disarm before reacquisition; allocated GDI resources released on success/failure.
 - Native Tk mapped controls/layout, Copy diagnostics and Start/Stop/close pass on Mac. All67Lua5.1 and3Python modules compile.
-- Full suite/build/publication results: context/state.md.
+- Full75-suite run passes; reproducible addon69files + companion6files built, published and downloaded/source-byte verified. Release https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.34; commit12d01141ed07de1e3a13a83d3b9dfaed1c54de13.
 - Physical Windows capture/input and real game movement remain pending; reproduced defects fixed, user's live symptom not yet confirmed resolved.
 
 ## If it shows up again
