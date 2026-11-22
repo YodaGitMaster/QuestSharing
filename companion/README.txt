@@ -1,18 +1,19 @@
 Quest Sharing — experimental Windows keyboard navigation
 
-1. Install Quest Sharing 0.4.34+ and Shortest Path Forever API 2.6+.
+1. Install Quest Sharing 0.4.35+ and Shortest Path Forever API 2.6+.
 2. Install Python 3.8 or later from https://www.python.org/downloads/windows/.
    No Python packages are required.
 3. In WoW, use windowed or borderless mode. Open /qs settings > Beta.
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
    A row of thirty colored squares appears near the top-left of the game.
-   Update BOTH addon and companion to 0.4.34 for this strip protocol.
+   Update BOTH addon and companion to 0.4.35 for this strip protocol.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
 5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
    Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
    Steering starts only with WoW focused and live usable route feedback.
-   The companion uses W to move forward and Left/Right arrow keys to turn;
-   those keys must have their normal movement bindings in WoW.
+   The companion uses W to move forward and A/D to turn;
+   bind A/D to Turn Left/Turn Right in WoW (not strafe).
+   S is not needed when following the forward walking route.
 6. Click Stop or press Escape to stop steering; Quit or closing the menu also
    releases keys. F8 is NOT required. Shortcuts default OFF, so the bag binding
    does not need changing. Enable optional shortcuts only with unused WoW keys;
@@ -55,6 +56,10 @@ Do not hold the right mouse button while testing keyboard steering.
 
 To inspect intended keys without sending them, open a command prompt in this
 folder and run: StartNavigation.cmd --dry-run
+
+Controller disarmed means stopped: no movement keys are being sent.
+Waiting for the Beta data strip means no valid direction/distance packet has
+been decoded from the colored squares, so steering cannot start yet.
 
 If it says Waiting for the Beta data strip, check both Beta switches, windowed
 mode and that no other window covers the upper-left game corner. The companion

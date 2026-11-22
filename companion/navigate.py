@@ -63,12 +63,12 @@ class Controller:
             return set(), "At the next turn; waiting for SPF to advance"
         keys = set()
         if packet.error > 0.12:
-            keys.add("LEFT")
+            keys.add("A")
         elif packet.error < -0.12:
-            keys.add("RIGHT")
+            keys.add("D")
         if abs(packet.error) < 0.65:
             keys.add("W")
-        if keys & {"LEFT", "RIGHT"}:
+        if keys & {"A", "D"}:
             if self.turn_at is None or self.turn_error is None or abs(packet.error - self.turn_error) > 0.015:
                 self.turn_at, self.turn_error = now, packet.error
             elif now - self.turn_at > 6:
@@ -82,7 +82,7 @@ class Controller:
                 return self.stop("No position progress for 6 seconds; stopped, use Start to retry")
         else:
             self.progress_at = None
-        return keys, "Steering with W and arrow keys; Stop or Escape releases movement"
+        return keys, "Steering with W and A/D; Stop or Escape releases movement"
 
 
 def function_key(name):
@@ -158,7 +158,7 @@ class Session:
 
 
 class Windows:
-    SCANS = {"W": (0x11, False), "LEFT": (0x4B, True), "RIGHT": (0x4D, True)}
+    SCANS = {"W": (0x11, False), "A": (0x1E, False), "D": (0x20, False)}
 
     def __init__(self, dry_run=False):
         import ctypes as ct

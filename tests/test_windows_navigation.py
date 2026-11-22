@@ -119,9 +119,9 @@ def test_controller_starts_disarmed_and_requires_live_frames():
 def test_turns_correct_direction_and_stops_forward_for_large_heading_error():
     p = Controller()
     assert ready(p) == {"W"}
-    assert p.step(Frame(3, 5, .3, 20), .2)[0] == {"W", "LEFT"}
-    assert p.step(Frame(4, 5, -.3, 20), .3)[0] == {"W", "RIGHT"}
-    assert p.step(Frame(5, 1, 2, 20), .4)[0] == {"LEFT"}
+    assert p.step(Frame(3, 5, .3, 20), .2)[0] == {"W", "A"}
+    assert p.step(Frame(4, 5, -.3, 20), .3)[0] == {"W", "D"}
+    assert p.step(Frame(5, 1, 2, 20), .4)[0] == {"A"}
 
 
 def test_focus_loss_invalid_data_pause_staleness_and_manual_stop_release_keys():
@@ -177,7 +177,7 @@ def test_closed_loop_simulation_follows_bends_in_both_turn_directions():
                 tx,ty=targets[target];distance=math.hypot(tx-x,ty-y)
             error=(math.atan2(ty-y,tx-x)-facing+math.pi)%math.tau-math.pi
             keys,_=p.step(Frame(i%65536,5 if moved else 1,error,distance),i*.05,toggle=(i==2))
-            facing += (int("LEFT" in keys)-int("RIGHT" in keys))*math.pi*.05
+            facing += (int("A" in keys)-int("D" in keys))*math.pi*.05
             moved="W" in keys
             if moved:
                 x+=7*math.cos(facing)*.05;y+=7*math.sin(facing)*.05
@@ -268,6 +268,24 @@ def test_windows_shortcut_observer_can_exclude_f8_and_f9():
     assert backend.hotkeys(None,None)==(False,False,False)
     assert 0x77 not in backend.user.seen and 0x78 not in backend.user.seen
     assert function_key("F12")==0x7B
+
+
+def test_windows_emits_wasd_scan_codes_and_releases_them_without_arrow_keys():
+    from types import SimpleNamespace
+    events=[]
+    backend=Windows.__new__(Windows)
+    backend.held=set();backend.dry_run=False
+    backend.ct=SimpleNamespace(byref=lambda item:item, sizeof=lambda item:40)
+    backend.Input=lambda:SimpleNamespace(kind=0,body=SimpleNamespace(keyboard=None))
+    backend.Keyboard=lambda vk,scan,flags,stamp,extra:SimpleNamespace(scan=scan,flags=flags)
+    def send(count,item,size):
+        assert count==1 and size==40 and item.kind==1
+        events.append((item.body.keyboard.scan,item.body.keyboard.flags))
+        return 1
+    backend.user=SimpleNamespace(SendInput=send)
+    backend.apply({"W","A"});backend.apply({"W","D"});backend.apply(set())
+    assert events==[(0x1E,8),(0x11,8),(0x1E,10),(0x20,8),(0x20,10),(0x11,10)]
+    assert not backend.held
 
 
 if __name__ == "__main__":

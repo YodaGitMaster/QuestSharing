@@ -851,3 +851,5 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Read-only reference addon_link.py already scans and averages coarse colors. Implement with stdlib Win32 BitBlt/GetDIBits, no numpy/mss packages or copied reference source. Deselect bitmap before GetDIBits, release all GDI handles in finally. Both addon and companion must update for palettev2.
 
 - 2026-11-23 publication: v0.4.34 published with addon+6-file companion, Latest stable metadata and both downloads/tagged-source bytes verified. Exact native Windows symptom remains unverified despite fixed reproduced capture defects; keep bug status workaround until user confirms. Do not replace existing release assets.
+
+- 2026-11-23: User explicitly requests WASD. Emit W/A/D using nonextended keyboard scan codes; A/D need turn bindings in WoW. Preserve heading policy and guard behavior; no unrequested backward/S recovery. Publish0.4.35 including capture fix, keep0.4.34 immutable.

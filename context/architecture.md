@@ -231,7 +231,7 @@ flowchart LR
     Strip --> Win[companion/navigate.py: focused WoW snapshot]
     Win --> Decode[companion/telemetry.py: marker search + CRC16]
     Decode --> Win
-    Win --> Input[Windows SendInput: W and Left/Right]
+    Win --> Input[Windows SendInput: W and A/D]
     Input --> Position
 ```
 

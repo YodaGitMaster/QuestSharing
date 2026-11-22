@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.35
+- Changed the Windows companion to **W forward and A/D turning**, as requested. Bind A/D to Turn Left/Turn Right in WoW; backward S is unnecessary for following a forward route. Focus, capture validation and stop guards still apply.
+- Includes the v0.4.34 visible-strip capture fix and Copy diagnostics; update both downloads if coming from v0.4.33 or earlier. “Controller disarmed” means no movement keys are sent; “Waiting for the Beta data strip” means no valid screen packet has decoded yet.
+
 ## 0.4.34
 - Fixed reproduced cases where a visible Beta data strip remained unreadable after display scaling, a position offset or small RGB changes. The Windows companion captures a single top-left image and locates/caches the strip instead of sampling five fixed pixels. The addon now emits thirty coarse-color tiles with CRC16 validation; update **both the addon and Windows companion**.
 - Added capture feedback and **Copy diagnostics** to the menu, so remaining capture failures can be reported without a console command. Cached strip loss or a changed window geometry stops steering before searching again; focus, freshness and input guards remain.
