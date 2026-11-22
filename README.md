@@ -2,7 +2,15 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.30)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.31)
+
+## Beta waypoint navigation
+
+Install [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) with API 2.6 or later and enable its Journeys. Open `/qs settings` > **Beta**, turn on **Navigate to my map waypoint**, then place a normal waypoint on the world map. SPF draws the walking route on the map and minimap and supplies its direction arrow; you move your character yourself.
+
+Changing the waypoint changes the destination. Clearing it or pressing **Stop** ends Beta navigation; Stop also turns the switch off. **Navigate now** enables navigation or retries the current waypoint. The Beta page shows waiting, unavailable, failed and arrival status. Combat delays starting the route. After arrival, manual cancellation or another guide taking over, the same pin does not start again until you retry or change it. Enabling this tool or choosing a new destination replaces current SPF guidance; stopping it cancels only its own route.
+
+This is experimental and off by default. Walking routes exclude transport and may take off-road shortcuts; roads-only travel is not guaranteed. Quest guide planning is unchanged, and this feature works with the Quest guide and World map tools switched off. Automated lifecycle checks pass in Lua 5.1; the native waypoint/SPF map-and-arrow behavior still needs in-game confirmation.
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -221,8 +229,7 @@ the game's tracker still tells the party you are done, because that is your own 
    own quest info, an objective that names the item, or (with Questie) the item the quest gives you or needs; items
    without a "Use:" effect get nothing, and quests that already have the game's button are left to the game.
    - **Quest item key** (*Settings > Quest items*, or `/qs itemkey Q`): uses the item of your **nearest** quest that
-     has one, also in combat (the item it had before the fight).
-   - **A small button** with that item (Shift + drag to move it): cooldown, count, red when your target is out of range.
+     has one, also in combat (the item it had before the fight). It does not add a floating button.
    - Using an item is protected by the game, so these are secure buttons prepared outside combat; during a fight they
      keep what they had and the tracker icons are put in place again afterwards.
    - **Quest items marked in your bags** (*Settings > Quest items > Mark quest items in my bags*, `/qs bagmarks
@@ -413,11 +420,19 @@ its page and section, works right there, and a click on the gold page line opens
 until another switch is on is greyed and says which switch (for example *Wait before arranging automatically* needs
 *Arrange my bags automatically*).
 
+After the addon has loaded, open **Settings > Tools** (or type `/qs tools`) to turn off a tool or one of its
+features without disabling Quest Sharing. For example, turn off quest item buttons without turning off item source
+tips, or turn off spell ranks and keep fishing spots. Your choices are saved automatically and the individual switches
+use the same settings as the feature pages. **Addon version** at the top shows the version WoW has loaded.
+Use **Reload** on the Tools page to fully apply a tool change if it
+leaves a button or game hook behind, or if a tool needs to install a hook again when switched on.
+
 The categories are grouped by topic:
 
 | Group | Category | What you can change |
 |---|---|---|
 | **Basics** | **General** | Turn the addon on/off, show its minimap button, choose how progress messages are sent, sound |
+| | **Tools** | Switch whole tools or individual features on or off; reload the interface to fully apply tool changes |
 | **Questing** | **Quest markers** | **Show ! above quest enemies**, turn on the enemy health bars those marks need, follow the nearest quest with a waypoint |
 | | **Quest list** | Hide the game's tracker or automatically fill it with nearby quests; choose how many and how long to pause after your own edits |
 | | **Accept & turn in** | Automatically accept quest offers and turn in ready quests; each has its own switch |
@@ -431,7 +446,7 @@ The categories are grouped by topic:
 | **Map & route** | **Map** | Show zone level ranges, dungeon entrances, boats, zeppelins, your trainers and party members on the world map; a faction choice and shared item-location waypoints |
 | | **Quest guide** | The quest route guide, its goal, camps, learned pace and report |
 | **Look up** | **Items & dungeons** | The Adventurer's Journal (Quest rewards, Instance drops, Dungeon quests), item/vendor search and item source tooltips |
-| | **Professions & character** | Cooking recipes, spell ranks, saved fishing spots |
+| | **Professions & character** | Spell ranks, saved fishing spots |
 | **Help** | **Errors & logs** | Open one report with your setup, errors and logs (copy it for a bug report), clear the recorded errors or the logs, switch log recording, reset all settings (each clear or reset asks for a second click) |
 
 Every option has a visible explanation of what turning it on does and any requirements.
@@ -508,9 +523,9 @@ Open the world map normally to see numbered quest stops and connecting lines; th
 **Travel limits:** SPF is optional and only draws the walk for **Follow with SPF**. That guidance follows SPF's data and water-walking settings; no strict no-swimming promise is made, and SPF may combine travel modes when guiding. The plan itself uses map-distance estimates for every stop, so a river or cliff between you and a camp is not priced in. Questie points often have no height, so cave entrances, stacked floors, elevators and underground connections need in-game checking; an unknown floor is not guaranteed correct. Without SPF, the game's waypoint marks the stop but does not draw a path. The guide may miss quests whose Questie points cannot be mapped to your current area.
 
 **Item source hints and map search.** Turn on **Show where items come from when I hover over them** to add vendor types such as
-**General Goods** to bag and recipe item tooltips. Known mining nodes are labelled **Mining**. Questie stores vendor links
+**General Goods** to item tooltips outside the game's profession and trainer windows. Known mining nodes are labelled **Mining**. Questie stores vendor links
 and object names, but does not mark every gathering profession or craft recipe, so unrecognized source types are not guessed.
-**Where to gather.** With the same setting on, hover a hide, leather, cloth, meat, herb or ore item (in your bags, the bank or the Professions window) to see the three best places for you, one line each with name, zone and chance, for example "1. Plains Wolf · Westfall · 61%" (a node says "node"). Places that fit come first: creatures at most 3 levels above you, outside the other faction's home zones (its starting zones and the zones right after them); then the most items per visit (known spawns × chance). If nothing fits you, the best places overall are shown. One creature per zone, friendly creatures and chests are skipped. A cooking ingredient's own "Where to gather" lines then keep only fish and vendors, so drops are not listed twice. The map pins add the creature level and spawn count. **Ctrl+right-click** the item to mark every one of those spawn points on the world map with the item's own icon and to set the game's waypoint on the first zone; Ctrl+right-click it again to remove the marks. The addon never opens the map itself: press `M` and zoom out to see zones elsewhere. On a Mac, Cmd+right-click works too. Skinned items (hides, leather, scales) come from a small bundled table of which creatures can be skinned for what and how often, because QuestieDB has no skinning loot (data from CMaNGOS classic-db, regenerated with `tools/build_skinning_data.py`); herbs and ore list their nodes. If an item shows nothing, `/qs gather` says why in one sentence, for example "Copper Bar is not something you gather, so no places are listed.". Needs QuestieDB; the first hover of a common hide reads many creatures in the background, so the lines may appear a moment later, and not during combat.
+**Where to gather.** With the same setting on, hover a hide, leather, cloth, meat, herb or ore item in your bags or bank to see the three best places for you, one line each with name, zone and chance, for example "1. Plains Wolf · Westfall · 61%" (a node says "node"). Places that fit come first: creatures at most 3 levels above you, outside the other faction's home zones (its starting zones and the zones right after them); then the most items per visit (known spawns × chance). If nothing fits you, the best places overall are shown. One creature per zone, friendly creatures and chests are skipped. The map pins add the creature level and spawn count. **Ctrl+right-click** the item to mark every one of those spawn points on the world map with the item's own icon and to set the game's waypoint on the first zone; Ctrl+right-click it again to remove the marks. The addon never opens the map itself: press `M` and zoom out to see zones elsewhere. On a Mac, Cmd+right-click works too. Skinned items (hides, leather, scales) come from a small bundled table of which creatures can be skinned for what and how often, because QuestieDB has no skinning loot (data from CMaNGOS classic-db, regenerated with `tools/build_skinning_data.py`); herbs and ore list their nodes. If an item shows nothing, `/qs gather` says why in one sentence, for example "Copper Bar is not something you gather, so no places are listed.". Needs QuestieDB; the first hover of a common hide reads many creatures in the background, so the lines may appear a moment later, and not during combat.
 
 **Map search requires a recent QuestieDB database; it cannot search on its own. QuestieDB can run without the full Questie addon.**
 Install/enable QuestieDB and `/reload`, then run `/qs questie` to check that its data is available.
@@ -632,31 +647,6 @@ the zone's fishing skill and fish. That overview is read from the installed addo
 Forever data remain labelled. **There is no built-in verified catalogue of every individual water:** markers and
 their specific fish/skill values are entered by you, and zone summaries are not copied onto individual waters.
 The fishing layer works alongside Questie.
-
-**Cooking inside the game's profession window.** Open Cooking normally. The native window now contains
-one scrollable list of all reference recipes, with a separate **Skill** column and a short source line.
-Learned recipes use gold text; unlearned recipes use readable grey text and remain clickable. Search
-recipes, ingredients or acquisition sources without paging through separate screens.
-
-Select a learned recipe to use WoW's existing crafting pane and controls. Select an unlearned recipe to
-see **Requires Cooking**, **Where to learn**, and **Ingredients** in the same right-hand space; hover an
-ingredient for mob/zone/fishing information. Unknown learned status or source data is explicitly labelled.
-The list uses 133 bundled Forever reference records plus additional live Cooking recipes when available;
-unsupported/obsolete client records can still appear. Native recipe filters are left unchanged.
-
-The fishing editor's **Cooking / recipes** button, `/qs cooking`, and `/qs professions` target this embedded
-view; if the native window is closed, open it with K and choose Cooking. No separate addon window opens.
-
-Installed Questie supplies ingredient drop mobs, mob levels, coordinates and sellers; the existing zone
-reference supplies zone brackets. Seven example fish waters have guide-backed routes, and AnglerAtlas can
-add zone estimates. Fishing skill numbers that are not recorded say **not known**, separate from the recommended
-route skill; "fish stay hooked from skill N" counts pole and lure bonuses. Waters in a faction home zone are tagged **(Horde area)** or **(Alliance area)**, and your own faction's waters come first. Catches may vary by water, season and time.
-Recipe facts are checked **2026-11-17**, using the MIT-licensed [Profit Forever dataset](https://github.com/ExcEssIv3/profit)
-and [Forever profession guides](https://www.wow-professions.com/forever); some guide details remain beta-derived.
-
-The integration is on by explicit request. Disable it in **Professions & character > Cooking recipes** or `/qs professions off` to restore the native view and suppress item farming hints.
-Manual `/qs cooking` or `/qs professions` re-enables it. No login catalogue scan, filter toggling, automatic
-crafting or runtime downloads; live recipe reads pause in combat and stop on close or profession changes.
 
 **One search window.** `/qs rewards`, `/qs loot` and `/qs dungeons` open the same **Adventurer's Journal** window. Switch between
 **Quest rewards**, **Instance drops** and **Dungeon quests** with its tabs. Item rows have icons, quality colors, item/required levels
@@ -806,7 +796,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.30), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.31), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.
@@ -857,6 +847,7 @@ Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check
 | `/qs` | two lines pointing to `/qs settings` and `/qs help` |
 | `/qs help` | every command |
 | `/qs settings` | open the settings window |
+| `/qs tools` | open the in-game tool and feature switches |
 | `/qs map` | the world map switches and where they are in the settings |
 | `/qs adventure [quest ID or exact title]` | preview a role-play invitation for an unfinished quest, then prepare it in any chosen chat |
 | `/qs friends` | (beta) add everybody in your party to your friends list now |
@@ -876,8 +867,6 @@ Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check
 | `/qs cleanup` | review leftover quest item stacks in carried bags and confirm individual deletions; requires Questie |
 | `/qs hidetracker on\|off` | hide the game's quest tracker, outside fights (default off) |
 | `/qs fishing [on\|off]` | open the Fishing spots window; on/off switches its world-map layer |
-| `/qs cooking` | Cooking recipe catalogue, acquisition sources and ingredient farming hints |
-| `/qs professions [on\|off]` | embedded Cooking recipe list; no argument opens it, on/off toggles the integration |
 | `/qs rewards` | open quest reward equipment for your class, level and faction |
 | `/qs loot [search]` | search instance drops by item/name/ID, boss or instance and inspect who drops each item |
 | `/qs dungeons [search]` | the Adventurer's Journal's **Dungeon quests** tab: every quest of a dungeon, inside and outside, with pickup places and chains |
@@ -986,7 +975,7 @@ python tests/test_usability.py        # 30 tests: direct choices, live searches,
 python tests/test_vendor_map.py       # 108 tests: roles, local sellers/trainers, missing/late data, scope, flags and loading
 python tests/test_travel_map.py       # 20 tests (x2 styles): dungeon/boat/zeppelin pins, hover lines, nearest town per faction, my trainers
 python tests/test_zone.py             # 10 tests: only the quests of where you are (Teldrassil vs Stormwind)
-python tests/test_items.py            # 24 tests: quest item icons in the tracker, the item key and button
+python tests/test_items.py            # 24 tests: quest item icons in the tracker and the item key
 python tests/test_emotes.py           # 34 tests: the emote rings behind the mouse wheel, editing them, only the ones that work
 python tests/test_bags.py             # 16 tests: quest items marked in the bags, hiding the game's quest tracker
 python tests/test_quest_cleanup.py    # 38 checks: cleanup candidates, active/starter protection, fresh confirmation, cursor safeguards and keeping the list after your own delete
@@ -994,7 +983,7 @@ python tests/test_questmap.py         # 15 tests: How to do it, and guards again
 python tests/test_ringtest.py         # 14 tests: /qs quick test: every slot run, checked against what the game did
 python tests/test_log.py              # 47 tests: the debug log: every action and its outcome, kept small, the log window
 python tests/test_optional.py         # 42 tests: fishing water notes, map drawing, reward filters and item comparisons
-python tests/test_professions.py      # 52 tests: embedded native GUI, grey recipes, scrolling, craft handoff, sources and lifecycle
+python tests/test_native_professions.py # native profession windows stay untouched; bag tooltips still work
 python tests/test_adventure.py        # 44 tests: direct quest questions, role-play invitations, channels and preserved drafts
 python tests/test_equipment.py        # 36 tests: one window, shared filters, rare+ quality, dungeon/raid identity and cancellation
 python tests/test_equipment_grouping.py # 28 tests: unique names, merged sources/routes, variants, filtering, counts and selection
@@ -1037,17 +1026,13 @@ mini mode, lock and waypoint preview; it is not the live game or the character's
 | `QuestSharing/ItemLevel.lua` | item levels of other players: inspect nearby, remember 14 days, ask/share with Quest Sharing users |
 | `QuestSharing/LFGFinderUI.lua` | the party finder picker (roles, classes per role, lowest item level, Find) |
 | `QuestSharing/LFGInvite.lua` | party finder: one click searches, solo players with the chosen roles are invited |
-| `QuestSharing/QuestItems.lua` | usable quest items: icons next to the quests in the tracker, the item key and button |
+| `QuestSharing/QuestItems.lua` | usable quest items: icons next to the quests in the tracker and the item key |
 | `QuestSharing/Bags.lua` | quest items marked in the bags: gold for quests of this zone, blue for quests elsewhere |
 | `QuestSharing/QuestCleanup.lua` | on-demand leftover quest item review and confirmed per-stack bag deletion |
 | `QuestSharing/Ping.lua` | the ping key: Attack ping on the nearest quest creature, "look here" on quest objects, anti-spam |
 | `QuestSharing/Menu.lua` | the right-click menu of the Party quests window |
 | `QuestSharing/Questie.lua` | reads Questie's quest database (when installed): where a quest starts, which quests come first, where objectives are done and quests turned in |
 | `QuestSharing/Fishing.lua` | optional world-map water markers, saved water editor and AnglerAtlas zone summaries |
-| `QuestSharing/Professions.lua` | Cooking source/learned-state model, ingredient tooltips and guarded native-window lifecycle |
-| `QuestSharing/ProfessionUI.lua` | embedded scroll list, native learned-recipe crafting and in-place source panes |
-| `QuestSharing/CookingReference.lua` | pinned MIT Forever Cooking snapshot with recipe spells, ingredients and acquisition hints |
-| `QuestSharing/ProfessionReference.lua` | dated guide-backed starter recipe sources and example fish waters |
 | `QuestSharing/Rewards.lua` | optional QuestieDB equipment rewards, filters, item comparisons and quest routes |
 | `QuestSharing/EquipmentUI.lua` | one equipment window, shared item type/slot/level/stat filters, item cards and inline details |
 | `QuestSharing/SpellRanks.lua` | opt-in highest learned spell ranks on existing normal action-bar buttons |
