@@ -12,6 +12,28 @@ Quest Sharing — experimental Windows keyboard navigation
    those keys must have their normal movement bindings in WoW.
 6. F8 toggles steering. F9 or Escape exits and releases movement keys.
 
+PowerShell commands (open PowerShell in the folder containing navigate.py):
+
+  py -3 .\navigate.py
+
+Preview without sending keys (F9 exits; run one command at a time):
+
+  py -3 .\navigate.py --dry-run
+
+A virtual environment is optional: only Python's standard library is used,
+so no pip installs are needed. To use an isolated environment, create it once:
+
+  py -3 -m venv .venv
+
+Then run its Python directly, without activating the environment:
+
+  .\.venv\Scripts\python.exe .\navigate.py
+
+For a preview, add --dry-run to that command. On later runs, skip creation.
+StartNavigation.cmd uses py -3 when available; use the explicit .venv command
+above to select your isolated environment.
+Reference: https://docs.python.org/3/library/venv.html#how-venvs-work
+
 The program starts disarmed and only sends keys while WoW is foreground.
 Changing focus, lost/stale data, chat focus, Enter/modifier keys, combat,
 death, taxi travel or six seconds without position or heading progress stops steering.

@@ -835,3 +835,5 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Keep companion out of addon ZIP; publish a separate Windows companion ZIP with launcher/instructions. Fix reproduced status classification as part of same navigation flow.
 
 - 2026-11-22: Published v0.4.32 with separate addon/Windows companion assets and updated README-only distribution. Both downloads match tested builds/tagged source. Tests/simulation verify protocol/control logic, not physical Windows/WoW interaction; release and instructions retain this explicit limit. Source post-publication continuity is documentation only, without changing runtime/tagged assets.
+
+- 2026-11-23: Document optional virtual environment using .venv/Scripts/python.exe directly; no activation policy changes or dependency installation required. Update source and published README only for this documentation request; keep0.4.32 release artifacts immutable.
