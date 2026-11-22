@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.36
+- Fixed reproduced corner cutting: the controller now follows every bend in SPF’s full measured walking path with its own one-yard advancement tolerance, rather than inheriting the arrow’s 25-yard bend tolerance. Missing full-path data disables movement feedback.
+- Turns with A/D **in place before walking forward**. Uses short forward steps near bends and waits for updated feedback between pulses to reduce overshoot. W/A/D bindings and focus/stale/combat/typing/progress stop guards remain. **Update both the addon and Windows companion**; older companions stop too far from the stricter bends.
+- Coupled actual Lua telemetry/Python movement simulations cover both turn directions, three movement speeds, three turn rates and 0–200 ms feedback delays. This improves path tracking; it cannot detect obstacles absent from SPF’s path, and native Windows/WoW validation remains pending.
+
 ## 0.4.35
 - Changed the Windows companion to **W forward and A/D turning**, as requested. Bind A/D to Turn Left/Turn Right in WoW; backward S is unnecessary for following a forward route. Focus, capture validation and stop guards still apply.
 - Includes the v0.4.34 visible-strip capture fix and Copy diagnostics; update both downloads if coming from v0.4.33 or earlier. “Controller disarmed” means no movement keys are sent; “Waiting for the Beta data strip” means no valid screen packet has decoded yet.

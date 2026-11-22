@@ -19,7 +19,7 @@ cutpdf/
 │   ├── algo-plan-2026-11-17.md                       # Planner algorithm tuning plan (streams E-opt/E-plan: stability, horizon, calibration, yards) with outcome
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
-│   ├── BUGS/                                         # Verified bug methodology and regressions (54 files, collapsed)
+│   ├── BUGS/                                         # Verified bug methodology and regressions (55 files, collapsed)
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
@@ -48,6 +48,7 @@ cutpdf/
 │   ├── Aggro.lua # Aggro.lua: for tanks (aggroPlates). While you fight, every enemy nameplate shows your share of its aggro as a
 │   ├── BagTools.lua # BagTools.lua: three small helpers for your bags, each with its own switch in Settings > Bags.
 │   ├── Bags.lua # Bags.lua: quest items marked in your bags, so you only carry what this zone needs.
+│   ├── BetaPath.lua # Strict full-walk cursor; one-yard bend advancement, independent of arrow
 │   ├── BetaTelemetry.lua # Opt-in 240x8 palette/CRC16 strip with live SPF steering feedback for Windows companion
 │   ├── BetaNavigation.lua # BetaNavigation.lua: opt-in walking guidance to the game's user waypoint.
 │   ├── Bindings.xml # Player-configurable addon key bindings
@@ -188,6 +189,7 @@ cutpdf/
 │   ├── test_ux_b5.py # UX review 2026-11-19, batch B5: Adventurer's Journal wording, row markers, map buttons and README accuracy.
 │   ├── test_vendor_map.py # Map-local seller discovery and search feedback through the real Lua modules.
 │   ├── test_where.py # Showing each other where you are: positions on the world map, a pin where a teammate found the items,
+│   ├── test_beta_path.py # Full-path cursor, replanning and54 delayed-feedback corner simulations
 │   ├── test_windows_navigation.py # Lua/Python protocol, stop guards and closed-loop movement simulation
 │   ├── test_telemetry_capture.py # Actual Lua packet raster location/scale/color and GDI cleanup checks
 │   ├── test_zone.py # Only the quests of where you are: standing in Teldrassil, quests from Stormwind are never in the Party quests
@@ -218,14 +220,15 @@ flowchart LR
     Menu[companion/menu.py: Start / Stop] --> Session[navigate.py: Session]
     Console[Optional console shortcuts] --> Session
     Session --> Countdown[5-second refocus countdown]
-    Countdown --> Policy[Controller: focus / valid live feedback]
+    Countdown --> Policy[Controller: turn / step / observe; focus and live-data guards]
     Policy --> Windows[Windows keyboard input]
     Session --> Feedback[Menu status / next-turn feedback / Copy diagnostics]
 ```
 
 ```mermaid
 flowchart LR
-    Guidance[SPF Guidance + JourneyState] --> Telemetry[BetaTelemetry.lua]
+    Guidance[SPF Guidance.waypoints + JourneyState] --> Cursor[BetaPath.lua: one-yard bend cursor]
+    Cursor --> Telemetry[BetaTelemetry.lua]
     Position[UnitPosition + GetPlayerFacing] --> Telemetry
     Telemetry --> Strip[Opt-in pixel strip: live direction / distance / progress]
     Strip --> Win[companion/navigate.py: focused WoW snapshot]
@@ -460,7 +463,8 @@ sequenceDiagram
     participant Win as navigate.py
     participant Game as Windows / WoW
     User->>Lua: Enable route + controller strip
-    Lua->>Lua: Read measured own SPF leg, next turn, position and facing
+    Lua->>Lua: Read measured own SPF leg and full waypoints
+    Lua->>Lua: BetaPath selects strict bend; read position and facing
     Lua-->>Win: 10 Hz palette pixels with sequence and CRC16
     Win->>Win: Capture top-left 1024x192, locate/cache marker and validate CRC
     User->>Win: Start countdown then refocus (or optional shortcut)
@@ -1150,9 +1154,11 @@ classDiagram
 
 ```mermaid
 classDiagram
+    class BetaPath { +target() +reset() }
     class BetaTelemetry { +packet() +settingChanged() }
+    BetaTelemetry --> BetaPath : full-walk cursor
     class Frame { +sequence +flags +error +distance +protocol }
-    class Controller { +step() +stop() +armed }
+    class Controller { +step() +stop() +armed +pulse_until +observe_until +pulse_keys }
     class Windows { +read() +apply() +hotkeys() +window() }
     BetaTelemetry --> Frame : encoded pixels
     class Image { +width +height +bgra }

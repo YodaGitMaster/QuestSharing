@@ -16,11 +16,16 @@ class Controller:
         self.progress_at = None
         self.turn_at = None
         self.turn_error = None
+        self.pulse_until = 0
+        self.observe_until = 0
+        self.pulse_keys = set()
 
     def stop(self, reason):
         self.armed = False
         self.progress_at = None
         self.turn_at = self.turn_error = None
+        self.pulse_until = self.observe_until = 0
+        self.pulse_keys = set()
         return set(), reason
 
     def step(self, packet, now, focused=True, toggle=False, stop=False):
@@ -57,25 +62,37 @@ class Controller:
             self.armed = True
         if not self.armed:
             return set(), "Ready: use Start, then focus WoW; Escape stops steering"
-        if packet.distance <= 2.5:
+        if packet.distance <= .65:
             self.progress_at = None
             self.turn_at = self.turn_error = None
-            return set(), "At the next turn; waiting for SPF to advance"
+            return set(), "At the route point; waiting for updated guidance"
         keys = set()
-        if packet.error > 0.12:
-            keys.add("A")
-        elif packet.error < -0.12:
-            keys.add("D")
-        if abs(packet.error) < 0.65:
-            keys.add("W")
-        if keys & {"A", "D"}:
+        if now < self.pulse_until:
+            keys = set(self.pulse_keys)
+        elif now >= self.observe_until:
+            if abs(packet.error) > .12:
+                duration = min(.15, max(.025, abs(packet.error) / math.pi * .7))
+                self.pulse_keys = {"A" if packet.error > 0 else "D"}
+            elif packet.distance <= 4:
+                # Near a bend take one short step, then wait for its position feedback.
+                duration = .025
+                self.pulse_keys = {"W"}
+            else:
+                duration = 0
+                keys = {"W"}
+            if duration:
+                self.pulse_until = now + duration
+                # Allow a fresh 10 Hz sample and up to 200 ms of display/capture delay.
+                self.observe_until = self.pulse_until + .30
+                keys = set(self.pulse_keys)
+        if abs(packet.error) > .12:
             if self.turn_at is None or self.turn_error is None or abs(packet.error - self.turn_error) > 0.015:
                 self.turn_at, self.turn_error = now, packet.error
             elif now - self.turn_at > 6:
                 return self.stop("No heading progress for 6 seconds; stopped, check turn-key bindings")
         else:
             self.turn_at = self.turn_error = None
-        if "W" in keys:
+        if abs(packet.error) <= .12:
             if self.progress_at is None or packet.flags & 4:
                 self.progress_at = now
             elif now - self.progress_at > 6:

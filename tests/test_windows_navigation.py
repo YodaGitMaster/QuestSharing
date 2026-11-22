@@ -22,7 +22,8 @@ ShortestPathForever.API.JourneyState=function()
          index=1,legs={{mode="walk",measured=not CONTROL_UNMEASURED}}}
 end
 ShortestPathForever.API.Guidance=function()
- return {owner=CURRENT,point={map=1429,x=CONTROL_TARGET_X or .2,y=CONTROL_TARGET_Y or 0}}
+ local goal={map=1429,x=CONTROL_TARGET_X or .2,y=CONTROL_TARGET_Y or 0}
+ return {owner=CURRENT,leg=1,index=2,point=goal,waypoints={{map=1429,x=0,y=0},goal}}
 end
 PIN_AT(.2,0)
 '''
@@ -116,12 +117,14 @@ def test_controller_starts_disarmed_and_requires_live_frames():
     assert keys == {"W"} and p.armed
 
 
-def test_turns_correct_direction_and_stops_forward_for_large_heading_error():
-    p = Controller()
-    assert ready(p) == {"W"}
-    assert p.step(Frame(3, 5, .3, 20), .2)[0] == {"W", "A"}
-    assert p.step(Frame(4, 5, -.3, 20), .3)[0] == {"W", "D"}
-    assert p.step(Frame(5, 1, 2, 20), .4)[0] == {"A"}
+def test_turns_correct_direction_and_stops_forward_for_heading_error():
+    for error, expected in ((.3,{"A"}),(-.3,{"D"}),(2,{"A"})):
+        p=Controller()
+        assert ready(p)=={"W"}
+        assert p.step(Frame(3,5,error,20),.2)[0]==expected
+        assert not p.step(Frame(4,5,error,20),.4)[0], "wait for measured turn feedback before another pulse"
+
+
 
 
 def test_focus_loss_invalid_data_pause_staleness_and_manual_stop_release_keys():
@@ -144,7 +147,7 @@ def test_no_progress_stops_and_arrival_waits_without_walking_past_turn():
             break
     assert not keys and not p.armed and "progress" in message
     p = Controller(); ready(p)
-    assert not p.step(Frame(3, 5, 0, 2), .2)[0]
+    assert not p.step(Frame(3, 5, 0, .5), .2)[0]
 
 
 def test_sequence_wrap_is_valid_and_restart_disarms():
@@ -171,7 +174,7 @@ def test_closed_loop_simulation_follows_bends_in_both_turn_directions():
         for i in range(1600):
             tx,ty=targets[target]
             distance=math.hypot(tx-x,ty-y)
-            if distance<=2.5:
+            if distance<=1:
                 target+=1
                 if target==len(targets):break
                 tx,ty=targets[target];distance=math.hypot(tx-x,ty-y)
@@ -286,6 +289,46 @@ def test_windows_emits_wasd_scan_codes_and_releases_them_without_arrow_keys():
     backend.apply({"W","A"});backend.apply({"W","D"});backend.apply(set())
     assert events==[(0x1E,8),(0x11,8),(0x1E,10),(0x20,8),(0x20,10),(0x11,10)]
     assert not backend.held
+
+
+def test_lua_follows_full_path_bends_even_when_provider_arrow_already_advanced():
+    g=telemetry_game()
+    g.run('''ShortestPathForever.API.Guidance=function()
+      return {owner=CURRENT,leg=1,index=3,point={map=1429,x=.2,y=.2},
+        waypoints={{map=1429,x=0,y=0},{map=1429,x=.2,y=0},{map=1429,x=.2,y=.2}}}
+    end''')
+    p=packet(g)
+    assert p.flags&1 and abs(p.error)<.0001 and p.distance==20, p
+    g.run("CONTROL_X=18")
+    p=packet(g)
+    assert abs(p.error)<.0001 and p.distance==2, p
+    g.run("CONTROL_X=19.5")
+    assert packet(g).error>1.5
+
+
+def test_missing_full_path_does_not_fall_back_to_corner_skipping_arrow():
+    g=telemetry_game()
+    g.run('''ShortestPathForever.API.Guidance=function()
+      return {owner=CURRENT,point={map=1429,x=.2,y=.2}}
+    end''')
+    assert not packet(g).flags&1
+
+
+def test_lost_feedback_cancels_turn_pulse_and_does_not_resume_it():
+    p=Controller();ready(p)
+    assert p.step(Frame(3,1,1,20),.2)[0]=={"A"}
+    assert not p.step(None,.21)[0] and not p.armed
+    assert not p.pulse_keys and p.pulse_until==0
+    assert not p.step(Frame(4,1,0,20),.3)[0]
+    assert p.step(Frame(5,1,0,20),.4,toggle=True)[0]=={"W"}
+
+
+def test_no_progress_guard_survives_short_step_feedback_pauses():
+    p=Controller();ready(p)
+    for i in range(3,90):
+        keys,message=p.step(Frame(i,1,0,3),i*.1)
+        if not p.armed:break
+    assert not p.armed and not keys and "position progress" in message
 
 
 if __name__ == "__main__":

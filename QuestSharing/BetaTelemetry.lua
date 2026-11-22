@@ -31,7 +31,7 @@ local function sample()
     local point = guidance.point
     if not (type(point) == "table" and finite(point.map) and finite(point.x) and finite(point.y)
         and point.x >= 0 and point.x <= 1 and point.y >= 0 and point.y <= 1) then return 0, 0, 0 end
-    local tx, ty, targetMap = world(point.map, point.x, point.y)
+    local _, _, targetMap = world(point.map, point.x, point.y)
     local px, py, _, playerMap
     if UnitPosition then px, py, _, playerMap = UnitPosition("player") end
     if not (finite(px) and finite(py) and playerMap == targetMap) then
@@ -41,6 +41,8 @@ local function sample()
         local x, y = pos:GetXY()
         px, py, playerMap = world(map, x, y)
     end
+    if not (finite(px) and finite(py) and playerMap == targetMap) then return 0, 0, 0 end
+    local tx, ty = ns.betaPath.target(guidance, px, py, playerMap, world)
     local facing = GetPlayerFacing and GetPlayerFacing()
     if not (finite(tx) and finite(ty) and finite(px) and finite(py) and finite(facing) and playerMap == targetMap) then return 0, 0, 0 end
     local moved = lastMap == playerMap and lastX and (px - lastX)^2 + (py - lastY)^2 > 0.0025
@@ -122,6 +124,7 @@ end
 function T.settingChanged()
     if timer then ns.cancel(timer); timer = nil end
     lastX, lastY, lastMap = nil, nil, nil
+    ns.betaPath.reset()
     if active() then pulse() elseif frame then frame:Hide() end
 end
 

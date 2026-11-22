@@ -1,12 +1,12 @@
 Quest Sharing — experimental Windows keyboard navigation
 
-1. Install Quest Sharing 0.4.35+ and Shortest Path Forever API 2.6+.
+1. Install Quest Sharing 0.4.36+ and Shortest Path Forever API 2.6+.
 2. Install Python 3.8 or later from https://www.python.org/downloads/windows/.
    No Python packages are required.
 3. In WoW, use windowed or borderless mode. Open /qs settings > Beta.
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
    A row of thirty colored squares appears near the top-left of the game.
-   Update BOTH addon and companion to 0.4.35 for this strip protocol.
+   Update BOTH addon and companion to 0.4.36 for the stricter bend-following behavior.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
 5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
    Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
@@ -71,9 +71,13 @@ packet details, without screenshots or a console command.
 If Windows blocks input, use matching privilege levels for WoW and the
 companion; do not change Windows security settings.
 
-This controller follows SPF's current measured walking leg. It does not jump,
+This controller follows the full measured SPF walk, reaching bends within one
+yard instead of using the arrow's early bend advancement. It turns in place
+before walking; short steps and feedback pauses near corners are expected.
+Update both addon and companion: old companions stop too far from strict bends.
+It cannot detect obstacles missing from SPF's path. It does not jump,
 fight, click dialogs, take transport or recover by blindly walking into walls.
-At the next turn it may pause until SPF advances its guidance target.
+It pauses after movement pulses to read updated direction/position feedback.
 
 The protocol, steering, countdown/focus guards and real Tk buttons/layout are
 tested with Lua/Python and simulated movement. Native Windows screen capture/input and real WoW movement have NOT
