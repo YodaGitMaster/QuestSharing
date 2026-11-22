@@ -614,3 +614,5 @@
 
 - 2026-11-22: User confirms route/arrow visible; SPF detection now succeeds. Original requested “navigate” meant actual keyboard movement; Windows confirmed. Added external controller with opt-in screen telemetry rather than protected addon movement calls. Protocol round trips actual Lua data to Python; simulated north/west/right steering and stop guards pass. Physical Windows/WoW not tested.
 - Reproduced stale Finding status with pending=true plus measured current walk: SPF APIStops.State explicitly combines pending with replanning. Fix requires measured current leg with preview/settling false before displaying Following during background work; current-leg index matters.
+
+- 2026-11-22: Additional controller timing simulation uses actual10Hz feedback cadence,20Hz control loop and0/100/200ms feedback latency; all bends reached. Physical screen decode/key delivery remains unknown until Windows test. v0.4.32 assets downloaded/source-byte checked successfully; state.md has hashes and release provenance.
