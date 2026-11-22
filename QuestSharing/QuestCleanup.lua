@@ -1,6 +1,6 @@
 -- On-demand bag cleanup. Absence from the quest log is a review candidate, never proof an item is useless.
 local ADDON, ns = ...
-ns.inModule("items")          -- Modules.lua: Settings > General > Tools can switch this off
+ns.inModule("cleanup")
 local C, U, S = ns.compat, ns.optionalUI, ns.style
 local R = {}
 ns.questCleanup = R
@@ -269,6 +269,11 @@ function R.open()
     if not f then return end
     f:Show()
     R.refresh()
+end
+
+function R.close()
+    pending = nil
+    if window then window:Hide() end
 end
 
 local function ownChange(event, bag)

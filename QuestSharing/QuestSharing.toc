@@ -47,10 +47,6 @@ JournalTheme.lua
 JournalItems.lua
 Adventure.lua
 Fishing.lua
-CookingReference.lua
-ProfessionReference.lua
-Professions.lua
-ProfessionUI.lua
 Rewards.lua
 Loot.lua
 DungeonQuestData.lua

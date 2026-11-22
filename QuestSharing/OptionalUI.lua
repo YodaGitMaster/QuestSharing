@@ -70,6 +70,17 @@ end
 
 function U.hideTip() if GameTooltip then pcall(function() GameTooltip:Hide() end) end end
 
+function U.isProfessionTooltip(tooltip)
+    local owner = tooltip.GetOwner and tooltip:GetOwner()
+    while owner do
+        if owner == ProfessionsFrame or owner == TradeSkillFrame or owner == CraftFrame or owner == ClassTrainerFrame then
+            return true
+        end
+        owner = owner.GetParent and owner:GetParent()
+    end
+    return false
+end
+
 function U.call(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c = pcall(fn, ...)

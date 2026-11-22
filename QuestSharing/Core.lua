@@ -33,7 +33,6 @@ ns.defaults = {
     nearPause = 10,     -- seconds the tracker and the pin leave your choice alone after you change the tracker yourself
     nearMode = "auto",  -- "auto" (distance if the client can measure it, else zone), "distance" or "zone"
     fishingMap = false, -- optional fishing notes on the world map
-    professionGuide = true, -- explicitly requested cooking catalogue
     autoSpellRanks = false, -- opt-in: highest learned ranks on existing player spell buttons
     zoneLevels = false, -- opt-in: questing level ranges on the world map
     itemSources = false, -- opt-in: QuestieDB source hints on item tooltips
@@ -446,7 +445,6 @@ function ns.setSetting(key, value)
         if key == "debug" and value and ns.logSession then ns.logSession("debug log on") end
         if PARTY_CHAT[key] and value and d.mode ~= "send" then ns.print(sendNote(key)) end
         if (key == "fishingMap" or key == "enabled") and ns.fishing then ns.fishing.refresh() end
-        if (key == "professionGuide" or key == "enabled") and ns.professions then ns.professions.settingChanged() end
         if key == "enabled" and ns.rewards then ns.rewards.settingChanged() end
         if (key == "autoSpellRanks" or key == "enabled") and ns.spellRanks then ns.spellRanks.settingChanged() end
         if (key == "zoneLevels" or key == "enabled") and ns.zoneLevels then ns.zoneLevels.refresh() end
@@ -525,14 +523,13 @@ local help = {
     "/qs ilvl             your item level and how many players' item levels are remembered",
     "/qs adventure [quest ID or title]  open the Quest invitation window (any chat)",
     "/qs fishing [on|off]  Fishing spots on the world map; no argument opens the Fishing spots window",
-    "/qs cooking          recipes, acquisition sources and ingredient farming hints",
-    "/qs professions [on|off]  cooking recipe list in the profession window; no argument opens it, on/off toggles it",
     "/qs rewards          browse quest reward equipment for your class, level and faction",
     "/qs plan [refresh|next|follow|busy|hide|on|off]  open the Quest guide, replan, waypoint to the next stop, walk there with Shortest Path Forever, mark the selected camp busy, close it",
     "/qs plan camps [on|off|table]  shared camps on the world map (blue = 2+ quests), or the camps table",
     "/qs plan all|xp|budget <minutes>|selected <quest IDs or names>  what the route aims for: complete zone, quest XP/hour, time limit, chosen quests",
     "/qs plan range|unrestricted   only green and yellow quests, or every level  |  /qs plan why|options|debug   report, Quest guide settings, full details",
     "/qs settings         open the settings window (click a line to switch it on or off)",
+    "/qs tools            turn addon tools and individual features on or off",
     "/qs status           the main switches in one line  |  /qs help   this list",
     "/qs map              the world map switches and where they are in the settings",
     "/qs share            share your quests in this area with the party now",
@@ -643,10 +640,6 @@ SlashCmdList["QUESTSHARING"] = function(msg)
     elseif cmd == "questmap" then ns.print("quest symbols on the world map and minimap have been removed")
     elseif cmd == "adventure" then ns.adventure.command(arg)
     elseif cmd == "gather" then ns.gatherSources.command(arg)
-    elseif cmd == "cooking" then ns.professions.open()
-    elseif cmd == "professions" then
-        if arg == "on" or arg == "off" then ns.setSetting("professionGuide", arg == "on"); said("professionGuide")
-        else ns.professions.open() end
     elseif cmd == "rewards" then ns.rewards.open()
     elseif cmd == "fishing" then
         if arg == "on" or arg == "off" then ns.setSetting("fishingMap", arg == "on"); said("fishingMap")
@@ -666,6 +659,7 @@ SlashCmdList["QUESTSHARING"] = function(msg)
         ns.setSetting("gap", v); said("gap")
     elseif cmd == "mode" and (arg == "box" or arg == "send" or arg == "print") then ns.setSetting("mode", arg); said("mode")
     elseif cmd == "near" then ns.nearCommand(arg); if arg == "" or arg == "on" or arg == "off" then said("near") end
+    elseif cmd == "tools" then ns.toggleSettings(true, "tools")
     elseif cmd == "settings" or cmd == "config" or cmd == "options" then ns.toggleSettings()
     elseif cmd == "quick" then ns.quickCommand(arg)
     elseif cmd == "key" then ns.setQuickKey(arg)

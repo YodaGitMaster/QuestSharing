@@ -1,6 +1,6 @@
 -- Upgrade placed player spells to learned ranks; never use the player's occupied cursor.
 local ADDON, ns = ...
-ns.inModule("professions")          -- Modules.lua: Settings > General > Tools can switch this off
+ns.inModule("spellRanks")
 local R = {}
 ns.spellRanks = R
 local queued, running, waiting, serial = false, false, false, 0
@@ -10,7 +10,7 @@ local function call(fn, ...)
     local ok,a,b,c,d = pcall(fn,...)
     if ok then return a,b,c,d end
 end
-local function enabled() return ns.db.enabled and ns.db.autoSpellRanks and not ns.isBlocked("spellRanks") end
+local function enabled() return ns.moduleOn("spellRanks") and ns.db.enabled and ns.db.autoSpellRanks and not ns.isBlocked("spellRanks") end
 -- A run asked for by the player (Update ranks) needs no auto-update toggle; event-driven runs do.
 local manual=false
 local function allowed() return ns.db.enabled and not ns.isBlocked("spellRanks") and (manual or ns.db.autoSpellRanks) end
@@ -144,6 +144,10 @@ local function replace(slot,old,best,api)
     stop("a spell change did not stick");return false
 end
 function R.update(report)
+    if not ns.moduleOn("spellRanks") then
+        if report then ns.print(ns.moduleOffText("spellRanks")) end
+        return 0
+    end
     if running then return 0 end
     serial=serial+1;queued=false
     manual=report and true or false

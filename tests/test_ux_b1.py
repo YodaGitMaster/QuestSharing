@@ -132,7 +132,6 @@ TOGGLES = [
     ("debug off", "Record addon actions for troubleshooting: off (Settings > Errors & logs)"),
     ("sort on", "Arrange my bags automatically: on (Settings > Bags)"),
     ("bookmarks off", "Bookmark bag items with the Space bar: off (Settings > Bags)"),
-    ("professions off", "Show the recipe guide in the profession window: off (Settings > Professions & character)"),
     ("fishing on", "Show saved spots on the world map: on (Settings > Professions & character)"),
     ("fishing off", "Show saved spots on the world map: off (Settings > Professions & character)"),
     ("mode send", "How to send quest progress messages: Send immediately (Settings > General)"),

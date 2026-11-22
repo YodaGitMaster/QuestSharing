@@ -43,7 +43,8 @@ GameTooltip = {
         self.posthooks[event] = self.posthooks[event] or {}
         table.insert(self.posthooks[event], fn)
     end,
-    SetOwner = function() TOOLTIP.lines = {} end,
+    SetOwner = function(_, owner) TOOLTIP.owner, TOOLTIP.lines = owner, {} end,
+    GetOwner = function() return TOOLTIP.owner end,
     SetText = function(_, t) TOOLTIP.text = t end,
     AddLine = function(_, t) TOOLTIP.lines = TOOLTIP.lines or {}; TOOLTIP.lines[#TOOLTIP.lines + 1] = t end,
     AddDoubleLine = function(_, a, b) TOOLTIP.lines = TOOLTIP.lines or {}; TOOLTIP.lines[#TOOLTIP.lines + 1] = a .. " " .. b end,
@@ -120,6 +121,7 @@ local function newObject()
     function o:SetScale(v) self.scale = v end
     function o:GetScale() return self.scale or 1 end
     function o:SetParent(parent) self.parent = parent end
+    function o:GetParent() return self.parent end
     function o:SetRotation(radians) self.rotation = radians end
     function o:CreateLine()
         local child = newObject(); child.parent, child.isLine = self, true

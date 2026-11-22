@@ -40,7 +40,6 @@ cutpdf/
 └── tools/                                            # Local UI emulation utilities, never shipped in the addon
     ├── build_boss_data.py                            # Regenerate QuestSharing/DungeonBossData.lua (official DungeonEncounter boss list per dungeon, npc/EJ art/display IDs; Wowhead classic pages + Forever search suggestions, cached in /tmp/bossdata; --offline byte-identical)
     ├── build_coldridge_fixture.py                    # Regenerate tests/data/coldridge_valley.lua (14 gnome-mage quests + NPCs/objects/items/XP) from a local Classic QuestieDB checkout
-    ├── build_cooking_reference.py                    # Rebuild pinned factual Cooking subset with upstream MIT attribution
     ├── build_dungeon_lore.py                         # Regenerate QuestSharing/DungeonLore.lua (dungeon + boss descriptions, abilities) from wago.tools retail Journal DB2 CSVs (/tmp/ejdata) + tools/dungeon_intros.json
     ├── build_skinning_data.py                        # Regenerate QuestSharing/SkinningData.lua (creature -> skinning item + chance) from a CMaNGOS classic-db SQL dump
     ├── coldridge-network.html                        # Static view: Coldridge Valley quests -> mobs/objects -> 100-yd camps (network, map, intersection matrix), data baked in from tests/data/coldridge_valley.lua
@@ -49,10 +48,8 @@ cutpdf/
     ├── lua-performance-review-prompt.md              # Reusable Lua 5.1 speed review prompt (hot paths, dictionaries, fewer loops, no per-loop allocs)
     ├── lua-syntax-review-prompt.md                   # Reusable Lua 5.1 syntax/bug review prompt (parse, 5.2+ leaks, globals, nil traps)
     ├── preview_camp_window.py                        # Render the real Shared camps window (harness frames, recorded anchors/colours) to an SVG/HTML preview
-    ├── preview_professions.py                        # Export actual profession model into an illustrative native-window layout preview
     ├── preview_quest_planner.py                      # Run actual Lua planner and embed its rows in the Westfall emulation
     ├── preview_search_journal.py                     # Export real Lua search rows/details to a local journal layout emulation
-    ├── profession-preview.html                       # Embedded recipe-list/source visual template with sample learned states
     ├── quest-guide-preview.html                      # Interactive compact-guide fragment template with navigation, mini mode and lock
     ├── render_journal.py                             # Dev-only preview: dump the real Dungeon quests frame tree (lupa harness) and paint it with PIL + client art/fonts -> context/renders/*.png (gallery index.html)
     └── search-journal-preview.html                   # Interactive three-tab journal layout emulation; native textures approximated
@@ -61,19 +58,6 @@ cutpdf/
 
 ## Flowchart
 
-```mermaid
-flowchart LR
-    Native[Existing ProfessionsFrame] --> UI[ProfessionUI.lua: embedded Cooking recipe list]
-    Fishing[Fishing.lua: Cooking action] --> Model[Professions.lua: source/state model]
-    UI --> Model
-    Model --> API[C_TradeSkillUI: own Cooking reads]
-    UI --> Craft[CraftingPage.SelectRecipe: learned recipes only]
-    Model --> Cooking[CookingReference.lua: pinned MIT recipe facts]
-    Model --> Ranks[ProfessionReference.lua: water examples and vendor places]
-    Model --> Sources[Questie.lua: requested item/NPC source records]
-    Model --> Levels[ZoneLevels.lua: zone ranges]
-    Atlas[Optional AnglerAtlas estimates] --> Model
-```
 ```mermaid
 flowchart TD
     TOC[QuestSharing.toc] --> Compat[Compat.lua: ns.compat]
@@ -333,27 +317,6 @@ sequenceDiagram
 ```
 
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant Native as ProfessionsFrame.CraftingPage
-    participant UI as ProfessionUI.lua
-    participant Model as Professions.lua
-    participant API as C_TradeSkillUI
-    User->>Native: Open Cooking
-    Native->>Model: TRADE_SKILL_SHOW / DATA_SOURCE_CHANGED
-    Model->>API: Verify own Cooking; read 12 spell states per timer slice
-    Model->>UI: Refresh embedded scrolling list
-    UI-->>User: Recipe, skill, short source; grey unlearned rows
-    User->>UI: Select learned recipe
-    UI->>Native: SelectRecipe(actualInfo,true)
-    Native-->>User: Existing schematic and Create controls
-    User->>UI: Select unlearned recipe
-    UI->>Native: Clear transaction; Init(nil); ValidateControls
-    UI->>Model: Acquisition/ingredient sources for selected record
-    UI-->>User: In-place requirements, source and ingredient pane
-    Note over UI,API: No standalone window, filter toggles or automatic crafting
-```
 ```mermaid
 sequenceDiagram
     participant User
@@ -911,7 +874,7 @@ sequenceDiagram
     participant Work as DataWork job gather-sources:<id>
     participant DB as QuestieDB
     participant Map as WorldMapFrame canvas
-    User->>Tip: hover hide / herb / ore (bags, Professions)
+    User->>Tip: hover hide / herb / ore (bags or bank)
     Tip->>G: onTooltip(item id)
     G->>Work: load(id) once, cached
     Work->>DB: npcDrops/objectDrops, spawnList per source (checkpointed)
@@ -1039,34 +1002,6 @@ classDiagram
     DiagnosticSnapshot --> DiagnosticRecord : overview summaries and all full records share a fixed snapshot
 ```
 
-```mermaid
-classDiagram
-    class CookingRecipeReference {
-        id spellID
-        name string
-        skill number_or_nil
-        ingredients itemID_count_pairs
-        books recipeItemIDs
-        sources strings
-        uncertain boolean
-    }
-    class ProfessionModel {
-        learned spellID_to_boolean_or_nil
-        materialCache itemID_to_lines
-        scanToken cancellation_generation
-        eventToken pending_native_event_generation
-    }
-    class EmbeddedProfessionView {
-        host ProfessionsFrame
-        native CraftingPage
-        list RecipeList_child_overlay
-        selected CookingRecipeReference
-        rows pooled_44px_scroll_buttons
-        missing in_place_source_pane
-    }
-    ProfessionModel --> CookingRecipeReference : state and acquisition
-    EmbeddedProfessionView --> ProfessionModel : query sources and learned state
-```
 ```mermaid
 classDiagram
     class DungeonQuestRecord {

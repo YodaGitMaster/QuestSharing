@@ -220,8 +220,6 @@ local function build()
     if not f then return false end
     editor = { frame = f, rows = {} }
     U.text(f, "Record each body of water; blank skill means unknown. Coordinates are 0–100 on the selected map.", 24, 32, 620)
-    local cooking=S.button(f,"Cooking / recipes",155,function() ns.professions.open() end)
-    cooking:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-24,20)
     editor.name = U.box(f, "Water name", 24, 60, 200, "", 80)
     editor.map = U.box(f, "Map ID", 240, 60, 70, "", 6)
     editor.zone = U.text(f, "", 318, 81, 120)                       -- the zone that map number is, beside the field

@@ -230,17 +230,13 @@ def test_ux63_fishing_window_and_map_box_are_called_fishing_spots(style):
 
 # ---- UX-66: one item tooltip, plain headings -------------------------------------------------------------------------
 def test_ux66_item_tooltip_says_sold_by_and_mined_from_veins(style):
-    import test_professions as prof
-    g = prof.game(style, r"""
-      Enum=Enum or {};Enum.TooltipDataType={Item=0}
-      POST={}
-      TooltipDataProcessor={AddTooltipPostCall=function(kind,fn)POST[#POST+1]=fn end}
+    g = gather.game(style)
+    g.run("""
       QUESTIE_NPCS[9901]={name="Trader A",subName="General Goods"}
       QUESTIE_NPCS[9902]={name="Trader B",subName="Trade Supplies"}
       QUESTIE_OBJECTS[9903]={name="Copper Vein"}
       QUESTIE_ITEMS[9900]={name="Test Ore",vendors={9901,9902},objectDrops={9903}}
     """)
-    g.run('NS.db.itemSources=true;NS.itemSources.refresh()')
     g.run('GameTooltip:SetOwner(UIParent);for _,fn in ipairs(POST) do fn(GameTooltip,{id=9900}) end')
     text = "\n".join(str(v) for v in g.eval('TOOLTIP.lines').values())
     assert "Questie sources" not in text, text

@@ -1,4 +1,4 @@
-"""Tools as modules (Modules.lua): each tool can be switched off in Settings > General > Tools.
+"""Tool and feature switches in Settings > Tools.
      python tests/test_modules.py"""
 import pathlib
 import re
@@ -26,7 +26,7 @@ def started_with(saved):
 
 
 def test_every_file_after_modules_lua_says_its_module():
-    untagged_ok = {"Compat.lua", "Core.lua", "Modules.lua", "SkinningData.lua", "CookingReference.lua",
+    untagged_ok = {"Compat.lua", "Core.lua", "Modules.lua", "SkinningData.lua",
                    "DungeonQuestData.lua", "DungeonLore.lua", "DungeonBossData.lua"}   # generated data: no events
     for f in FILES:
         if f in untagged_ok:
@@ -41,7 +41,54 @@ def test_every_module_is_on_by_default_and_has_a_settings_switch():
     for i in ids:
         assert g.eval('NS.db.module_%s' % i) is True, i
         assert g.eval('NS.moduleOn("%s")' % i) is True
-        assert g.eval('(function() for _, r in ipairs(NS.settingRows) do if r.key == "module_%s" and r.tab == "general" then return true end end end)()' % i), i
+        assert g.eval('(function() for _, r in ipairs(NS.settingRows) do if r.key == "module_%s" and r.tab == "tools" then return true end end end)()' % i), i
+
+
+def test_tools_page_shows_the_loaded_addon_version():
+    for metadata, expected in [('"9.8.7-test"', "9.8.7-test"), ("nil", "Unknown")]:
+        g = Game("modern", 'C_AddOns = { GetAddOnMetadata = function(name, key) '
+                 f'if name == "QuestSharing" and key == "Version" then return {metadata} end end }}')
+        g.start()
+        g.slash("tools")
+        rows = [r for r in g.eval("NS._settingsWindow().rows").values() if r.frame.shown]
+        assert rows[0].line.shown and "Addon version" in rows[0].text.text
+        value = re.sub(r"\|c[0-9a-fA-F]{8}|\|r", "", rows[1].desc.text)
+        assert value.splitlines()[0] == expected
+        assert not rows[1].box.shown and not rows[1].button.shown
+
+
+def test_tools_page_toggles_one_feature_without_switching_off_its_group():
+    g = game()
+    g.slash("tools")
+    assert g.eval("NS._settingsWindow().tab") == "tools"
+    g.run('''
+        local w = NS._settingsWindow()
+        for _, r in ipairs(w.rows) do
+            if r.index and NS.settingRows[r.index].sourceKey == "questItems" then
+                r.frame.scripts.OnMouseUp(r.frame, "LeftButton")
+                break
+            end
+        end
+    ''')
+    assert g.eval("NS.db.questItems") is False
+    assert g.eval('NS.moduleOn("items")') is True
+    assert g.eval("NS.settingPath('questItems')") == ("Settings > Quest items > Show usable item buttons beside tracked quests", "items", "Find and use quest items")
+
+
+def test_bag_cleanup_can_be_disabled_after_opening_without_disabling_quest_items():
+    g = game()
+    g.slash("cleanup")
+    assert g.eval("NS.questCleanup._window():IsShown()")
+    g.run('NS.setSetting("module_cleanup", false)')
+    assert not g.eval("NS.questCleanup._window():IsShown()")
+    g.slash("cleanup")
+    assert not g.eval("NS.questCleanup._window():IsShown()")
+    assert g.eval('NS.moduleOn("items")') is True
+    g.run('NS.setSetting("module_cleanup", true)')
+    g.slash("cleanup")
+    assert g.eval("NS.questCleanup._window():IsShown()")
+    g.run('NS.setSetting("module_items", false)')
+    assert not g.eval("NS.questCleanup._window():IsShown()")
 
 
 def test_an_off_module_hears_no_events_and_its_timers_are_dropped():

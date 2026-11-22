@@ -267,7 +267,7 @@ def test_every_entry_opens_all_errors_stacks_and_all_retained_log_lines(style):
         g.eval("function(b) b.scripts.OnClick(b, 'LeftButton') end")(win.selectAll)
         assert box.text == win.fullText and "END OF REPORT" in box.text
         assert "[enabled=true]" in box.text
-        assert "professionGuide=true" in box.text and "questPlanner=false" in box.text
+        assert "fishingMap=false" in box.text and "questPlanner=false" in box.text
         assert "features blocked this session: none" in box.text
         assert "failure 1\n" in box.text and "  Source: test" in box.text
         assert "stack detail 1\n" in box.text and "stack detail 30" in box.text

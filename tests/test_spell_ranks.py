@@ -102,6 +102,16 @@ def test_highest_numeric_learned_rank_updates_every_bar_copy_and_hidden_pages(st
     assert g.eval("NS.spellRanks.update")(True)==0 and g.eval("#PLACEMENTS")==4
 
 
+def test_spell_ranks_can_be_switched_off_without_disabling_fishing(style):
+    g = game(style)
+    g.run('NS.setSetting("module_spellRanks", false)')
+    assert g.eval("NS.spellRanks.update")(True) == 0
+    assert g.eval("#PLACEMENTS") == 0
+    assert g.eval('NS.moduleOn("professions")')
+    g.run('NS.setSetting("module_spellRanks", true)')
+    assert g.eval("NS.spellRanks.update")(True) == 4
+
+
 def test_preserves_macros_items_empty_pet_unranked_unknown_and_already_max(style):
     g=game(style);enable(g)
     for slot,kind,id in ((3,"spell",103),(4,"macro",42),(5,"item",55),(6,"spell",101),(7,"spell",401),(8,"spell",999)):

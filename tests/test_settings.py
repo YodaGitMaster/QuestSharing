@@ -257,7 +257,7 @@ def test_every_setting_is_on_exactly_one_tab(style):
     n = int(g.eval("#NS.settingRows"))
     tabs = [g.eval("NS.settingRows[%d].tab" % i) for i in range(1, n + 1)]
     ids = [g.eval("NS.settingTabs[%d].id" % i) for i in range(1, int(g.eval("#NS.settingTabs")) + 1)]
-    assert ids == ["general", "objectives", "tracker", "dialogs", "items", "bags", "sharing", "party", "finder", "actions", "quick", "maps", "guide", "browser", "optional", "support"]
+    assert ids == ["general", "tools", "objectives", "tracker", "dialogs", "items", "bags", "sharing", "party", "finder", "actions", "quick", "maps", "guide", "browser", "optional", "support"]
     assert all(t in ids for t in tabs)
     assert all(tabs.count(t) >= 1 for t in ids), "no empty tab"
     keys = [g.eval("NS.settingRows[%d].key" % i) for i in range(1, n + 1) if g.eval("NS.settingRows[%d].key" % i)]
@@ -490,7 +490,8 @@ def test_browser_db_contains_all_reference_launchers_and_extra_tools_stays_focus
        NS.loot.open=function() table.insert(OPENED_TOOLS,'loot') end
        NS.dungeonQuests.open=function() table.insert(OPENED_TOOLS,'dungeons') end
        NS.purgeData=function() table.insert(OPENED_TOOLS,'purge') end
-       NS.professions.open=function() table.insert(OPENED_TOOLS,'cooking') end""")
+       NS.spellRanks.update=function(once) assert(once); table.insert(OPENED_TOOLS,'ranks') end
+       NS.fishing.open=function() table.insert(OPENED_TOOLS,'fishing') end""")
     for r in cards:
         if r.button.shown:
             press(g, r.button)
@@ -501,13 +502,11 @@ def test_browser_db_contains_all_reference_launchers_and_extra_tools_stays_focus
     assert W.rowScroll.vscroll == 0
     cards = [r for r in W.rows.values() if r.index and r.frame.shown and r.card.shown]
     assert "Professions & character" in W.heading.text
-    assert len(cards) == 3
-    assert {r.button.text for r in cards} == {"Cooking recipes", "Update ranks", "Edit spots"}
+    assert {r.button.text for r in cards} == {"Update ranks", "Edit spots"}
     assert all(r.button.shown for r in cards)
     for r in cards:
-        if r.button.text == "Cooking recipes":
-            press(g, r.button)
-    assert list(g.eval("OPENED_TOOLS").values()) == ["rewards", "loot", "dungeons", "purge", "cooking"]
+        press(g, r.button)
+    assert list(g.eval("OPENED_TOOLS").values()) == ["rewards", "loot", "dungeons", "purge", "ranks", "fishing"]
     # the leftover-items review lives with the other quest item settings, the invitation with quest sharing
     by_label = {r.label: r.tab for r in g.eval("NS.settingRows").values() if r.kind == "action"}
     assert by_label["Review quest items left in my bags"] == "items"

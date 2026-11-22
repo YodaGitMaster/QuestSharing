@@ -47,7 +47,7 @@ def printed(g):
 def test_every_tab_has_a_short_intro_and_sections(style):
     g = game(style)
     W = window(g)
-    for t in ("general", "objectives", "tracker", "dialogs", "items", "bags", "sharing", "party", "finder", "actions", "quick", "maps", "guide", "browser", "optional", "support"):
+    for t in ("general", "tools", "objectives", "tracker", "dialogs", "items", "bags", "sharing", "party", "finder", "actions", "quick", "maps", "guide", "browser", "optional", "support"):
         g.eval("NS.settingsTab")(t)
         assert len(plain(W.intro.text)) > 20, t
     g.eval("NS.settingsTab")("sharing")
@@ -68,7 +68,7 @@ def test_every_tab_has_a_short_intro_and_sections(style):
 def test_rows_are_laid_out_top_to_bottom_without_overlapping_and_fit_in_the_window(style):
     g = game(style)
     W = window(g)
-    for t in ("general", "objectives", "tracker", "dialogs", "items", "bags", "sharing", "party", "finder", "actions", "quick", "maps", "guide", "browser", "optional", "support"):
+    for t in ("general", "tools", "objectives", "tracker", "dialogs", "items", "bags", "sharing", "party", "finder", "actions", "quick", "maps", "guide", "browser", "optional", "support"):
         g.eval("NS.settingsTab")(t)
         tops = [-r.frame.point[5] for r in rows(W)]
         heights = [r.frame.height for r in rows(W)]
@@ -89,14 +89,14 @@ def test_rows_are_laid_out_top_to_bottom_without_overlapping_and_fit_in_the_wind
 def test_the_quest_guide_tab_fits_the_sidebar_and_its_quest_id_box_sits_inside_its_row(style):
     g = game(style)
     W = window(g, "guide")
-    # Sixteen categories still sit above the "Changes save automatically." note at the bottom of the sidebar.
+    # The sidebar tabs stay above the "Changes save automatically." note.
     last = W.tabs.guide.frame
     for tab in W.tabs.values():
         last = tab.frame if -tab.frame.point[5] > -last.point[5] else last
     note = W.savedNote
     note_top = W.win.height - note.point[5] - note.GetStringHeight(note)
     assert -last.point[5] + last.height <= note_top
-    assert -W.tabs.guide.frame.point[5] == -W.tabs.maps.frame.point[5] + 26, "right after Map, same group"
+    assert -W.tabs.guide.frame.point[5] == -W.tabs.maps.frame.point[5] + W.tabs.maps.frame.height + 2
     box_row = next(r for r in rows(W) if r.edit and r.edit.shown)
     box = box_row.edit
     assert "Quests for the Chosen quests goal" in plain(box_row.text.text)

@@ -1,4 +1,4 @@
--- Gathering items (hides, leather, cloth, meat, herbs, ore...): hover one in your bags or in the Professions window to see
+-- Gathering items (hides, leather, cloth, meat, herbs, ore...): hover one in your bags or bank to see
 -- the three best places to get it, and Ctrl+right-click it to mark those places on the world map with the item's icon.
 -- "Best" = fits your level and faction, then the most items per visit (known spawns x chance) of one creature or node in
 -- one zone; one zone is listed once. Each tooltip line: name · zone · chance. The map pins add level and spawn count.
@@ -207,14 +207,16 @@ local function addToTooltip(tooltip, sources)
 end
 
 local function onTooltip(tooltip, data)
-    if tooltip ~= GameTooltip or not enabled() or not Q.available() then return end
+    if tooltip ~= GameTooltip or not enabled() or U.isProfessionTooltip(tooltip) or not Q.available() then return end
     local _, link = call(tooltip.GetItem, tooltip)
     local id = itemID(link) or (type(data) == "table" and tonumber(data.id)) or nil
     if id then G.lastItem = id end
     if not id or tooltip.questSharingGatherID == id or not G.isGathering(id) then return end
     tooltip.questSharingGatherID = id
     G.load(id, function(sources)
-        if tooltip.questSharingGatherID == id and call(tooltip.IsShown, tooltip) then addToTooltip(tooltip, sources) end
+        if tooltip.questSharingGatherID == id and call(tooltip.IsShown, tooltip) and not U.isProfessionTooltip(tooltip) then
+            addToTooltip(tooltip, sources)
+        end
     end)
 end
 
@@ -339,7 +341,7 @@ function G.mark(id)
     end)
 end
 
--- Ctrl+right-click on whatever item the tooltip is showing: bags, the Professions window, anywhere --------------------------
+-- Ctrl+right-click on the item the tooltip is showing ---------------------------------------------------------------------
 local hinted = {}
 local function hintOnce(key, text)
     if hinted[key] then return end
@@ -350,7 +352,7 @@ local function modifierDown()
 end
 local function onMouseDown(_, button)
     if button ~= "RightButton" or not modifierDown() or not ns.db or not ns.db.enabled then return end
-    if not (GameTooltip and call(GameTooltip.IsShown, GameTooltip)) then return end
+    if not (GameTooltip and call(GameTooltip.IsShown, GameTooltip)) or U.isProfessionTooltip(GameTooltip) then return end
     local _, link = call(GameTooltip.GetItem, GameTooltip)
     local id = itemID(link)
     if not id or not G.isGathering(id) then return end
@@ -414,8 +416,6 @@ function G.refresh()
     if not enabled() then G.clear() end
 end
 
--- true when this tooltip will carry the ranked "Where to gather" block (the Professions tooltip then leaves its drops out)
-function G.covers(id) return enabled() and Q.available() and G.isGathering(id) or false end
 function G._active() return active end
 function G._reset() cache, running = {}, {}; G.clear() end
 

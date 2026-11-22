@@ -43,9 +43,9 @@ local function itemID(link)
 end
 
 local function update(tooltip, data)
-    if not (ns.db.enabled and ns.db.itemSources and not ns.isBlocked("itemsources")) then return end
-    local name, link = U.call(tooltip.GetItem, tooltip)
-    -- Tooltips built from tooltip data (Professions recipe/reagent items) may not expose GetItem; data.id is the item then.
+    if not (ns.db.enabled and ns.db.itemSources and not ns.isBlocked("itemsources")) or U.isProfessionTooltip(tooltip) then return end
+    local _, link = U.call(tooltip.GetItem, tooltip)
+    -- Tooltips built from tooltip data may not expose GetItem.
     local id = itemID(link) or (type(data) == "table" and tonumber(data.id)) or nil
     if not id or tooltip.questSharingSourceID == id then return end
     tooltip.questSharingSourceID = id
@@ -65,8 +65,7 @@ local hooked
 local function install()
     if hooked or not GameTooltip then return end
     hooked = true
-    -- Modern clients no longer fire OnTooltipSetItem for every item tooltip (e.g. the Professions window), so
-    -- prefer the tooltip-data post-call, exactly as Professions.lua does, and keep the script hook as fallback.
+    -- Prefer the tooltip-data post-call on clients where OnTooltipSetItem does not fire for every item.
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
             if tooltip == GameTooltip then update(tooltip, data) end

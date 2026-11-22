@@ -73,6 +73,7 @@ end
 
 ns.settingTabs = {
     { id = "general", group = "Basics", title = "General", intro = "Start here: turn the addon on, show its minimap button and choose how messages are sent." },
+    { id = "tools", title = "Tools", intro = "Switch off a whole tool or just one feature. Use Reload if an old button or game hook stays active." },
     { id = "objectives", group = "Questing", title = "Quest markers", intro = "Add ! above quest enemies and help find your next quest objective." },
     { id = "tracker", title = "Quest list", intro = "Choose which quests appear in the game's quest list on the right of your screen." },
     { id = "dialogs", title = "Accept & turn in", intro = "Let the addon accept quest offers or finish ready quests when you talk to an NPC." },
@@ -86,7 +87,7 @@ ns.settingTabs = {
     { id = "maps", group = "Map & route", title = "Map", intro = "Show zone level ranges, dungeon entrances, boats, zeppelins, your trainers and party members on the world map. Map search and gathering marks are in Items & dungeons; fishing spots in Professions & character." },
     { id = "guide", title = "Quest guide", intro = "Turn on the quest route guide and choose what it plans. Changes reach the open guide at once." },
     { id = "browser", group = "Look up", title = "Items & dungeons", intro = "Find quest rewards, dungeon quests and loot, and see where items come from and who sells them." },
-    { id = "optional", title = "Professions & character", intro = "Cooking recipes, spell ranks and saved fishing spots." },
+    { id = "optional", title = "Professions & character", intro = "Spell ranks and saved fishing spots." },
     { id = "support", group = "Help", title = "Errors & logs", intro = "Check your setup, read the errors and logs the addon recorded, copy them for a bug report, or reset everything." },
 }
 
@@ -97,6 +98,8 @@ ns.settingRows = {
       desc = "Turn on to enable the addon. Each feature in the other categories still uses its own setting." },
     { tab = "general", kind = "bool", key = "minimap", label = "Show the minimap button",
       desc = "Turn on to add a button beside the minimap. Left-click: settings. Right-click: Party quests window. Drag to move it." },
+    { tab = "general", kind = "action", label = "Choose which tools are on", button = "Tools",
+      desc = "Open the switches for individual tools and features without turning the whole addon off.", action = function() ns.settingsTab("tools") end },
     { tab = "general", kind = "header", label = "Messages and sounds" },
     { tab = "general", kind = "choice", key = "mode", label = "How to send quest progress messages", values = { "box", "send", "print" },
       names = { box = "Draft in chat", send = "Send immediately", print = "Only show me" },
@@ -155,7 +158,7 @@ ns.settingRows = {
     { tab = "items", kind = "key", which = "item", label = "Key to use my nearest quest's item",
       desc = "Click Set key, then press a key. Use it in game to activate the item for your closest quest. Escape cancels." },
     { tab = "items", kind = "header", label = "Clean up my bags" },
-    { tab = "items", kind = "action", label = "Review quest items left in my bags", title = "Bag cleanup", button = "Review items",
+    { tab = "items", kind = "action", module = "cleanup", label = "Review quest items left in my bags", title = "Bag cleanup", button = "Review items",
       desc = "Review possible leftover quest items. You confirm each stack before it is deleted.",
       note = "Requires QuestieDB. Active quest items and quest starters are protected.",
       action = function() ns.questCleanup.open() end },
@@ -422,11 +425,6 @@ ns.settingRows = {
       desc = "Opens the full Quest guide details. Click Copy all and press Ctrl+C (Windows) or Cmd+C (Mac) to share them in a bug report.",
       action = guide("debug") },
 
-    { tab = "optional", kind = "header", label = "Recipes" },
-    { tab = "optional", kind = "bool", key = "professionGuide", label = "Cooking recipes and sources", title = "Cooking recipes", button = "Cooking recipes",
-      desc = "Browse learned and unlearned recipes, skill requirements, sources and ingredients in the game's profession window.",
-      note = "Recipe reference included. QuestieDB adds ingredient farming locations.", toggle = "Show the recipe guide in the profession window",
-      action = function() ns.professions.open() end },
     { tab = "optional", kind = "header", label = "Spells and fishing" },
     { tab = "optional", kind = "bool", key = "autoSpellRanks", label = "Auto-update spells to highest learned rank", title = "Spell ranks", button = "Update ranks",
       desc = "Replace old spells on your action bars with the highest rank you already know.",
@@ -517,19 +515,29 @@ do
     end
 end
 
--- General > Tools: one switch per module (Modules.lua), right after "Start here"
+-- Tools shows shortcuts to switches on other pages, not separate saved values.
 do
-    local at
-    for i, row in ipairs(ns.settingRows) do if row.key == "minimap" then at = i end end
-    local add = { { tab = "general", kind = "header", label = "Tools" } }
-    for _, m in ipairs(ns.MODULES or {}) do
-        add[#add + 1] = { tab = "general", kind = "bool", key = m.key, keywords = "module tool load unload " .. m.id,
-            label = m.title, desc = m.desc .. " Turn off to switch the whole tool off; /reload applies it fully." }
-    end
-    add[#add + 1] = { tab = "general", kind = "action", label = "Apply tool changes", button = "Reload",
+    local switches = {}
+    for _, row in ipairs(ns.settingRows) do if row.kind == "bool" and row.key then switches[row.key] = row end end
+    local rows = ns.settingRows
+    rows[#rows + 1] = { tab = "tools", kind = "header", label = "Addon version" }
+    rows[#rows + 1] = { tab = "tools", kind = "info", label = "Version currently loaded",
+        info = function() return ns.version ~= "?" and ns.version or "Unknown" end,
+        desc = "The version of Quest Sharing that WoW has loaded." }
+    rows[#rows + 1] = { tab = "tools", kind = "action", label = "Apply tool changes", button = "Reload",
         keywords = "module reload", desc = "Reloads the interface so tools you switched off are fully gone and tools you switched on start.",
         action = function() if ReloadUI then ReloadUI() end end }
-    for k, row in ipairs(add) do table.insert(ns.settingRows, (at or 0) + k, row) end
+    for _, m in ipairs(ns.MODULES or {}) do
+        if not m.parent then rows[#rows + 1] = { tab = "tools", kind = "header", label = m.title } end
+        rows[#rows + 1] = { tab = "tools", kind = "bool", key = m.key, keywords = "module tool " .. m.id,
+            label = m.parent and m.title or ("Enable " .. m.title), module = m.parent, desc = m.desc }
+        for _, key in ipairs(m.switches or {}) do
+            local row = assert(switches[key], "Missing tool switch: " .. key)
+            rows[#rows + 1] = { tab = "tools", kind = "bool", sourceKey = key, module = m.id,
+                label = row.toggle or row.label, desc = row.desc, needs = row.needs,
+                inactive = row.inactive, inactiveNote = row.inactiveNote }
+        end
+    end
 end
 
 for _, row in ipairs(ns.settingRows) do
@@ -538,7 +546,7 @@ end
 
 local function limit(v) if type(v) == "function" then return v() end return v end
 -- a switch row reads ns.db[row.key], or its own get()/set() when it is not a plain saved setting
-local function boolOn(row) if row.get then return row.get() and true or false end return ns.db[row.key] end
+local function boolOn(row) if row.get then return row.get() and true or false end return ns.db[row.key or row.sourceKey] end
 ns.settingOn = boolOn
 
 local function keyName(row)
@@ -606,7 +614,7 @@ function ns.settingsClick(i, button)
     local d = ns.db
     local back = (button == "RightButton")
     if row.kind == "bool" then
-        if row.set then row.set(not boolOn(row)) else ns.setSetting(row.key, not d[row.key]) end
+        if row.set then row.set(not boolOn(row)) else ns.setSetting(row.key or row.sourceKey, not boolOn(row)) end
     elseif row.kind == "choice" then
         local idx = 1
         for j, v in ipairs(row.values) do if v == d[row.key] then idx = j end end
@@ -682,7 +690,7 @@ function ns.settingsResults(query)
         for i, row in ipairs(ns.settingRows) do
             if row.tab == t.id then
                 if row.kind == "header" then section = row.label
-                else
+                elseif not row.sourceKey then
                     local hay, ok = haystack(row, t.title, section), true
                     for _, w in ipairs(words) do if not matches(hay, w) then ok = false; break end end
                     if ok then
@@ -709,7 +717,7 @@ local ROW_H, HEADER_H = 26, 32
 local MIN_ROWS = 18
 -- the category list on the left: a gold caption per group, then its categories
 local NAV_X, NAV_W = 18, 178
-local GROUP_H, GROUP_GAP, TAB_H, TAB_STEP = 20, 6, 24, 26
+local GROUP_H, GROUP_GAP, TAB_H, TAB_STEP = 20, 6, 22, 24
 
 local function shorten(s, n) if #s <= n then return s end return string.sub(s, 1, n - 3) .. "..." end
 
@@ -989,9 +997,11 @@ end
 -- tabs and rows ---------------------------------------------------------------------------------------------------------
 -- the switch a row depends on (row.needs = a setting key): its label, and whether it is off now
 local function needsOff(row)
-    local mod = (row.key and ns.MODULE_KEYS and ns.MODULE_KEYS[row.key]) or (ns.MODULE_TABS and ns.MODULE_TABS[row.tab])
-    if mod and ns.moduleOn and not ns.moduleOn(mod) and not (row.key and string.sub(row.key, 1, 7) == "module_") then
-        return ns.moduleById[mod].title
+    local mod = row.module or (row.key and ns.MODULE_KEYS and ns.MODULE_KEYS[row.key]) or (ns.MODULE_TABS and ns.MODULE_TABS[row.tab])
+    if mod and ns.moduleOn and not ns.moduleOn(mod) then
+        local owner = ns.moduleById[mod]
+        if owner.parent and not ns.moduleOn(owner.parent) then owner = ns.moduleById[owner.parent] end
+        return owner.title
     end
     if not row.needs or ns.db[row.needs] then return nil end
     for _, r in ipairs(ns.settingRows) do if r.key == row.needs and r.kind == "bool" then return r.label end end

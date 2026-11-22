@@ -1,5 +1,4 @@
-"""Quest items you can use: an icon next to the quest in the game's tracker for usable quest items in your bags (the
-game only shows its "special" ones), and a key / button for the item of your nearest quest.   python tests/test_items.py"""
+"""Quest items you can use: a tracker icon and a key for the item of your nearest quest.   python tests/test_items.py"""
 import pathlib
 import re
 import sys
@@ -108,8 +107,8 @@ def test_in_combat_the_icons_wait_for_the_end_of_the_fight(style):
     assert shown_icons(g) == [(700, "item:6000")]
 
 
-# ---- the key and the little button ------------------------------------------------------------------------------------------
-def test_the_button_holds_the_item_of_the_nearest_quest(style):
+# ---- The quest item key ------------------------------------------------------------------------------------------------------
+def test_the_key_holds_the_item_of_the_nearest_quest(style):
     g = game(style, "BAGS[0] = { { id = 6000 }, { id = 6001, questID = 100 } }")
     if style == "modern":
         g.set_dist(q100=900, q700=100)
@@ -118,7 +117,6 @@ def test_the_button_holds_the_item_of_the_nearest_quest(style):
     b = g.eval("NS.questItemButton()")
     assert b.shown is False and b.attrs.type == "item", "no button on screen; the key clicks it"
     assert b.attrs.item == ("item:6000" if style == "modern" else b.attrs.item), "the torch: its quest is nearer"
-    assert b.icon.texture is not None
 
 
 def test_the_item_key(style):
@@ -132,13 +130,19 @@ def test_the_item_key(style):
     assert g.eval("NS.itemKeyName()") is None
 
 
-def test_the_key_button_holds_the_count_and_stays_hidden(style):
-    g = game(style, "BAGS[0] = { { id = 6001, questID = 100 } }")
-    b = g.eval("NS.questItemButton()")
-    assert b.count.text == "3"
+def test_the_key_has_no_floating_icon_even_with_old_saved_settings(style):
+    g = Game(style, TRACKER + TENTS + """
+        QuestSharingDB = { itemButton = true, itemButtonPos = { "CENTER", 0, -180 } }
+        BAGS[0] = { { id = 6001, questID = 100 } }
+    """, fresh=True)
+    g.start()
+    track(g, 100)
     g.run('TARGET = { name = "Kobold", player = false }; ITEM_IN_RANGE = false')
     g.advance(1.5)
-    assert b.shown is False, "no icon in the middle of the screen"
+    b = g.eval("NS.questItemButton()")
+    assert b.shown is False and b.point[2] is None and b.children is None, "the key has no on-screen placement or icon"
+    assert b.attrs.item == "item:6001"
+    assert g.eval("NS._trackerItemIcons()[1].count.text") == "3", "the tracker icon still shows the count"
 
 
 def test_no_range_check_in_a_fight(style):
@@ -170,6 +174,7 @@ def test_no_item_no_button_and_the_switches(style):
     g2.slash("items off")
     track(g2, 700)
     assert shown_icons(g2) == []
+    assert g2.eval("NS.questItemButton():GetAttribute('item')") is None, "the saved key cannot use an item while the tool is off"
 
 
 def test_the_settings_tab(style):

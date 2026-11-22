@@ -1,7 +1,7 @@
 -- QuestItems.lua: quest items you can USE (a torch to light, a flare to throw...).
 --   * An icon next to the quest in the game's tracker for a usable quest item in your bags, like the game's own button
 --     for "special" quest items (the game only shows those; this adds the others). Click it to use the item.
---   * A "use quest item" key and a small movable button: the item of your nearest quest that has one.
+--   * A "use quest item" key: the item of your nearest quest that has one.
 -- Which item goes with which quest: the game's own special item, the bag's quest info, an objective or quest text that
 -- names the item, and (with Questie) the item the quest gives you or needs.
 -- Using an item is a protected action: these are secure item buttons, prepared outside combat (in combat they keep
@@ -154,14 +154,21 @@ local function paint(b)
     if inRange then b.icon:SetVertexColor(1, 1, 1) else b.icon:SetVertexColor(1, 0.3, 0.3) end
 end
 
-local function newButton(name, size)
+local function newItemAction(name)
     local ok, b = pcall(CreateFrame, "Button", name, UIParent, "SecureActionButtonTemplate")
     if not (ok and b) then return nil end
+    b:Hide()
     b:RegisterForClicks("AnyUp", "AnyDown")
     b:SetAttribute("type", "item")
     b:SetAttribute("useOnKeyDown", false)
-    b:SetWidth(size)
-    b:SetHeight(size)
+    return b
+end
+
+local function newTrackerButton()
+    local b = newItemAction()
+    if not b then return nil end
+    b:SetWidth(22)
+    b:SetHeight(22)
     b:SetFrameStrata("MEDIUM")
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
@@ -178,7 +185,6 @@ local function newButton(name, size)
         end) end
     end)
     b:SetScript("OnLeave", function() if GameTooltip then pcall(function() GameTooltip:Hide() end) end end)
-    b:Hide()
     return b
 end
 
@@ -188,7 +194,6 @@ local function setItem(b, id)
         b:SetAttribute("item", id and ("item:" .. id) or nil)
     end
     b.itemID = id
-    paint(b)
 end
 
 -- Icons next to the quests in the game's tracker (the WatchFrame) -----------------------------------------------------------
@@ -211,7 +216,7 @@ function ns.layoutTrackerItems()
             local it = qid and map[qid]
             if it and not it.special then                               -- the game shows its own button for these
                 used = used + 1
-                local b = icons[used] or newButton(nil, 22)
+                local b = icons[used] or newTrackerButton()
                 if not b then break end
                 icons[used] = b
                 setItem(b, it.id)
@@ -224,6 +229,7 @@ function ns.layoutTrackerItems()
                     ns.trying("placing a quest item icon", "items")
                     b:ClearAllPoints()
                     b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right * k + 10, top * k - 2)
+                    paint(b)
                     b:Show()
                 end
             end
@@ -232,7 +238,7 @@ function ns.layoutTrackerItems()
 end
 function ns._trackerItemIcons() return icons end                 -- for the tests
 
--- The "use quest item" key and its little button: the nearest quest with an item ---------------------------------------------
+-- The "use quest item" key: the nearest quest with an item -------------------------------------------------------------------
 function ns.nearestQuestItem()
     local map, entries = ns.questItems()
     local best, bestD
@@ -246,32 +252,24 @@ function ns.nearestQuestItem()
     return best
 end
 
--- The key clicks this button. It always stays hidden: there is no on-screen item button (removed 2026-11-19).
+-- Keep the secure click target for existing key bindings, without an icon or screen position.
 local function buildKeyButton()
     if keyBtn or inCombat() then return keyBtn end
-    keyBtn = newButton(KEY_BUTTON, 36)
-    if not keyBtn then return nil end
-    keyBtn:ClearAllPoints()
-    keyBtn:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
-    keyBtn:Hide()
+    keyBtn = newItemAction(KEY_BUTTON)
     return keyBtn
 end
 ns.questItemButton = function() return keyBtn end
 
 function ns.refreshItemKey()
     if inCombat() or ns.isBlocked("items") then return end
-    if not (ns.db.enabled and ns.db.questItems) then if keyBtn then keyBtn:Hide() end return end
+    if not (ns.db.enabled and ns.db.questItems) then
+        if keyBtn then setItem(keyBtn, nil) end
+        return
+    end
     local b = buildKeyButton()
     if not b then return end
     local near = ns.nearestQuestItem()
-    if near then
-        if b.itemID ~= near.id then setItem(b, near.id) else paint(b) end
-        b.questID = near.questID
-        b:Hide()
-    else
-        if b.itemID then setItem(b, nil) end
-        b:Hide()
-    end
+    setItem(b, near and near.id)
 end
 
 function ns.itemKeyName() return GetBindingKey and (GetBindingKey(CLICK)) or nil end
@@ -333,8 +331,7 @@ hookTracker()
 -- every second: cooldowns and range on what is shown (cheap: only painting)
 local function tick()
     for _, b in ipairs(icons) do if b:IsShown() then paint(b) end end
-    if keyBtn and keyBtn:IsShown() then paint(keyBtn) end
-    -- you moved: maybe another quest is the nearest one with an item (only while there is an item to show at all)
+    -- You moved: maybe another quest is the nearest one with an item.
     if not inCombat() and ns.db.questItems and keyBtn and keyBtn.itemID and GetTime() - cache.at > 5 then ns.refreshItemKey() end
     ns.after(1, tick)
 end

@@ -244,21 +244,6 @@ def test_bag_cleanup_names_questiedb_like_the_settings_card():
     assert 'r.here and "in this zone"' in bags
 
 
-# ---- UX-69: ingredient tooltips in player words, with the faction of the water -------------------------------
-def test_fish_tooltip_uses_plain_words_and_tags_the_other_factions_water(style):
-    from test_professions import game as profession_game
-    g = profession_game(style)
-    text = "\n".join(g.eval("NS.professions.materialLines(6303)").values())
-    assert "Durotar (Horde area)" in text, text
-    text = "\n".join(g.eval("NS.professions.materialLines(6289)").values())
-    assert "Fish stay hooked from skill 75" in text, text
-    for jargon in ("no-getaway", "effective skill", "client reference"):
-        assert jargon not in text, text
-    g.run("NS.professions.clearCaches()")
-    text = "\n".join(g.eval("NS.professions.materialLines(159)").values())
-    assert "Sold by vendors (seller not known)" in text and "client reference" not in text, text
-
-
 # ---- UX-70: no "req 0", no "1 tables", "scroll to browse" only with more pages ------------------------------
 def test_journal_rows_and_status_leave_out_meaningless_values(style):
     g = loot_game(style)
