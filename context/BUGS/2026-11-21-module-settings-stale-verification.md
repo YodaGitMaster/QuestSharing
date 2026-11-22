@@ -39,3 +39,16 @@
 - The v0.4.30 test correction existed only in the release source tag; cutpdf/main 32e8ec4 still has the letters-only report matcher. The v0.4.31 full run reproduces both modern/classic failures.
 - Carried forward the exact verified matcher + key-set/uniqueness correction; no report runtime change. General heading behavior is checked separately against the current Tools page.
 - Result: affected report suite rerun recorded in state.md; original v0.4.30 methodology retained.
+
+- Verification completed: report suite 51/51; full-run plus affected-suite reruns pass all 73 suites.
+
+| Wanted | Done | Match |
+|---|---|---|
+| Every setting reported exactly once | Full identifier matcher plus exact set and uniqueness assertions | Yes |
+
+| Quality check | Result |
+|---|---|
+| Planned report-test correction only | Pass |
+| Original assertion resolved | Pass: 51/51 |
+| Runtime side effects | None: test-only correction |
+| Minimal inherited test patch | Pass |

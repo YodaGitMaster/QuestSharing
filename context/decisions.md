@@ -826,3 +826,5 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 
 ## 2026-11-22 — Beta waypoint navigation
 - User explicitly authorizes build, source push and release; add Settings > Beta, opt-in native-pin following via installed SPF. Use walking NavigateRoute for existing SPF maps/arrow rather than copying terrain or building redundant renderers; no automatic character movement. Independent of guide/maps module switches. Own owner ID means cancellation cannot stop another guide. No same-pin restart after manual cancellation/arrival/replacement; retry is explicit. Capability/version checks and visible failure status; no straight-line path fallback. Native client validation unavailable; release labels feature experimental.
+
+- 2026-11-22 publication: v0.4.31 released as Latest stable with Beta off by default; source feature pushed to cutpdf/main, source tag + ZIP to QuestSharing and README-only distribution main updated. Download and tagged-byte verification complete; post-publication continuity is a separate documentation commit, with no runtime/asset changes.
