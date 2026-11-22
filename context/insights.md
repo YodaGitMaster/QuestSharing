@@ -609,3 +609,5 @@
 - 2026-11-20: Turning aggro numbers on prints A.status() (threat API, enemy nameplates CVar, visible plate count). Ask the user for that line first when they say aggro shows nothing in game.
 
 - 2026-11-21: WoW runs every addon file before SavedVariables load, so a per-file "skip if off" guard cannot work. Gate at dispatch instead (ns.on / ns.after tags + Core dispatcher). Reset the module tag at the top-level event, or the last loaded file's tag sticks to UI callbacks.
+
+- 2026-11-22: Latest source 32e8ec4 removes intrusive overlays and improves Tools; its TOC/README still say 0.4.22 while published distribution is 0.4.30. Release must use 0.4.31 and preserve published changelog history. SPF walking policy requires API2.6+, so older NavigateRoute cannot be trusted to honor extra options.

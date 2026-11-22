@@ -11,7 +11,7 @@ Last updated: 2026-11-21
 - Ingredient hints retain direct installed Questie drops/vendors/NPC min/max/spawns, existing zone ranges, seven guide-backed water examples and optional AnglerAtlas estimates. Modern TooltipDataProcessor with guarded legacy fallback decorates ingredient IDs, excluding recipe books. Unavailable data is labelled; no runtime network downloads.
 
 ## Addon loading and persistence
-- `QuestSharing/QuestSharing.toc`: Interface 16001, version 0.4.19; declares file load order and SavedVariables.
+- `QuestSharing/QuestSharing.toc`: Interface 16001, version 0.4.31; declares file load order and SavedVariables.
 - Lua modules receive `local ADDON, ns = ...`; `ns` is the shared namespace, not a class.
 - `Core.lua`: `ns.defaults`; `ns.db` initially copies defaults. On `ADDON_LOADED`, missing settings are filled and `ns.db` aliases saved `QuestSharingDB`; current `dbVersion = 3`.
 - SavedVariables: `QuestSharingDB` (settings), `QuestSharingLog` (debug log), `QuestSharingCache` (saved QuestieDB ID lists, 2026-11-19); persisted by the game.
@@ -237,3 +237,4 @@ Last updated: 2026-11-21
 - `DungeonRoute.plan(targets, options)` -> `{steps={kind="Walk"|"Fly"|"Boat"|"Zeppelin"|"Tram"|"Hearth"|"Pick up"|"Hand in"|"Enter", to, zone, npc, quest, quests (grouped), leadin, point={map,x,y 0..100}, seconds}, totalSeconds, quests, hearthUsed, unknown={names}, notes={text}}`.
   targets: `{id, name, kind="pickup"|"leadin", pickup=place, turnIn=place, unlocks={questID}}`, place = `{source={name}, point={map,x,y,dungeon}}`.
 
+- 2026-11-22: `betaWaypointNavigation` (false) in QuestSharingDB; transient BetaNavigation state holds normalized native waypoint, attempted key and provider ownership, no persisted route/cache. Native `uiMapID, position:GetXY()` -> SPF `{map,x,y,title}`; owner `QuestSharingBetaWaypoint`, policy `walking`; SPF API v2 minor >=6 required.

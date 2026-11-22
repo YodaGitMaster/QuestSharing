@@ -41,6 +41,7 @@ ns.defaults = {
     travelFaction = "mine", -- travel map: "mine" (own faction), "all", "Alliance" or "Horde" (neutral routes always show)
     travelMap = true, -- dungeon entrances, boats, zeppelins and nearest towns on the world map
     questPlanner = false, -- opt-in: prerequisite-aware quest route suggestions
+    betaWaypointNavigation = false, -- experimental: SPF walking guidance to the user's map waypoint
     questPlannerGoal = "all", -- quest guide aim: "all" (complete the zone), "xp", "selected" (questPlannerSelected) or "budget"
     questPlannerBudget = 30, -- minutes for the "budget" goal (5-240)
     questPlannerSelected = "", -- quest IDs for the "selected" goal, e.g. "123, 456"
@@ -441,6 +442,7 @@ function ns.setSetting(key, value)
         ns.setNear(value)                         -- saves / restores the tracker list itself
     else
         d[key] = value
+        if (key == "betaWaypointNavigation" or key == "enabled") and ns.betaNavigation then ns.betaNavigation.settingChanged() end
         if ns.moduleChanged and ns.moduleChanged(key, value) and ns.refreshSettings then ns.refreshSettings() end
         if key == "debug" and value and ns.logSession then ns.logSession("debug log on") end
         if PARTY_CHAT[key] and value and d.mode ~= "send" then ns.print(sendNote(key)) end

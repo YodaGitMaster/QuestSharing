@@ -86,6 +86,7 @@ ns.settingTabs = {
     { id = "quick", title = "Quick chat", intro = "Send a saved message from a ring of choices. Set the key and edit messages below." },
     { id = "maps", group = "Map & route", title = "Map", intro = "Show zone level ranges, dungeon entrances, boats, zeppelins, your trainers and party members on the world map. Map search and gathering marks are in Items & dungeons; fishing spots in Professions & character." },
     { id = "guide", title = "Quest guide", intro = "Turn on the quest route guide and choose what it plans. Changes reach the open guide at once." },
+    { id = "beta", title = "Beta", intro = "Experimental tools. Waypoint navigation needs Shortest Path Forever and guides your walk with its route and arrow." },
     { id = "browser", group = "Look up", title = "Items & dungeons", intro = "Find quest rewards, dungeon quests and loot, and see where items come from and who sells them." },
     { id = "optional", title = "Professions & character", intro = "Spell ranks and saved fishing spots." },
     { id = "support", group = "Help", title = "Errors & logs", intro = "Check your setup, read the errors and logs the addon recorded, copy them for a bug report, or reset everything." },
@@ -93,6 +94,18 @@ ns.settingTabs = {
 
 -- Every setting explains the visible result; choices also explain the selected value.
 ns.settingRows = {
+    { tab = "beta", kind = "header", label = "Experimental waypoint navigation" },
+    { tab = "beta", kind = "bool", key = "betaWaypointNavigation", label = "Navigate to my map waypoint",
+      desc = "Place a waypoint on the world map to start a walking route. A new waypoint replaces the route; clearing it or switching this off stops it. This replaces current SPF guidance. You move your character yourself.",
+      note = "Requires Shortest Path Forever API 2.6+. Walking routes may use off-road shortcuts; roads-only travel is not guaranteed." },
+    { tab = "beta", kind = "info", label = "Navigation status", info = function() return ns.betaNavigation.status() end,
+      desc = "The current state of the experimental waypoint route." },
+    { tab = "beta", kind = "action", label = "Start or retry the current waypoint", button = "Navigate now",
+      desc = "Enable Beta navigation and follow the current map waypoint, or retry a route you stopped.",
+      action = function() ns.betaNavigation.retry() end },
+    { tab = "beta", kind = "action", label = "Stop waypoint navigation", button = "Stop",
+      desc = "Turn off Beta navigation and cancel its route. Your waypoint stays on the map.",
+      action = function() ns.setSetting("betaWaypointNavigation", false) end },
     { tab = "general", kind = "header", label = "Start here" },
     { tab = "general", kind = "bool", key = "enabled", label = "Turn on Quest Sharing",
       desc = "Turn on to enable the addon. Each feature in the other categories still uses its own setting." },
@@ -710,7 +723,7 @@ end
 
 -- The window -----------------------------------------------------------------------------------------------------
 local W = { win = nil, tab = "general", rows = {}, tabs = {}, ed = { selected = nil }, capturing = false }
-local WIDTH, HEIGHT, LEFT = 900, 676, 216
+local WIDTH, HEIGHT, LEFT = 900, 724, 216
 local CONTENT = WIDTH - LEFT - 28
 local TOP, VIEW_H = 118, HEIGHT - 166
 local ROW_H, HEADER_H = 26, 32

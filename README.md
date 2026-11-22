@@ -2,7 +2,15 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.22)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.31)
+
+## Beta waypoint navigation
+
+Install [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) with API 2.6 or later and enable its Journeys. Open `/qs settings` > **Beta**, turn on **Navigate to my map waypoint**, then place a normal waypoint on the world map. SPF draws the walking route on the map and minimap and supplies its direction arrow; you move your character yourself.
+
+Changing the waypoint changes the destination. Clearing it or pressing **Stop** ends Beta navigation; Stop also turns the switch off. **Navigate now** enables navigation or retries the current waypoint. The Beta page shows waiting, unavailable, failed and arrival status. Combat delays starting the route. After arrival, manual cancellation or another guide taking over, the same pin does not start again until you retry or change it. Enabling this tool or choosing a new destination replaces current SPF guidance; stopping it cancels only its own route.
+
+This is experimental and off by default. Walking routes exclude transport and may take off-road shortcuts; roads-only travel is not guaranteed. Quest guide planning is unchanged, and this feature works with the Quest guide and World map tools switched off. Automated lifecycle checks pass in Lua 5.1; the native waypoint/SPF map-and-arrow behavior still needs in-game confirmation.
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -788,7 +796,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.22), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.31), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.

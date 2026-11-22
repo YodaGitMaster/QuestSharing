@@ -823,3 +823,6 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - `sortMergeStacks` off = no extra merge step only; the game still joins stacks when a sort move drops one stack onto the same item.
 - Not built (offered): US-2 one bag per group (breaks in one-bag views), US-4 custom group order, US-6 gear by slot/item level.
 - 2026-11-20 tank aggro reduced to a plain number on the nameplate (user). Supersedes the colours, flame, portrait/ring alarm, 'Losing aggro', near/band picks and the automatic nameplate switch. Kept: Highlight's ns.getCVar/ns.setCVar export (used once to restore the old saved nameplate value).
+
+## 2026-11-22 — Beta waypoint navigation
+- User explicitly authorizes build, source push and release; add Settings > Beta, opt-in native-pin following via installed SPF. Use walking NavigateRoute for existing SPF maps/arrow rather than copying terrain or building redundant renderers; no automatic character movement. Independent of guide/maps module switches. Own owner ID means cancellation cannot stop another guide. No same-pin restart after manual cancellation/arrival/replacement; retry is explicit. Capability/version checks and visible failure status; no straight-line path fallback. Native client validation unavailable; release labels feature experimental.
