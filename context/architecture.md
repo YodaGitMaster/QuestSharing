@@ -1,5 +1,5 @@
 # Architecture
-Last updated: 2026-11-22
+Last updated: 2026-11-23
 
 ## File tree
 <!-- bpmn:file-tree -->
@@ -10,6 +10,7 @@ cutpdf/
 ├── build_release.py                                  # Allowlist build + verify of the install ZIP and release notes (--check, --force)
 ├── CHANGELOG.md                                      # Release history
 ├── companion/ # Separate Windows download; excluded from addon ZIP
+│   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
 │   ├── navigate.py # Screen protocol decoder, feedback policy and Windows SendInput controller
 │   ├── StartNavigation.cmd # Windows Python launcher; accepts --dry-run
 │   └── README.txt # Setup, start/stop controls and native validation limits
@@ -18,6 +19,7 @@ cutpdf/
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
 │   ├── BUGS/                                         # Verified bug methodology and regressions (50 files, collapsed)
+│   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
 │   ├── decisions.md                                  # Choices and rationale
@@ -208,6 +210,16 @@ cutpdf/
 <!-- /bpmn:file-tree -->
 
 ## Flowchart
+
+```mermaid
+flowchart LR
+    Menu[companion/menu.py: Start / Stop] --> Session[navigate.py: Session]
+    Console[Optional console shortcuts] --> Session
+    Session --> Countdown[5-second refocus countdown]
+    Countdown --> Policy[Controller: focus / valid live feedback]
+    Policy --> Windows[Windows keyboard input]
+    Session --> Feedback[Menu status / next-turn feedback]
+```
 
 ```mermaid
 flowchart LR
@@ -425,17 +437,32 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant User
+    participant Menu as menu.py
+    participant Session as navigate.py Session
+    participant WoW
+    User->>Menu: Click Start in 5 seconds
+    Menu->>Session: Release keys; queue explicit countdown
+    User->>WoW: Click / Alt-Tab back before countdown ends
+    Session->>Session: Require focused WoW and live valid telemetry
+    Session->>WoW: Steering through existing Controller
+    User->>Menu: Stop / close (or Escape)
+    Menu->>Session: Cancel pending start and release keys
+```
+
+```mermaid
+sequenceDiagram
+    participant User
     participant Lua as BetaTelemetry.lua
     participant Win as navigate.py
     participant Game as Windows / WoW
     User->>Lua: Enable route + controller strip
     Lua->>Lua: Read measured own SPF leg, next turn, position and facing
     Lua-->>Win: 10 Hz pixels with sequence and checksum
-    User->>Win: F8 while WoW focused
+    User->>Win: Start countdown then refocus (or optional shortcut)
     Win->>Win: Require two live packets and valid guidance
     Win->>Game: Hold/release forward and turn keys
     Game-->>Lua: Updated position/facing
-    User->>Win: F9/Escape, or focus/data/progress lost
+    User->>Win: Stop/Escape/close, or focus/data/progress lost
     Win->>Game: Release owned keys and disarm
 ```
 
@@ -1106,6 +1133,15 @@ sequenceDiagram
 ```
 
 ## Class diagram
+
+```mermaid
+classDiagram
+    class NavigationMenu { +start() +stop() +tick() +close() }
+    class Session { +start_at +message +packet +keys +start() +stop() +tick() }
+    NavigationMenu --> Session : buttons and live status
+    Session --> Controller : shared steering policy
+    Session --> Windows : sample and release keys
+```
 
 ```mermaid
 classDiagram

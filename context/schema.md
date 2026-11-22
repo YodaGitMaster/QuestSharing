@@ -11,7 +11,7 @@ Last updated: 2026-11-21
 - Ingredient hints retain direct installed Questie drops/vendors/NPC min/max/spawns, existing zone ranges, seven guide-backed water examples and optional AnglerAtlas estimates. Modern TooltipDataProcessor with guarded legacy fallback decorates ingredient IDs, excluding recipe books. Unavailable data is labelled; no runtime network downloads.
 
 ## Addon loading and persistence
-- `QuestSharing/QuestSharing.toc`: Interface 16001, version 0.4.32; declares file load order and SavedVariables.
+- `QuestSharing/QuestSharing.toc`: Interface 16001, version 0.4.33; declares file load order and SavedVariables.
 - Lua modules receive `local ADDON, ns = ...`; `ns` is the shared namespace, not a class.
 - `Core.lua`: `ns.defaults`; `ns.db` initially copies defaults. On `ADDON_LOADED`, missing settings are filled and `ns.db` aliases saved `QuestSharingDB`; current `dbVersion = 3`.
 - SavedVariables: `QuestSharingDB` (settings), `QuestSharingLog` (debug log), `QuestSharingCache` (saved QuestieDB ID lists, 2026-11-19); persisted by the game.
@@ -243,5 +243,11 @@ Last updated: 2026-11-21
 - `betaControlTelemetry=false` in QuestSharingDB; strip visible only with master + Beta waypoint + telemetry on. Independent of other module switches.
 - Physical 40x8 strip at game-client (8,8); five 8x8 RGB tiles. Sentinels `(33,212,99)` and `(221,51,173)`; bytes `[version=1,seqLo,seqHi,flags,angleLo,angleHi,distLo,distHi,xor]`. XOR of first8 bytes; seq wraps65536. Angle uint16 maps [-pi,pi], counterclockwise positive=left; distance uint16 tenths of a yard to next bend.
 - Flags:1 usable measured own walking leg;2 blocked (combat/death/taxi/typing);4 player position changed. Telemetry ticks10Hz; companion reads20Hz. Invalid APIs/coordinates/cross-map/failures/previews fail closed. No route or controller state saved.
-- `companion/navigate.py` uses stdlib only on Windows, starts disarmed; F8 rising-edge arm/toggle, F9/Escape exit. Requires2 live frames, foreground WoW process, checksum/version, seq freshness<=0.75s. W forward only abs(error)<0.65rad; turn arrows beyond0.12rad; hold at2.5yd; six seconds without position/heading progress disarms. Enter/modifiers, invalid/blocked data or focus loss release movement keys. No native Windows input test available on hostMac.
-- Companion ZIP separate from addon: `navigate.py`, `StartNavigation.cmd`, `README.txt`, generated `VERSION.txt`; builder tools/build_windows_companion.py validates manifest and source bytes.
+- `companion/navigate.py` uses stdlib only on Windows, starts disarmed; menu countdown Start/Stop, optional F-key shortcuts, Escape stop. Requires2 live frames, foreground WoW process, checksum/version, seq freshness<=0.75s. W forward only abs(error)<0.65rad; turn arrows beyond0.12rad; hold at2.5yd; six seconds without position/heading progress disarms. Enter/modifiers, invalid/blocked data or focus loss release movement keys. No native Windows input test available on hostMac.
+- Companion ZIP separate from addon: `navigate.py`, `menu.py`, `StartNavigation.cmd`, `README.txt`, generated `VERSION.txt`; builder tools/build_windows_companion.py validates manifest and source bytes.
+
+## Navigation menu — 2026-11-23
+- companion/menu.py NavigationMenu owns Tk widgets; navigate.py Session owns countdown start_at, policy, last packet, keys/message. Buttons and optional console shortcuts use this same session.
+- Default menu:440x390 topmost movable window at80,80; Start5s/Stop/Quit, status/distance/heading, optional shortcut checkbox OFF; F1–F12 choices must differ. Existing protocolv1 unchanged; both Beta switches still required.
+- Escape always stops; menu optional F-keys are observed only if enabled and still reach WoW. Start's countdown tolerates Alt-Tab but never arms without focused game/live feedback at expiry. Missing focus/data cancels that attempt; Stop/close cancels pending work and releases keys. --no-gui preserves explicit console mode with configurable F-key choices.
+- Companion ZIP now5files: navigate.py, menu.py, StartNavigation.cmd, README.txt and generated VERSION.txt. Normal Python's Tk needed for menu; no pip dependency added.

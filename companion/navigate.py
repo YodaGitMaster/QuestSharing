@@ -76,12 +76,12 @@ class Controller:
             return self.stop("No usable walking guidance, or game paused; controller disarmed")
         if toggle:
             if self.armed:
-                return self.stop("Stopped; press F8 to start again")
+                return self.stop("Stopped; use Start to begin again")
             if self.live_frames < 2:
                 return set(), "Waiting for live telemetry before starting"
             self.armed = True
         if not self.armed:
-            return set(), "Ready: focus WoW and press F8 to start; F9 or Escape exits"
+            return set(), "Ready: use Start, then focus WoW; Escape stops steering"
         if packet.distance <= 2.5:
             self.progress_at = None
             self.turn_at = self.turn_error = None
@@ -104,10 +104,64 @@ class Controller:
             if self.progress_at is None or packet.flags & 4:
                 self.progress_at = now
             elif now - self.progress_at > 6:
-                return self.stop("No position progress for 6 seconds; stopped, press F8 to retry")
+                return self.stop("No position progress for 6 seconds; stopped, use Start to retry")
         else:
             self.progress_at = None
-        return keys, "Steering with W and arrow keys; F9 or Escape exits"
+        return keys, "Steering with W and arrow keys; Stop or Escape releases movement"
+
+
+def function_key(name):
+    if name not in {"F" + str(i) for i in range(1, 13)}:
+        raise ValueError("Choose a function key from F1 to F12.")
+    return 0x70 + int(name[1:]) - 1
+
+
+class Session:
+    """One start/stop and feedback path shared by menu buttons and console shortcuts."""
+    def __init__(self, backend):
+        self.backend, self.policy = backend, Controller()
+        self.start_at = None
+        self.packet = None
+        self.keys = set()
+        self.message = "Stopped. Set a waypoint, then click Start in 5 seconds."
+        self.emergency = False
+
+    def stop(self, reason="Stopped"):
+        self.start_at = None
+        self.keys, self.message = self.policy.stop(reason)
+        self.backend.apply(set())
+
+    def start(self, now=None):
+        self.stop("Starting in 5 seconds: click back into WoW.")
+        self.start_at = (time.monotonic() if now is None else now) + 5
+
+    def tick(self, now=None, shortcuts=False, start_key="F8", stop_key="F9"):
+        now = time.monotonic() if now is None else now
+        start_vk, stop_vk = function_key(start_key), function_key(stop_key)
+        if shortcuts and start_vk == stop_vk:
+            self.stop("Start and stop shortcuts must use different keys.")
+            return
+        toggle, self.emergency, interrupt = self.backend.hotkeys(
+            start_vk if shortcuts else None, stop_vk if shortcuts else None)
+        # Alt-Tab during the countdown is expected; no movement is armed yet.
+        if self.emergency or (interrupt and (self.start_at is None or now >= self.start_at)):
+            self.stop("Stopped by Escape/stop key" if self.emergency else "Stopped by chat/modifier key")
+            return
+        if toggle and (self.policy.armed or self.start_at is not None):
+            self.stop()
+            return
+        hwnd = self.backend.window()
+        self.packet = self.backend.read(hwnd) if hwnd else None
+        if self.start_at is not None and now >= self.start_at:
+            self.start_at = None
+            toggle = True
+        self.keys, self.message = self.policy.step(self.packet, now, focused=bool(hwnd), toggle=toggle)
+        if self.start_at is not None:
+            self.keys = set()
+            self.message = "Starting in %d seconds: click back into WoW." % max(1, math.ceil(self.start_at - now))
+        if self.keys and not self.backend.is_focused(hwnd):
+            self.keys, self.message = self.policy.stop("Focus changed; controller disarmed")
+        self.backend.apply(self.keys)
 
 
 class Windows:
@@ -174,14 +228,18 @@ class Windows:
         self.kernel.SetConsoleCtrlHandler.argtypes = (callback_type, wt.BOOL)
         self.kernel.SetConsoleCtrlHandler(self.close_callback, True)
 
-    def hotkeys(self):
-        keys = {key for key in (0x77, 0x78, 0x1B, 0x0D, 0x10, 0x11, 0x12)
+    def hotkeys(self, start_key=0x77, stop_key=0x78):
+        keys = {key for key in (start_key, stop_key, 0x1B, 0x0D, 0x10, 0x11, 0x12)
+                if key is not None
                 if self.user.GetAsyncKeyState(key) & 0x8000}
-        toggle = 0x77 in keys and 0x77 not in self.old_keys  # F8, rising edge only
-        exit_now = bool(keys & {0x78, 0x1B})  # F9 or Escape
+        toggle = start_key in keys and start_key not in self.old_keys
+        exit_now = 0x1B in keys or (stop_key is not None and stop_key in keys)
         interrupt = bool(keys & {0x0D, 0x10, 0x11, 0x12})  # chat or modifier keys
         self.old_keys = keys
         return toggle, exit_now, interrupt
+
+    def is_focused(self, hwnd):
+        return bool(hwnd) and self.user.GetForegroundWindow() == hwnd
 
     def window(self):
         ct, wt = self.ct, self.wt
@@ -241,26 +299,38 @@ class Windows:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="read telemetry and print desired keys without pressing them")
+    parser.add_argument("--no-gui", action="store_true", help="console mode with function-key shortcuts instead of the menu")
+    choices = ["F" + str(i) for i in range(1, 13)]
+    parser.add_argument("--start-key", choices=choices, default="F8", help="optional start/stop shortcut")
+    parser.add_argument("--stop-key", choices=choices, default="F9", help="optional emergency-stop shortcut")
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("Run this companion on the Windows PC running WoW.")
-    backend, policy = Windows(args.dry_run), Controller()
+    if args.start_key == args.stop_key:
+        parser.error("Start and stop shortcuts must use different keys.")
+    backend = Windows(args.dry_run)
+    session = Session(backend)
     print("Quest Sharing Windows navigation — starts DISARMED.", flush=True)
-    print("Enable both Beta switches, set a waypoint, focus WoW, then F8. F9/Escape exits.", flush=True)
+    if args.no_gui:
+        print("Console mode: %s starts/stops; %s or Escape exits. Choose unused WoW keys."
+              % (args.start_key, args.stop_key), flush=True)
+    else:
+        print("Enable both Beta switches and set a waypoint. Use the menu; shortcuts are off by default.", flush=True)
     if args.dry_run:
         print("DRY RUN: no keyboard input will be sent.", flush=True)
     previous = None
     try:
+        if not args.no_gui:
+            try:
+                from menu import run
+                return run(session, dry_run=args.dry_run, start_key=args.start_key, stop_key=args.stop_key)
+            except ImportError as exc:
+                raise SystemExit("The menu needs Tk from the normal Python installer; use --no-gui for console mode. " + str(exc))
         while True:
-            toggle, exit_now, interrupt = backend.hotkeys()
-            if exit_now:
+            session.tick(shortcuts=True, start_key=args.start_key, stop_key=args.stop_key)
+            if session.emergency:
                 break
-            hwnd = backend.window()
-            packet = backend.read(hwnd) if hwnd else None
-            keys, message = policy.step(packet, time.monotonic(), focused=bool(hwnd), toggle=toggle, stop=interrupt)
-            if keys and backend.user.GetForegroundWindow() != hwnd:
-                keys, message = policy.stop("Focus changed; controller disarmed")
-            backend.apply(keys)
+            keys, message = session.keys, session.message
             notice = (message, tuple(sorted(keys)))
             if notice != previous:
                 print(message + (" [" + ", ".join(sorted(keys)) + "]" if args.dry_run else ""), flush=True)
@@ -269,7 +339,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        backend.apply(set())
+        session.stop()
         print("Stopped; movement keys released.", flush=True)
 
 

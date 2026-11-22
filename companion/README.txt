@@ -7,16 +7,22 @@ Quest Sharing — experimental Windows keyboard navigation
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
    A small row of colored squares appears 8 pixels from the top-left of the game.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
-5. Double-click StartNavigation.cmd. Return focus to WoW, then press F8.
+5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
+   Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
+   Steering starts only with WoW focused and live usable route feedback.
    The companion uses W to move forward and Left/Right arrow keys to turn;
    those keys must have their normal movement bindings in WoW.
-6. F8 toggles steering. F9 or Escape exits and releases movement keys.
+6. Click Stop or press Escape to stop steering; Quit or closing the menu also
+   releases keys. F8 is NOT required. Shortcuts default OFF, so the bag binding
+   does not need changing. Enable optional shortcuts only with unused WoW keys;
+   the game also receives those keys. Change shortcut keys while stopped.
+   The panel shows countdown/running status, next-turn distance and heading error.
 
 PowerShell commands (open PowerShell in the folder containing navigate.py):
 
   py -3 .\navigate.py
 
-Preview without sending keys (F9 exits; run one command at a time):
+Preview in the menu without sending keys (Quit exits; run one command at a time):
 
   py -3 .\navigate.py --dry-run
 
@@ -34,10 +40,15 @@ StartNavigation.cmd uses py -3 when available; use the explicit .venv command
 above to select your isolated environment.
 Reference: https://docs.python.org/3/library/venv.html#how-venvs-work
 
+For the original console mode, select unused shortcuts explicitly:
+
+  py -3 .\navigate.py --no-gui --start-key F10 --stop-key F11
+
+In console mode the stop key or Escape exits; in menu mode Escape only stops.
 The program starts disarmed and only sends keys while WoW is foreground.
 Changing focus, lost/stale data, chat focus, Enter/modifier keys, combat,
 death, taxi travel or six seconds without position or heading progress stops steering.
-Refocus WoW and press F8 to start again once usable guidance returns.
+Click Start again and return focus to WoW once usable guidance returns.
 Clearing the waypoint or turning either Beta switch off stops the feedback.
 Do not hold the right mouse button while testing keyboard steering.
 
@@ -54,6 +65,6 @@ This controller follows SPF's current measured walking leg. It does not jump,
 fight, click dialogs, take transport or recover by blindly walking into walls.
 At the next turn it may pause until SPF advances its guidance target.
 
-The protocol and steering logic are tested with Lua/Python and simulated
-movement. Native Windows screen capture/input and real WoW movement have NOT
+The protocol, steering, countdown/focus guards and real Tk buttons/layout are
+tested with Lua/Python and simulated movement. Native Windows screen capture/input and real WoW movement have NOT
 been verified on the development Mac; first test a short, clear path.

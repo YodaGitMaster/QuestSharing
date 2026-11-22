@@ -14,8 +14,9 @@ from build_release import version, STAMP
 def build():
     ver = version()
     files = {name: (ROOT / "companion" / name).read_bytes()
-             for name in ("navigate.py", "StartNavigation.cmd", "README.txt")}
-    compile(files["navigate.py"], "navigate.py", "exec")
+             for name in ("navigate.py", "menu.py", "StartNavigation.cmd", "README.txt")}
+    for name in ("navigate.py", "menu.py"):
+        compile(files[name], name, "exec")
     files["VERSION.txt"] = (ver + "\n").encode()
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:

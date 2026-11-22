@@ -108,7 +108,7 @@ ns.settingRows = {
       action = function() ns.setSetting("betaWaypointNavigation", false) end },
     { tab = "beta", kind = "header", label = "Windows keyboard controller" },
     { tab = "beta", kind = "bool", key = "betaControlTelemetry", needs = "betaWaypointNavigation", label = "Enable Windows controller data strip",
-      desc = "Show a small colored strip at the top left for the separate Windows companion to read position and steering feedback. Start the companion on your WoW PC, focus WoW, then press F8 to start keyboard steering; F9 or Escape stops it.",
+      desc = "Show a small colored strip at the top left for the separate Windows companion to read position and steering feedback. In its menu, click Start in 5 seconds, then focus WoW. Stop or Escape stops steering; keyboard shortcuts are optional and off by default.",
       note = "Requires the separate Windows companion download and Python 3. Stops on lost focus, stale data, combat, typing or no movement progress. Keep the game in windowed or borderless mode." },
     { tab = "general", kind = "header", label = "Start here" },
     { tab = "general", kind = "bool", key = "enabled", label = "Turn on Quest Sharing",

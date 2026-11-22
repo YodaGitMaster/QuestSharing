@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.33
+- The Windows navigation companion now opens a movable **always-on-top menu**, following the wow-fish Start/Stop interface pattern. **Start in 5 seconds** gives you time to click or Alt-Tab back into WoW; steering starts only with game focus and live valid route feedback. **Stop**, **Escape**, **Quit** or closing the menu releases movement keys; a pending start is cancelled by Stop/close.
+- **F8 is no longer required.** Optional keyboard shortcuts default off and have editable start/stop keys. The menu shows stopped/countdown/steering status, next-turn distance and heading error. Shortcut keys still reach WoW, so choose unused bindings if enabling them. Console mode remains available via `--no-gui --start-key F10 --stop-key F11`.
+- Menu buttons and console shortcuts share the same session/controller path, preserving focus, stale-data, combat/typing and progress guards. Checked real Tk buttons/layout and simulated countdown/refocus/stopping; Windows/WoW capture and physical movement remain unverified on the development Mac.
+
 ## 0.4.32
 - Added a separate **Windows keyboard navigation companion** and **Settings > Beta > Enable Windows controller data strip** (off by default). With SPF guiding a measured walking leg, the companion reads live direction/position feedback and steers using W and the Left/Right arrow keys. Run StartNavigation.cmd on the WoW PC, focus the game and press F8 to start; F8 toggles, F9 or Escape exits. Requires Python 3.8+ with no extra packages. Download the Windows companion ZIP separately from the addon ZIP.
 - Keyboard steering starts disarmed and stops on lost focus, missing/stale/invalid data, combat/typing/death/taxi, or six seconds without position or heading progress. Turning either Beta switch off or clearing the waypoint stops feedback. Includes --dry-run to inspect intended keys without input. This experimental controller is tested with cross-language telemetry checks and simulated movement; native Windows/WoW capture, input and physical movement still need verification.

@@ -4,7 +4,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "companion"))
-from navigate import Controller, Frame, decode_colors
+from navigate import Controller, Frame, Session, Windows, decode_colors, function_key
 from harness import Game
 from test_beta_navigation import SETUP
 
@@ -182,6 +182,92 @@ def test_closed_loop_simulation_follows_bends_in_both_turn_directions():
             if moved:
                 x+=7*math.cos(facing)*.05;y+=7*math.sin(facing)*.05
         assert target==len(targets), (targets,x,y,target)
+
+
+class MenuBackend:
+    def __init__(self):
+        self.focus = True
+        self.sequence = 0
+        self.keys = set()
+        self.f8 = self.emergency = self.interrupt = False
+        self.valid = True
+        self.shortcut_calls = []
+
+    def hotkeys(self, start, stop):
+        self.shortcut_calls.append((start, stop))
+        toggle = self.f8 and start == function_key("F8")
+        self.f8 = False
+        return toggle, self.emergency, self.interrupt
+
+    def window(self):return 42 if self.focus else None
+    def is_focused(self, hwnd):return self.focus and hwnd == 42
+    def read(self, hwnd):
+        self.sequence += 1
+        return Frame(self.sequence,5,0,20) if self.valid else None
+    def apply(self, keys):self.keys=set(keys)
+
+
+def started_menu():
+    backend=MenuBackend();session=Session(backend)
+    session.start(now=0)
+    for i in range(101):session.tick(now=i*.05)
+    assert session.policy.armed and backend.keys=={"W"}
+    return backend,session
+
+
+def test_menu_countdown_allows_alt_tab_and_starts_only_after_five_seconds():
+    backend=MenuBackend();session=Session(backend);session.start(now=0)
+    for i in range(100):
+        backend.interrupt = 20 <= i <= 24
+        session.tick(now=i*.05)
+        assert not backend.keys and not session.policy.armed
+    backend.interrupt=False
+    session.tick(now=5)
+    assert backend.keys=={"W"} and session.policy.armed
+
+
+def test_menu_default_does_not_observe_f8_and_stop_cancels_countdown():
+    backend=MenuBackend();session=Session(backend)
+    backend.f8=True;session.tick(now=0)
+    assert not session.policy.armed
+    assert backend.shortcut_calls[-1]==(None,None)
+    session.start(now=1);session.stop()
+    for i in range(2,10):session.tick(now=i)
+    assert not backend.keys and not session.policy.armed and session.start_at is None
+
+
+def test_menu_stop_focus_loss_and_bad_data_release_keys():
+    backend,session=started_menu();session.stop()
+    assert not backend.keys and not session.policy.armed
+    for kind in ("focus","valid"):
+        backend,session=started_menu();setattr(backend,kind,False);session.tick(now=5.1)
+        assert not backend.keys and not session.policy.armed
+
+
+def test_menu_start_without_game_focus_does_not_arm_later_automatically():
+    backend=MenuBackend();backend.focus=False;session=Session(backend);session.start(now=0)
+    session.tick(now=5);assert session.start_at is None and not session.policy.armed
+    backend.focus=True
+    for i in range(6,10):session.tick(now=i)
+    assert not backend.keys and not session.policy.armed
+
+
+def test_optional_shortcut_uses_shared_session_and_validates_collisions():
+    backend=MenuBackend();session=Session(backend);session.tick(now=0,shortcuts=True)
+    backend.f8=True;session.tick(now=.1,shortcuts=True)
+    assert session.policy.armed and backend.keys=={"W"}
+    session.tick(now=.2,shortcuts=True,start_key="F8",stop_key="F8")
+    assert not session.policy.armed and not backend.keys and "different" in session.message
+
+
+def test_windows_shortcut_observer_can_exclude_f8_and_f9():
+    class API:
+        def __init__(self):self.seen=[]
+        def GetAsyncKeyState(self,key):self.seen.append(key);return 0x8000 if key==0x77 else 0
+    backend=Windows.__new__(Windows);backend.user=API();backend.old_keys=set()
+    assert backend.hotkeys(None,None)==(False,False,False)
+    assert 0x77 not in backend.user.seen and 0x78 not in backend.user.seen
+    assert function_key("F12")==0x7B
 
 
 if __name__ == "__main__":

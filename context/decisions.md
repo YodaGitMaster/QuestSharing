@@ -837,3 +837,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - 2026-11-22: Published v0.4.32 with separate addon/Windows companion assets and updated README-only distribution. Both downloads match tested builds/tagged source. Tests/simulation verify protocol/control logic, not physical Windows/WoW interaction; release and instructions retain this explicit limit. Source post-publication continuity is documentation only, without changing runtime/tagged assets.
 
 - 2026-11-23: Document optional virtual environment using .venv/Scripts/python.exe directly; no activation policy changes or dependency installation required. Update source and published README only for this documentation request; keep0.4.32 release artifacts immutable.
+
+## 2026-11-23 — Navigation menu informed by wow-fish
+- Reference local hud.py/controls.py/keys.py and vendored wowfish/gui app/presenter: normal movable topmost Tk window, button Start/Stop, shared session controller, optional configurable shortcuts. Hotkeys observe without suppression; copying hotkey handling cannot prevent WoW F8 bag binding. Fishing project inspected read-only.
+- Default companion launches clickable menu; Start counts down5s to allow explicit user refocus, then arms only if WoW/live valid feedback are ready. Stop/close cancels countdown and releases keys immediately. Optional F-key shortcuts default off; old console behavior available via --no-gui. Never change WoW bindings or steal focus.
+- Reuse existing Controller through one Session path for menu and console, preserving state/focus/data/progress guards. No new external Python packages; Tk from normal Python installer. Native Windows/WoW input validation remains pending.
