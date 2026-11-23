@@ -903,3 +903,5 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 ## 2026-11-23 — Separate model availability from game readiness
 - User asked push before continuing: pending investigation notes pushed e5937c3 tocutpdf/main first. Full native Copydiagnostic requested; not received. Do not infer the actual movement stop from timing or incomplete wording.
 - Reproduced misleading top-level Setup passed with modelhealthy but Beta probesoff. Minimal reporting patch chosen over movement/wire changes: central current-frame game checks, separate dependency label, preserve last armed-stop snapshot across Diagnostic. Keep all movement/terrain guards; do not claim native stop fixed.
+
+- 2026-11-23 publication: reporting-onlyv0.4.42 source/tag63dab10, distributionb98f1c8; both downloadedassets/source/CRC/latest/notes verified. Seven targeted suites pass. Separate this completed reporting correction from the still-active native few-steps stop investigation.

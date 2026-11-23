@@ -2,11 +2,14 @@
 Last updated: 2026-11-23
 
 
-## ACTIVE 2026-11-23 — Diagnostic contradiction reporting patch
-- User asks pushfirstthencontinue: investigation-notescommit e5937c3 pushedcutpdf/main beforeimplementation. Branchcodex/navigation-readiness-report candidate0.4.42 UNRELEASED.
-- User says missingAIrequirement whileDiagnosticallgood. FullnativeCopydiagnostic requested, not received. Nativefew-steps stopcause UNKNOWN; do not claim fixed.
-- Reproduced modelhealthy/context12(probesOFF) -> misleading Setup passed, and loss of priorguard evidence onexplicitDiagnostic. Added regressions beforefix. Now separateAIdependency/gamechecks fromcurrentframe; labelcachedpacket; last_navigation_stop storesarmed-transition reason+snapshot acrossrechecks.19setuptests pass, including actual inference-error preservation instead of generic missing-model advice. No movement/wirepolicychange.
-- Seven affected suites PASS: setup19/controller27/vision9/mobs9/capture8/recovery6/extras; nativeTk separate dependency/game labels, missing probes, laststop entry and Diagnosticnoarm pass. BothZIPs built and source/CRC validation pendingpublication. NativeexactstopstillUNKNOWN. No modeldownloads onMac.
+## Current handoff — 2026-11-23 — v0.4.42 reporting fix published; movement-stop investigation ACTIVE
+- Latest https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42. Reporting fix publication complete; exact native few-steps stop remains UNKNOWN pending full Copy diagnostic report. Do not claim native stop fixed.
+- User asked push first: investigation notes e5937c3 pushed cutpdf/main before continuing. Source/tag63dab10 on codex/navigation-readiness-report pushed cutpdf/main +QuestSharingtag. DistributionREADME-onlyb98f1c8 in /tmp/questsharing-distribution-0.4.42.
+- Reproduced healthy dependency check giving Setup passed while Beta probes disabled; explicit Diagnostic also replaced prior action status. Separate AI dependency and CURRENT game checks; cached packets labelled historical. last_navigation_stop preserves armed->stopped reason+v/seq/flags/context/route across rechecks. Actual inference error retained, no generic install-model advice for every error. Movement/wire/guards unchanged.
+- Seven affected suites PASS: setup19/controller27/vision9/mobs9/capture8/recovery6/extras. Logs /tmp/questsharing-0.4.42-targeted-tests.log andresultsJSON. NativeTk missingBeta prerequisitevisible, distinct dependency/game labels, laststopentry, Diagnosticneverarms pass. Prior full81 suites passedv41; not rerun unaffected suites.
+- Addon73files498875bytes SHA2565b5c522a1498e59f6d95af334465e44933fc264f4b5ce970883b28351c6bcbd1; companion10files29267bytes SHA256d99d7cc05a29fa8771850812d838ad9efb351fb922dbff0964108ae4dfcb40a4.
+- Both /tmp/questsharing-0.4.42-downloaded ZIPs equal testedbuild/taggedsource, CRC/Latest/notesverified. No publication work remains.
+- Next: user updates companion and pastes full Copydiagnostic, especially Lastnavigationstop/Status/Vision/Gamechecks. Now prior stop survives explicit Diagnostic. Reproduce exact guard/inference failure before movement changes. No nativeWindows/realmodelvalidation or modeldownloads onMac. Preserve historicalroot/deletedbugs.txt.
 
 ## Prior handoff — 2026-11-23 — COMPLETE/PUBLISHED v0.4.41
 - https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.41; no publication work remains. User requested fourbuttons and automatic installation of necessary AI dependencies.
