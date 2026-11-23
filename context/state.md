@@ -2,10 +2,17 @@
 Last updated: 2026-11-23
 
 
-## ACTIVE 2026-11-23 — Automatic setup and four-button companion
-- Authorized candidate0.4.41 on codex/navigation-setup-menu, uncommitted/unreleased. Mainbuttons exactlyStart/Stop/Diagnostic/Copydiagnostic. AIcheckbox+forwardcamera remain; granularrecovery/jump/shortcuts/preview movedDiagnosticpanel.
-- Newsetup_support.py cancellableworker diagnoseslocalOllama/modelvisioncapability; missingdeps automatically installOllamaviawinget/startlocalserver/pullsharedqwen2.5vl:3b. AIStartwaitsforpass then5scountdown, Diagnosticrepairneverarms. Launcher bootstrapsPython3.11+Tkviawingetifmissing. Basicnavigationneedsnomodel.
-- Tests:81/81fullsuites plus finalsetup15/vision9/mobs9/controller27 pass;71Lua5.1+7Pythoncompile. NativeTkfourvisiblemainbuttons, diagnosticrepairneverarms, close lifetime, AIsetup/countdownhide andStoprestore pass. Version/docs41 andbothpackagesbuilt; finalcheckafterpipeownershipfix andpublicationpending. HostMacmustnotdownloadmodels; nativeWindowsinstaller/modelsceneaccuracyunverified.
+## Current handoff — 2026-11-23 — COMPLETE/PUBLISHED v0.4.41
+- https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.41; no publication work remains. User requested fourbuttons and automatic installation of necessary AI dependencies.
+- Source/tag49a745d pushed cutpdf/main and QuestSharingtag; README-onlydistributionf02ec4e in /tmp/questsharing-distribution-0.4.41. Sourcebranchcodex/navigation-setup-menu.
+- Four mainbuttons Start/Stop/Diagnostic/Copydiagnostic; AIassistance+camera maincheckboxes; advancedoptions/preview/shortcuts in Diagnostic panel. StartNavigation.cmd bootstraps missing Python3.11+Tk through exactuserwingetpackage.
+- setup_support.SetupChecker diagnoses localOllama/service/modelvisioncapability, installsmissingOllama viawinget, starts127.0.0.1server andpullsoneqwen2.5vl:3b model. Healthyinstallreused. Diagnosticneverarms. AIStart waitsforpass then5scountdownthenlivefocus/routeguards. Basicroute needsnomodel. Stop cancelschild/generation; Windowsinstallerchildmayfinish independently. No cloudAPI/screenshots/modeldownloadonMac.
+- First AIsetup needs internet, ~3.2GBmodel plusOllama; freshinstall10GBfreecheck, modelonly4GBcheck. MissingAppInstaller/space/network/permissions givesactionablecopyablelog. WoW/addons/SPFsettings remainmanual. Setupavailabilitydoesnotcertifyvisionaccuracy/GPUperformance.
+-81/81fullsuites (/tmp/questsharing-0.4.41-full-tests.log +resultsJSON), finalsetup15/vision9/mobs9/controller27 pass;71Lua5.1+7Pythoncompile. NativeTk fourvisiblebuttons, diagnosticnoarm/closelifetime, AIcountdownhide/Stoprestore pass. Added regression for persistent idle remediationinstruction and nonblockingcancel whileinstallerchildholdspipe.
+- NATIVE WINDOWS INSTALLER EXECUTION AND REAL MODEL/WOW MOVEMENT ACCURACY UNVERIFIED. HostMacmustnotdownloadmodelsdue lowdisk. Existing movement/terrain/mob policies retained; advanceddefaultsOFF.
+- Addon73files498875bytes SHA256db5eef718662d2569219659bf7983fdc22052546cd39ca0711d1d6a9bffdedf9; companion10files28731bytes SHA2562838258062ec0b79342fb939f61de5be22e39f30f4aa75298285238c1f3daba2.
+- Both downloaded /tmp/questsharing-0.4.41-downloaded match testedbuild and everytaggedsourcefile; CRC/Latest/notesverified.
+- Next: user updates bothdownloads and runsDiagnostic onWindows; captureactualinstaller/previewfeedback. Preserve historicalrootcheckout/deletedbugs.txt andpriorworktrees; neverpush/reset rootmain.
 
 ## Current mob implementation checkpoint — 2026-11-23
 - COMPLETE/PUBLISHED v0.4.40: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.40 on codex/near-route-mob-avoidance. User authorized build/push/release; new request adds soft enemy spacing with small route deviation and tolerates some engagements.

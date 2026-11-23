@@ -25,7 +25,7 @@
 ## Fix
 - companion/navigate.py preserves idle diagnostic/stop instructions while continuing to sample feedback.
 - tests/test_navigation_setup.py includes countdown failure followed by extra idlepoll.
-- Candidate0.4.41; commit evidence in context/state.md.
+- Commit49a745d; v0.4.41 published, both downloaded assets matched taggedsource.
 
 ## Verification
 - Setup15, vision9 and controller27 regression cases pass, including no movement when missing probes.
