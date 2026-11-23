@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Fishing
 ## Notes: Saved fishing spots on the world map. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.42
+## Version: 0.4.44
 ## Dependencies: QuestSharing
 
 Fishing.lua

@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.4.44
+- **Release zip leaves out seven tools:** Bags, Fight tools, Dungeon journal, Fishing, Quest items, World map tools and Quest reward browser are not packed. Settings > Tools shows them as missing. The other tool addons are unchanged.
 - **Companion Tuning window.** New **Tuning** button with 20 sliders (heading sensitivity, turn strength, wait after each correction, slow-down and arrival distances, stuck/stop/falling/guidance timers, enemy-check spacing, AI confidence thresholds, picture width). Changes apply live while steering; **Save to JSON** writes `companion/navigation_tuning.json` (loaded at start, hand edits reload within a second). Defaults equal the previous fixed values.
 - Fixed a false **Falling detected; controller disarmed** stop in AI/jump mode: the game's falling flag flickers on slopes and bumps, so only a fall lasting over 0.8 s stops the controller; a shorter one just pauses the keys.
 - The picture sent to the local vision model is now a centred portrait (9:16, full height) instead of the whole screen, so it is smaller and easier to read. Screenshots still stay in memory.

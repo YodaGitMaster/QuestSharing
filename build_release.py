@@ -180,8 +180,10 @@ def version_problems(ver, released, titles, zips, allow_released=False):
     return problems
 
 
-def check_versions(ver, allow_released=False):
+def check_versions(ver, allow_released=False, allow_skip=False):
     problems = version_problems(ver, git_tags(), changelog_titles(), dist_versions(), allow_released)
+    if allow_skip:                                        # a deliberate jump over unreleased versions
+        problems = [p for p in problems if "skips ahead" not in p]
     if problems:
         raise SystemExit("version check failed:\n  - " + "\n  - ".join(problems))
 
@@ -298,12 +300,12 @@ def verify(source, names):
                 raise SystemExit(f"verify failed: the zip's {folder}.toc lists files it does not contain: {lost}")
 
 
-def build(check=False, force=False, out=None, policy=True):
+def build(check=False, force=False, out=None, policy=True, allow_skip=False):
     """out: folder for the zip and notes (default dist/). Tests pass a temp folder so dist/ is never touched.
     policy: apply the progressive-version rules (tests turn it off: they must not depend on the release state)."""
     ver = version()
     if policy:
-        check_versions(ver, allow_released=force)
+        check_versions(ver, allow_released=force, allow_skip=allow_skip)
     names, skipped = plan()
     out = pathlib.Path(out) if out else ROOT / "dist"
     zpath = out / f"QuestSharing-{ver}.zip"
@@ -330,6 +332,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Build and verify the Quest Sharing install zip.")
     ap.add_argument("--check", action="store_true", help="run every check, build in memory, write nothing")
     ap.add_argument("--force", action="store_true", help="replace a zip of the same version / rebuild a tagged version")
+    ap.add_argument("--allow-skip", action="store_true", help="accept a version that skips ahead of the last release")
     ap.add_argument("--bump", nargs="?", const="patch", choices=("patch", "minor", "major"),
                     help="start the next release (default: patch) instead of building")
     args = ap.parse_args()
@@ -338,7 +341,7 @@ if __name__ == "__main__":
         print(f"version {old} -> {new}: .toc updated and the CHANGELOG notes moved to '## {new}'. "
               "Build with: python build_release.py")
         raise SystemExit(0)
-    ver, zpath, names, skipped, data = build(check=args.check, force=args.force)
+    ver, zpath, names, skipped, data = build(check=args.check, force=args.force, allow_skip=args.allow_skip)
     verb = "checked (nothing written)" if args.check else "built " + zpath.relative_to(ROOT).as_posix()
     folders = sorted({n.split("/")[0] for n in names})
     print(f"{verb}: version {ver}, {len(folders)} addon folders, {len(names)} files, {len(data) // 1024} KB, sha256 {hashlib.sha256(data).hexdigest()}")
