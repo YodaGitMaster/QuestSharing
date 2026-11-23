@@ -453,3 +453,9 @@ Last updated: 2026-11-23
 - 2026-11-16: published QuestPlanner v0.4.18: draggable panel, variable-height scrolling rows, green/yellow quest difficulty filter, too-low-zone message, line-by-line giver pickups on empty quest logs, and right-click waypoint marking. Fixed starter source-shape lookup (`nearestSource`). Planner UI suite 6/6, SPF planner suite 10/10, and full suite 36 files / 1,330 checks pass. Right-click uses a waypoint; player opens the map normally. Live WoW UI checks remain pending.
 
 - 2026-11-23 clarification: v0.4.40 has no automatic model installer/startup dependency preflight. One shared optionalOllama qwen2.5vl:3b model for vision+mobfeatures; firstscan discoversmissingdependencies. User informed to run stopped Look ahead preview first; basicnavigationneedsnomodel. No runtimechange thisturn.
+
+## ACTIVE stop-after-start investigation — 2026-11-23
+- User reports: "it started did few steps and stopped" after v0.4.41. Expected sustained route following or a clear scan/pause reason.
+- Verified code: Session preserves stop instructions across idle polls; Diagnostic starts a new check and changes status, so request Copy diagnostic directly immediately after stop. Report requested asynchronously; not received yet.
+- Root cause NOT established; native symptom NOT reproduced. Could be an armed scan/waypoint wait or a guard stop; do not choose a fix from timing alone. Reviewed navigate.Controller/Session and recovery.Recovery plus prior stop-message/strip/corner bug reports. No runtime edits/release this turn.
+- Next: read pasted report Status, Vision, Setup, phase, packet/context and focus; reproduce that exact path in a regression fixture before changing code. Preserve all existing releases and historical root checkout.

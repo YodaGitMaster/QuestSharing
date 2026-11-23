@@ -637,3 +637,5 @@
 - 2026-11-23: User asked whether model setup is diagnosed before use. Verified menu/Session/vision source: no automatic install or startup dependency preflight; missing Ollama/model discovered on first inference, reported with pull instruction, active vision survey stopped. Copy diagnostics is status only. Stopped Look ahead preview exercises actual inference; basic route/baseline recovery need no model. No implementation requested/performed in this question turn.
 
 - 2026-11-23: Remediation status needs persistence across idlepolls; test one extra feedback tick after failure. Dependency availability and actual vision recognition are separate checks. Single cancellable setupworker gates AIStart, never Diagnostic; nativeTk fourbutton/menu lifetime passes. Installer/service/model paths verified with fixtures only, not nativeWindows.
+
+- 2026-11-23: Stop-after-a-few-steps report is not sufficient to distinguish an intentional AI survey/waypoint pause from disarming. Ask for Copy diagnostic before Diagnostic, since the latter stops and starts a setup repair, replacing status. No cause or fix verified yet.
