@@ -1,7 +1,10 @@
 # State
 Last updated: 2026-11-23
 
-## Current handoff — 2026-11-23 — walking tool fixes IMPLEMENTED (uncommitted, unreleased)
+## Current handoff — 2026-11-23 — v0.4.43 release IN PROGRESS
+- User explicitly requests push/release; isolated release from cutpdf/main `faaa65620588494390301c8283bc7bb3ac311d78` in `/tmp/questsharing-release-0.4.43`; distribution `/tmp/questsharing-distribution-0.4.43`. All 81 suites / 3,106 checks, 71 Lua 5.1 and 7 Python compilations pass. Both builders/source manifests pass. Addon 73 files / 499,271 bytes / SHA256 `48a46d2a0c3c70a7e53a80a67d4b9f6a5ab147950187b236d4d2fd8c877b65ac`; companion 10 files / 33,492 bytes / SHA256 `ef2ae1daedd4a57dd51371756669d2b210b7551e75d6312a6bdfd6789064d8ca`. Source/version push, publication and download verification next. Earlier implementation status below describes prior work blocks.
+
+## Prior handoff — walking tool fixes implemented
 - User said "try fix them" without answering Q1/Q2. Defaults (decisions.md): Q1 auto-resume ≤1.5 s on transient gaps; Q2 confident hazard still hard-stops.
 - Changed: QuestSharing/BetaTelemetry.lua (reason codes 1-17 in context byte on unusable packets; lastX reset across gaps), BetaAvoidance.lua (probes after 3 still samples), companion/navigate.py (pause/resume, reason texts, rest-before-capture, soft enemy-check failures, 8 yd re-check, nameplate warning, calibrated speed/turn strides), recovery.py (kind label, hard_stop), vision.py + setup_support.py (warm-up, keep_alive 30m, model time), menu.py (PAUSED, hide if covering strip), README.txt, tests (windows_navigation +8, mobs +4, setup +2, avoidance +1; 3 expectations updated for intended behaviour).
 - Verified offline: repro R1/R2 fixed, R3 improved; bench zigzag 25→43%, gentle 38→57% (old 23/27 finished), square 41→59%, corridor ≤1.00 yd. 9 navigation suites green; 71 Lua files compile (Lua 5.1 via lupa); companion compiles.

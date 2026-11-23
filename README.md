@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.43)
 
 ## Beta waypoint navigation
 
@@ -14,7 +14,7 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.42/QuestSharing-WindowsNavigation-0.4.42.zip), extract it and keep all **ten files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.43/QuestSharing-WindowsNavigation-0.4.43.zip), extract it and keep all **ten files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
 
 1. In WoW, use windowed/borderless mode. Under **Settings > Beta**, enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, **Ctrl-left-click** a destination, and wait for SPF’s route and arrow.
@@ -48,6 +48,8 @@ AI scans are stopped, occasional estimates, not continuous collision detection. 
 Enemy spacing is a soft preference: center gaps win; marginal or similarly crowded alternatives keep the yellow route and accept possible engagements. A clearly better checked side can follow a fixed entry/parallel/rejoin corridor about **2.5 yards from the route**. Hidden or moving enemies and unknown aggro ranges can defeat estimates. The separate addon **Stop movement in combat** setting defaults on; turning it off permits continuing an existing route through combat.
 
 Basic recovery briefly backs up, turns aside and tries the route after two seconds without forward progress, at most twice per Start. AI recovery adds local terrain checks; optional jumping is a bounded Space+W pulse with ground/landing guards. Focus loss, stale/missing feedback, typing, death/taxi travel and failed progress stop input. Real Windows/WoW movement, installer execution and model scene accuracy remain unverified here; begin with a short clear route and a stopped preview.
+
+**Paused** means keys have been released for an explicit temporary guidance interruption. Fresh usable guidance can resume within 1.5 seconds; longer gaps, route failures and other stop guards require another Start. Optional enemy checks wait for stopped feedback; a slow or failed estimate keeps the yellow route, while a confident terrain hazard without a checked alternative still stops. Diagnostics include the guidance reason, steering calibration and model time.
 
 **Controller disarmed** means no movement keys are sent. **Waiting for the Beta data strip** means usable colored-square feedback has not been decoded: keep the upper-left corner uncovered, focus WoW, then use **Diagnostic** and **Copy diagnostic**. Update both packages for the current strip protocol; the companion retains older reader formats.
 
@@ -851,7 +853,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.43), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.

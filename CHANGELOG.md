@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.4.43
+- Walking companion now releases keys and shows **Paused** for explicit transient SPF/position interruptions, resuming only after fresh usable guidance within 1.5 seconds. Disabled navigation, combat when configured, death, taxi, typing, route ownership/failure, focus loss, stale telemetry and Escape still stop navigation; pauses preserve the stuck watchdogs and stop an active enemy detour.
+- Addon telemetry now reports why guidance is unusable, so status and Copy diagnostic can distinguish settling, missing position/facing, route failures and other stops. The wire layout is unchanged; older companions remain readable but do not use the new reasons.
+- Enemy checks wait for stopped feedback before taking their scene image. Slow, stale or failed optional enemy estimates return to the yellow route instead of disarming; a confident obstacle/water/drop without a checked way around still stops. Checks are spaced by movement, require observed hostile nameplates, and say when enemy nameplates need enabling.
+- Calibrated forward strides and in-place turns reduce stop-and-read delays on bends while retaining the no-forward-and-turn rule and tested corridor bounds. Offline simulations improved speed on bend-heavy routes; this is not a claim of native movement accuracy.
+- AI setup warms the shared local vision model and keeps it loaded for later checks; diagnostics show model time. The companion hides its menu when it would cover the telemetry strip, labels optional enemy checks separately from stuck recovery, and avoids unused detour probes during brief walking pauses.
+- **Update both downloads.** Walking, enemy-check, pause/watchdog and setup regressions pass offline. Native Windows/WoW behavior, real model recognition and physical route following still require in-game validation; the separate improvement suggestions remain unimplemented.
+
+Validation: all 81 automated suites / 3,106 checks pass; all 71 Lua 5.1 modules and seven companion Python files compile. Both release packages are checked against their source allowlists.
+
 ## 0.4.42
 - Fixed a misleading diagnostic result: an installed Ollama/model no longer produces a generic **Setup passed** while game requirements are missing. Reports separate **AI dependency check** from **Game checks**, including Beta detour probes, mob observation, ground-state feedback and camera confirmation. No current game feedback is explicitly pending.
 - **Copy diagnostic preserves the last navigation stop and its packet snapshot** even after Diagnostic reruns dependency checks. This distinguishes a missing in-game requirement from a healthy model installation and keeps the actual stopping evidence available.

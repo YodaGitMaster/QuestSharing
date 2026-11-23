@@ -914,3 +914,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Enemy checks need seen hostile nameplates; unknown visibility now warns instead of scanning (vision prompt relies on nameplates anyway).
 - Review follow-up: pause eligibility narrowed to explicit SPF/position codes 10-17 so an older addon keeps the old immediate stop; stuck watchdogs are shifted, never reset, by pauses; a pause inside an enemy lane disarms rather than cutting back unchecked.
 
+
+
+## 2026-11-23 — Publish walking fixes as v0.4.43
+- User explicitly requests push/release. Latest implementation and audit notes already pushed to cutpdf/main faaa656; release from an isolated worktree and preserve historical root checkout. Fast-forward the release version/docs to cutpdf/main, then publish source tag, both ZIPs and README-only QuestSharing main, following the current workflow.
+- Add notes for completed walking fixes only; preserve all older changelog sections and existing immutable assets. Run unchanged version/build tools, full test scripts with completed-case/failure checks, Lua 5.1/Python compilation, and downloaded tagged-source/CRC verification. No native Windows/model success claim; suggestions remain separate.
