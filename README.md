@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.36)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.37)
 
 ## Beta waypoint navigation
 
@@ -14,16 +14,18 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.36/QuestSharing-WindowsNavigation-0.4.36.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.37/QuestSharing-WindowsNavigation-0.4.37.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
 
 1. In WoW, use windowed or borderless mode, open **Settings > Beta**, and enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, hold **Ctrl** and left-click a destination; wait for SPF's route and arrow.
 3. Close any older navigation companion, then run **StartNavigation.cmd** to open the movable, always-on-top navigation menu. Click **Start in 5 seconds**, then click or Alt-Tab back into WoW before the countdown ends. Steering starts only with WoW focused and live usable route feedback. It holds **W** to move and **A/D** to turn; bind A/D to **Turn Left / Turn Right** in WoW.
-4. Click **Stop** or press **Escape** to release movement. **Quit** or closing the menu also stops it. Lost WoW focus, missing/stale data, combat, typing, death/taxi travel or no position/heading progress disarms it; use Start again to resume.
+4. Click **Stop** or press **Escape** to release movement. **Quit** or closing the menu also stops it. Lost WoW focus, missing/stale data, combat when enabled below, typing, death/taxi travel or no position/heading progress disarms it; use Start again to resume.
 
 **F8 is not required.** Keyboard shortcuts are off by default, so use the buttons if F8 opens your bags. The menu shows stopped/countdown/steering status, next-turn distance and heading error. Optional start/stop keys can be selected while stopped, then enabled; these keys also reach WoW, so choose unused bindings.
 
-Update **both downloads to 0.4.36** for the more tolerant strip protocol. The companion automatically locates the colored row in the game’s top-left area and checks every packet. If it still says **Waiting for the Beta data strip**, keep that corner uncovered, focus WoW briefly, then click **Copy diagnostics** in the menu and paste the text when reporting the problem.
+Update **both downloads to 0.4.37** for the more tolerant strip protocol. The companion automatically locates the colored row in the game’s top-left area and checks every packet. If it still says **Waiting for the Beta data strip**, keep that corner uncovered, focus WoW briefly, then click **Copy diagnostics** in the menu and paste the text when reporting the problem.
+
+**Stop movement in combat** in **Settings > Beta** is on by default. Turn it **off** to keep following an existing walking route while attacked. If movement already stopped, click **Start in 5 seconds** again. Starting or changing the route still waits until combat ends; death, typing, lost focus and missing feedback still stop the controller. The v0.4.36 companion already supports this addon setting.
 
 The controller follows the full walking path’s bends closely, turns in place before moving, and takes short steps near corners; brief pauses are expected while it checks movement feedback. It cannot detect obstacles missing from SPF’s path. Update **both downloads** for this behavior.
 
@@ -846,7 +848,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.36), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.37), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.
