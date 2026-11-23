@@ -24,7 +24,7 @@
 ## Fix
 - BetaAvoidance.pause cancels owned jobs and sets status; BetaTelemetry unusable exits and caught guidance errors use it.
 - Tests: tests/test_beta_avoidance.py owner loss plus exception cleanup, movement/token changes and stale callbacks.
-- Included in v0.4.39; publication evidence in context/state.md.
+- Included in v0.4.39, source/tag ef35b024dbe93862562e6e4472fcf69c49d2abcc; publication/source-byte verification in context/state.md.
 
 ## Verification
 - All probe contract tests and27controller/telemetry cases pass; base full79suite run plus targeted final reruns recorded in state.

@@ -1,6 +1,16 @@
 # State
 Last updated: 2026-11-23
 
+## Current navigation handoff — 2026-11-23
+- COMPLETE/PUBLISHED v0.4.39: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.39; no publication work remains.
+- Source/tag ef35b024dbe93862562e6e4472fcf69c49d2abcc in cutpdf/main + QuestSharingtag; README-only distribution64bbbc8 in /tmp/questsharing-distribution-0.4.39.
+- Addon71files494528bytes SHA256c5304c32e03a6aa6fc223489de37b6e93c992a9d0a77315b0cc861c1154dc4e0; companion8files21645bytes SHA256392ec6e224f6604fbcb971cb87228b29bd4a2ca2cfb39a54fac8a08c9791adc9. Downloaded/testedbuild/taggedsource/CRC/Latest/notes verified.
+-79/79 fullsuites plus finalAPI7/Vision8/controller27 checks;69Lua5.1+5Python compile, nativeTk camera/preview/jump/hide/restore/layout pass. API/collision-world/localJSON fixtures verified; REAL MODEL SCENE ACCURACY AND NATIVE WINDOWS/WOW ARE UNVERIFIED.
+- User explicitly chose LOCAL screenshots/model and ALLOW VISION-ESTIMATED offroute detours. OptionalOllama qwen2.5vl:3b separate~3.2GB download; no cloudAPI/key/Pythonpackages. Hostdisklow: pull stopped and ownpartialremoved; no visionmodel installed here.
+- Update BOTH packages (v3 35tile context/route metadata), keep8companionfiles together. InBeta enable Probe nearby walking detours (SPFAPI2.7+). Preview first: Look ahead5s captures stopped scene; then optional localvision/camera-forward/jumpcheckboxes. Vision mode hidesmenu; Escape stops/restores. Rightmouse clears camera confirmation.
+- Maps: ten bounded public WalkPath jobs compare waterWalking false/true for backup/left/right/rejoin, corridor/snap/navVersion checks, stale-generation cancellation/retry. Cost match is evidence, NOT dryland/cliff proof. Model water/drop/unknown/lowconfidence/stale/changedpose blocks. OptionalSpace+W jump needs grounded/near-level route, checks landing. Twoattempts/Start. Scans are stopped/onrequest/whenstuck, NOT continuous collision detection.
+- Next: user installs optional localmodel on Windows and tests stopped preview; physical estimates remain experimental. Preserve original historical checkout/deletion/worktrees.
+
 <!-- bpmn:state -->
 - Active run: none
 - Last run: r-20261121-041134-dd71 (forever-boss-portraits-finish) - Forever portraits done, 2h 16m, 3 agents, context failed
