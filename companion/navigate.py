@@ -5,12 +5,15 @@ import os
 import time
 from telemetry import Frame, decode_colors, Image, locate_strip, SCAN_WIDTH, SCAN_HEIGHT
 from recovery import Recovery
+from vision import Scout
 
 
 class Controller:
     """Pure feedback policy, also exercised by the offline movement simulation."""
-    def __init__(self, unstuck=False):
-        self.unstuck_enabled = unstuck
+    def __init__(self, unstuck=False, vision=False, jump=False):
+        self.unstuck_enabled = unstuck or vision or jump
+        self.vision_enabled = vision
+        self.jump_enabled = jump
         self.recovery = Recovery()
         self.armed = False
         self.sequence = None
@@ -58,6 +61,13 @@ class Controller:
             return self.stop("Telemetry stopped updating; controller disarmed")
         if not packet.flags & 1 or packet.flags & 2:
             return self.stop("No usable walking guidance, or game paused; controller disarmed")
+        if self.vision_enabled or self.jump_enabled:
+            if packet.protocol<3 or not packet.context&4:
+                return self.stop("Vision/jump recovery needs updated addon and known ground state")
+            if packet.context&1:
+                return self.stop("Swimming detected; controller disarmed")
+            if packet.context&2 and self.recovery.phase not in ("jump","jump_wait"):
+                return self.stop("Falling detected; controller disarmed")
         if toggle:
             if self.armed:
                 return self.stop("Stopped; use Start to begin again")
@@ -65,6 +75,8 @@ class Controller:
                 return set(), "Waiting for live telemetry before starting"
             self.armed = True
             self.recovery.reset()
+            self.recovery.vision_mode=self.vision_enabled
+            self.recovery.jump_enabled=self.jump_enabled
         if not self.armed:
             return set(), "Ready: use Start, then focus WoW; Escape stops steering"
         if self.recovery.active:
@@ -133,8 +145,10 @@ def function_key(name):
 
 class Session:
     """One start/stop and feedback path shared by menu buttons and console shortcuts."""
-    def __init__(self, backend, unstuck=False):
-        self.backend, self.policy = backend, Controller(unstuck=unstuck)
+    def __init__(self, backend, unstuck=False, vision=False, jump=False, camera=False):
+        self.backend, self.policy = backend, Controller(unstuck=unstuck or vision or jump,vision=vision,jump=jump)
+        self.camera_confirmed=camera
+        self.camera_invalidated=False
         self.start_at = None
         self.packet = None
         self.keys = set()
@@ -142,20 +156,28 @@ class Session:
         self.emergency = False
         self.last_packet = None
         self.focused = False
+        self.scout=Scout()
+        self.vision_ticket=None
+        self.vision_status="Local vision is off; Look ahead runs a stopped preview."
+        self.preview=False
 
     def diagnostics(self):
         packet = self.last_packet
         return ("Quest Sharing navigation capture\n"
                 + "Game focused at last poll: " + str(self.focused) + "\n"
                 + "Capture: " + getattr(self.backend, "capture_status", "No capture details") + "\n"
-                + ("Last packet: v%d seq=%d flags=%d" % (packet.protocol, packet.sequence, packet.flags)
+                + ("Last packet: v%d seq=%d flags=%d context=%d route=%d" % (packet.protocol, packet.sequence, packet.flags,packet.context,packet.route_token)
                    if packet is not None else "Last packet: none decoded") + "\n"
                 + "Controller: " + ("armed" if self.policy.armed else "disarmed") + "\n"
+                + "Vision: "+self.vision_status+"\n"
                 + "Recovery: " + ("enabled" if self.policy.unstuck_enabled else "off")
                 + ", attempts=%d/2, phase=%s\n" % (self.policy.recovery.attempts, self.policy.recovery.phase or "idle")
                 + "Status: " + self.message)
 
     def stop(self, reason="Stopped"):
+        self.scout.cancel()
+        self.vision_ticket=None
+        self.preview=False
         self.start_at = None
         self.keys, self.message = self.policy.stop(reason)
         self.backend.apply(set())
@@ -163,6 +185,21 @@ class Session:
     def start(self, now=None):
         self.stop("Starting in 5 seconds: click back into WoW.")
         self.start_at = (time.monotonic() if now is None else now) + 5
+
+    def _scan(self,hwnd,now):
+        if not hwnd:raise RuntimeError("Focus WoW for the scene capture")
+        self.backend.apply(set())
+        ticket=self.scout.request(self.backend.capture(hwnd,full=True),self.packet,now)
+        if ticket is None:raise RuntimeError("Previous local scan still finishing")
+        self.vision_ticket=ticket
+        self.vision_status="Analyzing locally with qwen2.5vl:3b; no movement during recovery scan."
+
+    def look_ahead(self):
+        self.stop("Stopped for a local scene preview")
+        hwnd=self.backend.window()
+        self.packet=self.backend.read(hwnd) if hwnd else None
+        self._scan(hwnd,time.monotonic())
+        self.preview=True
 
     def tick(self, now=None, shortcuts=False, start_key="F8", stop_key="F9"):
         real_clock = now is None
@@ -173,6 +210,9 @@ class Session:
             return
         toggle, self.emergency, interrupt = self.backend.hotkeys(
             start_vk if shortcuts else None, stop_vk if shortcuts else None)
+        if getattr(self.backend,"camera_moved",False):
+            self.camera_confirmed=False
+            self.camera_invalidated=True
         # Alt-Tab during the countdown is expected; no movement is armed yet.
         if self.emergency or (interrupt and (self.start_at is None or now >= self.start_at)):
             self.stop("Stopped by Escape/stop key" if self.emergency else "Stopped by chat/modifier key")
@@ -190,7 +230,31 @@ class Session:
         if self.start_at is not None and now >= self.start_at:
             self.start_at = None
             toggle = True
+        if toggle and self.policy.vision_enabled and not self.camera_confirmed:
+            self.stop("Forward camera confirmation was cleared; align and confirm before Start")
+            return
+        result=self.scout.poll()
+        if result:
+            ticket,captured,pose,assessment,error=result
+            self.vision_ticket=None
+            if error:
+                self.vision_status="Local vision: "+error+"; start Ollama and pull qwen2.5vl:3b."
+                if self.policy.recovery.phase=="survey":self.policy.recovery.scene_error="local vision failed; stopped"
+            else:
+                self.vision_status=assessment.summary()
+                if self.policy.recovery.phase=="survey":
+                    if not pose or not self.packet or now-captured>10 or pose.route_token!=self.packet.route_token or abs(pose.distance-self.packet.distance)>.3 or abs(pose.error-self.packet.error)>.12:
+                        self.policy.recovery.scene_error="scene estimate is stale or position changed; stopped"
+                    else:self.policy.recovery.provide_scene(assessment,self.packet,now)
+            self.preview=False
         self.keys, self.message = self.policy.step(self.packet, now, focused=bool(hwnd), toggle=toggle)
+        if self.policy.recovery.phase=="survey" and self.packet and self.packet.context&64:
+            self.vision_status="Stopped while SPF checks nearby path/cost candidates."
+        if self.policy.recovery.phase=="survey" and self.vision_ticket is None and not (self.packet and self.packet.context&64):
+            if not self.camera_confirmed:self.policy.recovery.scene_error="forward camera not confirmed; stopped"
+            try:
+                if self.camera_confirmed:self._scan(hwnd,now)
+            except Exception as error:self.keys,self.message=self.policy.stop("Vision capture failed: "+str(error))
         if self.start_at is not None:
             self.keys = set()
             self.message = "Starting in %d seconds: click back into WoW." % max(1, math.ceil(self.start_at - now))
@@ -200,7 +264,7 @@ class Session:
 
 
 class Windows:
-    SCANS = {"S": (0x1F, False), "W": (0x11, False), "A": (0x1E, False), "D": (0x20, False)}
+    SCANS = {"SPACE": (0x39, False), "S": (0x1F, False), "W": (0x11, False), "A": (0x1E, False), "D": (0x20, False)}
 
     def __init__(self, dry_run=False):
         import ctypes as ct
@@ -275,12 +339,13 @@ class Windows:
         self.kernel.SetConsoleCtrlHandler(self.close_callback, True)
 
     def hotkeys(self, start_key=0x77, stop_key=0x78):
-        keys = {key for key in (start_key, stop_key, 0x1B, 0x0D, 0x10, 0x11, 0x12)
+        keys = {key for key in (start_key, stop_key, 0x1B, 0x0D, 0x10, 0x11, 0x12, 0x02)
                 if key is not None
                 if self.user.GetAsyncKeyState(key) & 0x8000}
         toggle = start_key in keys and start_key not in self.old_keys
         exit_now = 0x1B in keys or (stop_key is not None and stop_key in keys)
-        interrupt = bool(keys & {0x0D, 0x10, 0x11, 0x12})  # chat or modifier keys
+        interrupt = bool(keys & {0x0D, 0x10, 0x11, 0x12, 0x02})  # chat, modifiers or manual camera control
+        self.camera_moved = 0x02 in keys
         self.old_keys = keys
         return toggle, exit_now, interrupt
 
@@ -307,7 +372,7 @@ class Windows:
         finally:
             self.kernel.CloseHandle(process)
 
-    def capture(self, hwnd):
+    def capture(self, hwnd, full=False):
         point = self.wt.POINT(0, 0)
         rect = self.wt.RECT()
         if not self.user.ClientToScreen(hwnd, self.ct.byref(point)) or not self.user.GetClientRect(hwnd, self.ct.byref(rect)):
@@ -315,8 +380,11 @@ class Windows:
         width, height = min(SCAN_WIDTH, rect.right - rect.left), min(SCAN_HEIGHT, rect.bottom - rect.top)
         if width < 1 or height < 1:
             raise RuntimeError("WoW client area is empty or minimized")
+        if full:
+            width, height = rect.right - rect.left, rect.bottom - rect.top
+            if width * height > 16000000: raise RuntimeError("Game window too large for a vision scan")
         geometry = point.x, point.y, width, height
-        if geometry != self.capture_geometry:
+        if not full and geometry != self.capture_geometry:
             self.strip_hint, self.capture_geometry = None, geometry
         dc = self.user.GetDC(None)
         if not dc:
@@ -406,6 +474,9 @@ class Windows:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="read telemetry and print desired keys without pressing them")
+    parser.add_argument("--local-vision", action="store_true", help="local Ollama estimates during recovery; requires --camera-forward")
+    parser.add_argument("--jump-recovery", action="store_true", help="try a bounded jump along a grounded, near-level route")
+    parser.add_argument("--camera-forward", action="store_true", help="confirm camera faces forward for local vision estimates")
     parser.add_argument("--unstuck", action="store_true", help="enable two bounded recovery attempts per Start")
     parser.add_argument("--no-gui", action="store_true", help="console mode with function-key shortcuts instead of the menu")
     choices = ["F" + str(i) for i in range(1, 13)]
@@ -416,8 +487,10 @@ def main():
         parser.error("Run this companion on the Windows PC running WoW.")
     if args.start_key == args.stop_key:
         parser.error("Start and stop shortcuts must use different keys.")
+    if args.local_vision and not args.camera_forward:
+        parser.error("Align the camera forward, then confirm with --camera-forward.")
     backend = Windows(args.dry_run)
-    session = Session(backend, unstuck=args.unstuck)
+    session = Session(backend, unstuck=args.unstuck,vision=args.local_vision,jump=args.jump_recovery,camera=args.camera_forward)
     print("Quest Sharing Windows navigation — starts DISARMED.", flush=True)
     if args.no_gui:
         print("Console mode: %s starts/stops; %s or Escape exits. Choose unused WoW keys."

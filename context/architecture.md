@@ -12,6 +12,7 @@ cutpdf/
 ├── companion/ # Separate Windows download; excluded from addon ZIP
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
 │   ├── navigate.py # Snapshot capture, session/steering policy and Windows SendInput controller
+│   ├── vision.py # Local Ollama PNG/strict JSON/scout worker; optional stopped scene estimates
 │   ├── recovery.py # Opt-in bounded backup/turn/detour state machine; two attempts per Start
 │   ├── telemetry.py # CRC codecs, bounded marker search and cached image sampling
 │   ├── StartNavigation.cmd # Windows Python launcher; accepts --dry-run
@@ -20,7 +21,7 @@ cutpdf/
 │   ├── algo-plan-2026-11-17.md                       # Planner algorithm tuning plan (streams E-opt/E-plan: stability, horizon, calibration, yards) with outcome
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
-│   ├── BUGS/                                         # Verified bug methodology and regressions (55 files, collapsed)
+│   ├── BUGS/                                         # Verified bug methodology and regressions (56 files, collapsed)
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
@@ -50,7 +51,8 @@ cutpdf/
 │   ├── BagTools.lua # BagTools.lua: three small helpers for your bags, each with its own switch in Settings > Bags.
 │   ├── Bags.lua # Bags.lua: quest items marked in your bags, so you only carry what this zone needs.
 │   ├── BetaPath.lua # Strict full-walk cursor; one-yard bend advancement, independent of arrow
-│   ├── BetaTelemetry.lua # Opt-in 240x8 palette/CRC16 strip with live SPF steering feedback for Windows companion
+│   ├── BetaAvoidance.lua # Bounded public-API local detour/cost probes and cancellation
+│   ├── BetaTelemetry.lua # Opt-in 280x8 v3 palette/CRC16 strip with live SPF steering feedback for Windows companion
 │   ├── BetaNavigation.lua # BetaNavigation.lua: opt-in walking guidance to the game's user waypoint.
 │   ├── Bindings.xml # Player-configurable addon key bindings
 │   ├── BossPortraitResolver.lua # Finds a boss's creature display ID in the game client: one hidden PlayerModel (1x1, alpha 0, on UIParent, made
@@ -192,6 +194,8 @@ cutpdf/
 │   ├── test_where.py # Showing each other where you are: positions on the world map, a pin where a teammate found the items,
 │   ├── test_beta_path.py # Full-path cursor, replanning and54 delayed-feedback corner simulations
 │   ├── test_recovery.py # Actual Lua feedback with small obstacles, long walls, guard-loss and retry caps
+│   ├── test_beta_avoidance.py # Public API path/water-cost probes, cancellation and ground metadata
+│   ├── test_vision.py # Local PNG/JSON contract, async scene gating, water/drop rejection and jump guards
 │   ├── test_windows_navigation.py # Lua/Python protocol, stop guards and closed-loop movement simulation
 │   ├── test_telemetry_capture.py # Actual Lua packet raster location/scale/color and GDI cleanup checks
 │   ├── test_zone.py # Only the quests of where you are: standing in Teldrassil, quests from Stormwind are never in the Party quests
@@ -226,6 +230,10 @@ flowchart LR
     Policy --> Recovery[recovery.py: opt-in missing-progress recovery]
     Recovery --> Windows[Windows keyboard input]
     Policy --> Windows
+    Session --> Scout[vision.py: stopped local Ollama scene estimate]
+    Scout --> Ollama[127.0.0.1 Ollama qwen2.5vl:3b]
+    Ollama --> Scout
+    Scout --> Recovery
     Session --> Feedback[Menu status / next-turn feedback / Copy diagnostics]
 ```
 
@@ -233,6 +241,7 @@ flowchart LR
 flowchart LR
     Guidance[SPF Guidance.waypoints + JourneyState] --> Cursor[BetaPath.lua: one-yard bend cursor]
     Cursor --> Telemetry[BetaTelemetry.lua]
+    Probes[BetaAvoidance.lua: public WalkPath left/right + water cost comparisons] --> Telemetry
     Position[UnitPosition + GetPlayerFacing] --> Telemetry
     CombatSetting[Core.lua betaStopInCombat; Settings.lua checkbox] --> Telemetry
     Telemetry --> Strip[Opt-in pixel strip: live direction / distance / progress]
@@ -445,6 +454,26 @@ flowchart TD
 ```
 
 ## Sequence diagrams
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Menu as NavigationMenu
+    participant Session
+    participant Scout
+    participant Ollama as Local Ollama
+    participant Recovery
+    User->>Menu: Preview or opt into camera-confirmed vision recovery
+    Menu->>Menu: Hide to keep scene unobscured
+    Session->>Scout: Released keys + captured frame + route/pose snapshot
+    Scout->>Ollama: PNG over loopback; strict JSON schema
+    Ollama-->>Scout: Scene estimates (no keyboard commands)
+    Scout-->>Session: Generation-tagged estimate
+    Session->>Session: Reject stale/changed pose, route, guards or camera
+    Session->>Recovery: Fresh estimate + mapped candidate bits
+    Recovery->>Recovery: Bounded jump/landing or chosen-side detour
+```
+
 
 ```mermaid
 sequenceDiagram
@@ -1179,8 +1208,12 @@ classDiagram
     class BetaPath { +target() +reset() }
     class BetaTelemetry { +packet() +settingChanged() }
     BetaTelemetry --> BetaPath : full-walk cursor
-    class Frame { +sequence +flags +error +distance +protocol }
-    class Recovery { +phase +attempts +start() +step() +cancel() +reset() }
+    class Frame { +sequence +flags +error +distance +protocol +context +route_token }
+    class Scout { +request() +poll() +cancel() +generation }
+    class Assessment { +camera_forward +sides +jumpable +clear() }
+    Scout --> Assessment : strict local JSON
+    class Recovery { +phase +attempts +vision_mode +jump_enabled +provide_scene() +start() +step() +cancel() +reset() }
+    Recovery --> Assessment : estimates plus mapped candidate bits
     class Controller { +step() +stop() +armed +unstuck_enabled +pulse_until +observe_until +pulse_keys }
     Controller --> Recovery : opt-in after two seconds without position progress
     class Windows { +read() +apply() +hotkeys() +window() }
@@ -1412,6 +1445,7 @@ classDiagram
         diagnosticsDefaultMigrated
         dbVersion
         betaStopInCombat
+        betaVisionProbes
         enabled
         bagMarks
         fishingMap

@@ -1,0 +1,118 @@
+"""Local-only scene estimates through Ollama; model output is data, never keyboard commands."""
+import base64
+import json
+import math
+import queue
+import struct
+import threading
+import urllib.request
+import urllib.error
+import zlib
+from dataclasses import dataclass
+
+MODEL = "qwen2.5vl:3b"
+ENDPOINT = "http://127.0.0.1:11434/api/chat"
+TERRAINS = {"dry", "obstacle", "water", "drop", "unknown"}
+SCHEMA = {"type":"object", "additionalProperties":False, "required":["camera_forward","left","center","right","jumpable","notes"], "properties":{
+    "camera_forward":{"type":"boolean"}, "jumpable":{"type":"boolean"}, "notes":{"type":"string"},
+    **{side:{"type":"object","additionalProperties":False,"required":["terrain","confidence"],"properties":{
+        "terrain":{"type":"string","enum":sorted(TERRAINS)},"confidence":{"type":"number","minimum":0,"maximum":1}}} for side in ("left","center","right")}}}
+PROMPT = """Assess this World of Warcraft GAME SCENE, not the map, minimap or colored telemetry strip.
+The user must face the camera forward along the avatar's heading. Say camera_forward=false if uncertain.
+For left/center/right, assess the immediate visible ground corridor ahead of the avatar, not the skyline.
+dry means visibly clear dry ground; obstacle means a wall, trunk, rock or solid obstruction;
+water means water; drop means a visible ledge or unsafe discontinuity; unknown means you cannot tell.
+Do not call grass, shadows or unseen ground certainly clear. Confidence is an estimate, not a guarantee.
+Set jumpable=true ONLY for a low obstacle directly on the forward route with visible dry landing ground;
+never for walls, water, drops or unseen landings. Report uncertainty. Return only the requested JSON."""
+
+
+@dataclass(frozen=True)
+class Assessment:
+    camera_forward: bool
+    sides: dict
+    jumpable: bool
+    notes: str
+
+    def clear(self, side):
+        terrain, confidence = self.sides[side]
+        return self.camera_forward and terrain == "dry" and confidence >= .85
+
+    def summary(self):
+        return " | ".join("%s: %s %.0f%%" % (name, *self.sides[name][:1], self.sides[name][1]*100)
+                          for name in ("left","center","right")) + "\n" + self.notes
+
+
+def parse_assessment(value):
+    if type(value) is not dict or set(value) != set(SCHEMA['required']):
+        raise ValueError("Vision returned missing or unexpected fields")
+    if type(value['camera_forward']) is not bool or type(value['jumpable']) is not bool or type(value['notes']) is not str:
+        raise ValueError("Invalid vision types")
+    sides = {}
+    for name in ('left','center','right'):
+        row=value[name]
+        if type(row) is not dict or set(row)!={'terrain','confidence'} or row['terrain'] not in TERRAINS:
+            raise ValueError("Invalid terrain estimate")
+        confidence=row['confidence']
+        if type(confidence) not in (int,float) or not math.isfinite(confidence) or not 0<=confidence<=1:
+            raise ValueError("Invalid confidence")
+        sides[name]=(row['terrain'],float(confidence))
+    return Assessment(value['camera_forward'],sides,value['jumpable'],value['notes'].replace('\n',' ')[:300])
+
+
+def png(image):
+    """Downsample BGRA to an in-memory RGB PNG; no screenshot files or extra packages."""
+    step=max(1, math.ceil(max(image.width/960,image.height/540)))
+    width,height=len(range(0,image.width,step)),len(range(0,image.height,step))
+    rows=bytearray()
+    for y in range(0,image.height,step):
+        rows.append(0)
+        for x in range(0,image.width,step):
+            p=(y*image.width+x)*4
+            rows.extend((image.bgra[p+2],image.bgra[p+1],image.bgra[p]))
+    def chunk(kind,data):
+        return struct.pack('!I',len(data))+kind+data+struct.pack('!I',zlib.crc32(kind+data)&0xffffffff)
+    return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',width,height,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(bytes(rows)))+chunk(b'IEND',b'')
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        raise urllib.error.URLError("Vision redirects are disabled: screenshots must stay local")
+
+
+def analyze(image, opener=None):
+    body={'model':MODEL,'stream':False,'format':SCHEMA,'options':{'temperature':0},
+          'messages':[{'role':'user','content':PROMPT,'images':[base64.b64encode(png(image)).decode('ascii')]}]}
+    request=urllib.request.Request(ENDPOINT,json.dumps(body).encode(),{'Content-Type':'application/json'})
+    opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    with opener.open(request,timeout=30) as response:
+        raw=response.read(1024*1024+1)
+    if len(raw)>1024*1024:raise ValueError('Vision response too large')
+    value=json.loads(raw)
+    if value.get('done') is not True:raise ValueError('Vision response is incomplete')
+    return parse_assessment(json.loads(value['message']['content']))
+
+
+class Scout:
+    """One daemon request; generation invalidation prevents a late result restarting movement."""
+    def __init__(self, analyzer=analyze):
+        self.analyzer,self.generation,self.busy,self.results=analyzer,0,False,queue.Queue()
+
+    def cancel(self):self.generation+=1
+
+    def request(self,image,packet,now):
+        if self.busy:return None
+        self.generation+=1;ticket=self.generation;self.busy=True
+        def work():
+            result,error=None,None
+            try:result=self.analyzer(image)
+            except Exception as exc:error=str(exc)
+            self.results.put((ticket,now,packet,result,error))
+        threading.Thread(target=work,daemon=True).start()
+        return ticket
+
+    def poll(self):
+        try:value=self.results.get_nowait()
+        except queue.Empty:return None
+        self.busy=False
+        return value if value[0]==self.generation else None

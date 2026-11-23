@@ -27,13 +27,13 @@ def raster(values, x=21, y=17, size=8, shift=False, width=None, height=90):
     return Image(width,height,bytes(data))
 
 
-def test_actual_lua_v2_packet_is_found_at_offsets_and_display_scales():
+def test_actual_lua_v3_packet_is_found_at_offsets_and_display_scales():
     values=colors()
-    assert len(values)==30 and decode_colors(values).protocol==2
+    assert len(values)==35 and decode_colors(values).protocol==3
     for x,y,size in ((8,8,8),(21,17,8),(9,13,12),(13,11,4),(32,25,16),(8,8,24)):
         image=raster(values,x,y,size)
         packet,hint=locate_strip(image)
-        assert packet and packet.protocol==2 and packet.distance==20,(x,y,size)
+        assert packet and packet.protocol==3 and packet.distance==20,(x,y,size)
         assert (hint.x,hint.y)==(x,y)
 
 
@@ -56,7 +56,7 @@ def test_cached_strip_loss_returns_none_before_full_search_reacquires():
     assert reader.strip_hint is None
     assert reader.read(42)
     assert reader.strip_hint.x==73 and reader.strip_hint!=first
-    assert "v2" in reader.capture_status
+    assert "v3" in reader.capture_status
 
 
 def test_bad_crc_partial_strip_and_unrelated_image_are_rejected():
@@ -86,7 +86,7 @@ class WinTypes:
 class ScreenAPI:
     def __init__(self):self.released=[]
     def ClientToScreen(self,hwnd,p):p._obj.x,p._obj.y=100,120;return 1
-    def GetClientRect(self,hwnd,p):p._obj.right,p._obj.bottom=320,90;return 1
+    def GetClientRect(self,hwnd,p):p._obj.right,p._obj.bottom=400,90;return 1
     def GetDC(self,hwnd):return 11
     def ReleaseDC(self,hwnd,dc):self.released.append(dc);return 1
 
@@ -112,7 +112,7 @@ class GDI:
 
 def reader(fail=None):
     w=Windows.__new__(Windows);w.ct=ctypes;w.wt=WinTypes
-    w.user=ScreenAPI();w.gdi=GDI(raster(colors(),width=320,height=90),fail)
+    w.user=ScreenAPI();w.gdi=GDI(raster(colors(),width=400,height=90),fail)
     w.strip_hint=w.capture_geometry=None;w.capture_status=""
     return w
 

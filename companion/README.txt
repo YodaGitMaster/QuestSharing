@@ -1,12 +1,12 @@
 Quest Sharing — experimental Windows keyboard navigation
 
-1. Install Quest Sharing 0.4.38+ and Shortest Path Forever API 2.6+.
+1. Install Quest Sharing 0.4.39+ and Shortest Path Forever API 2.6+.
 2. Install Python 3.8 or later from https://www.python.org/downloads/windows/.
    No Python packages are required.
 3. In WoW, use windowed or borderless mode. Open /qs settings > Beta.
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
-   A row of thirty colored squares appears near the top-left of the game.
-   Update BOTH addon and companion to 0.4.38 for the stricter bend-following behavior.
+   A row of thirty-five colored squares appears near the top-left of the game.
+   Update BOTH addon and companion to 0.4.39 for the stricter bend-following behavior.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
 5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
    Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
@@ -29,7 +29,7 @@ turning fails or the attempt times out, it stops for manual help. Stop or loss
 of usable feedback/focus cancels recovery; configured combat stopping applies.
 This reacts AFTER getting stuck; it cannot see walls, trees or cliffs ahead
 or guarantee a clear detour. S must be Move Backward, A/D Turn Left/Turn Right.
-Update this companion and keep all seven ZIP files together, including recovery.py.
+Update this companion and keep all eight ZIP files together, including recovery.py and vision.py.
 To pre-enable the checkbox or enable console-mode recovery, add --unstuck:
 
   py -3 .\navigate.py --unstuck
@@ -76,7 +76,6 @@ following an existing measured route while attacked. If already stopped, click
 Start again; changing this option never restarts movement automatically.
 Starting/changing the route still waits until combat ends. Death/taxi/typing,
 missing feedback, lost focus and no progress still stop the controller.
-The v0.4.36 companion already supports this addon option.
 
 Controller disarmed means stopped: no movement keys are being sent.
 Waiting for the Beta data strip means no valid direction/distance packet has
@@ -96,10 +95,41 @@ This controller follows the full measured SPF walk, reaching bends within one
 yard instead of using the arrow's early bend advancement. It turns in place
 before walking; short steps and feedback pauses near corners are expected.
 Update both addon and companion: old companions stop too far from strict bends.
-It cannot detect obstacles missing from SPF's path. It does not jump,
+Basic navigation uses SPF geometry; optional local vision adds scene estimates.
+It jumps only with the optional route-jump setting; it does not
 fight, click dialogs, take transport or search indefinitely for a way through a wall.
 It pauses after movement pulses to read updated direction/position feedback.
 
 The protocol, steering, countdown/focus guards and real Tk buttons/layout are
 tested with Lua/Python and simulated movement. Native Windows screen capture/input and real WoW movement have NOT
 been verified on the development Mac; first test a short, clear path.
+
+LOCAL VISION / GUARDED JUMP (optional experimental prototype)
+Update BOTH addon and companion to 0.4.39 (new 35-tile telemetry); keep eight files together.
+Install Ollama for Windows: https://ollama.com/download/windows
+Start Ollama, allow several GB free space, then download the ~3.2GB model:
+
+  ollama pull qwen2.5vl:3b
+
+No extra Python packages/API key. Images are in memory, sent only to the local
+127.0.0.1:11434 Ollama service; this companion saves no screenshots/cloud uploads.
+In addon Beta, enable Probe nearby walking detours (SPF API2.7+). Its paired
+waterWalking off/on path-cost checks are evidence, not proof of dry safe terrain.
+
+Face the camera forward. First try Look ahead in 5 seconds: menu hides, focus
+WoW, stopped scene capture runs locally, then the menu returns with estimates.
+To try recovery, check Use local vision estimates for recovery and I aligned
+the camera forward; optionally check Try a short jump on the route, then Start.
+The menu stays hidden to avoid covering captures; ESCAPE STOPS AND RESTORES IT.
+Right-mouse camera control stops and clears confirmation; align/confirm again.
+
+Model estimates need >=85% reported confidence AND matching 2D/path-cost checks.
+Water/drop/unknown, changed pose/route, stale scans or data/guard loss stop recovery.
+The brief jump follows the current route only with known grounded/near-level
+height data, then checks landing. Missing heights skip jumping. No certified
+cliff/water/collision guarantee; two attempts per Start. Real model/WoW accuracy
+is unverified here. This scans on request/when stuck, not continuously.
+Preview first to warm the model; auto motion rejects scene results over10s old.
+
+Optional console launch after aligning camera (normal menu uses its checkboxes):
+  py -3 .\navigate.py --no-gui --unstuck --local-vision --camera-forward --jump-recovery --start-key F10 --stop-key F11

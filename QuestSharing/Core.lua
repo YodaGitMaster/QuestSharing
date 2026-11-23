@@ -43,6 +43,7 @@ ns.defaults = {
     questPlanner = false, -- opt-in: prerequisite-aware quest route suggestions
     betaWaypointNavigation = false, -- experimental: SPF walking guidance to the user's map waypoint
     betaControlTelemetry = false, -- opt-in screen feedback for the separate Windows keyboard controller
+    betaVisionProbes = false, -- optional nearby public-API detour queries for local vision
     betaStopInCombat = true, -- controller stops when combat starts unless explicitly disabled
     questPlannerGoal = "all", -- quest guide aim: "all" (complete the zone), "xp", "selected" (questPlannerSelected) or "budget"
     questPlannerBudget = 30, -- minutes for the "budget" goal (5-240)

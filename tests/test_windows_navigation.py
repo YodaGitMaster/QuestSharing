@@ -291,6 +291,8 @@ def test_windows_emits_wasd_scan_codes_and_releases_them_without_arrow_keys():
     assert not backend.held
     backend.apply({"S"});backend.apply(set())
     assert events[-2:]==[(0x1F,8),(0x1F,10)], "S backs up using a normal nonextended letter scan"
+    backend.apply({"SPACE"});backend.apply(set())
+    assert events[-2:]==[(0x39,8),(0x39,10)], "jump sends and releases Space"
 
 
 def test_lua_follows_full_path_bends_even_when_provider_arrow_already_advanced():

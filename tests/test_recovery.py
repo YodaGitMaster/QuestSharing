@@ -5,9 +5,13 @@ sys.path[:0]=[str(Path(__file__).resolve().parent),str(Path(__file__).resolve().
 from navigate import Controller,Frame
 from test_windows_navigation import telemetry_game, packet, ready
 
-def simulate(obstacle,speed=7,rate=math.pi,delay=0,enabled=True,interrupt_phase=None,interrupt_kind="missing"):
+def simulate(obstacle,speed=7,rate=math.pi,delay=0,enabled=True,interrupt_phase=None,interrupt_kind="missing",vision=False):
  g=telemetry_game()
- p=Controller(unstuck=enabled);x=y=facing=0.;last=None;queue=collections.deque();moved=False;hits=0;max_attempts=0;maxoff=0
+ if vision:
+  g.run('''function IsSwimming() return false end;function IsFalling() return false end
+  NS.betaAvoidance.sample=function() return 176 end
+  ShortestPathForever.API.Guidance=function() return {owner=CURRENT,leg=1,index=2,point={map=1429,x=.2,y=0,z=0},waypoints={{map=1429,x=0,y=0,z=0},{map=1429,x=.2,y=0,z=0}}} end''')
+ p=Controller(unstuck=enabled,vision=vision);x=y=facing=0.;last=None;queue=collections.deque();moved=False;hits=0;max_attempts=0;maxoff=0
  for i in range(1600):
   now=i*.05
   if i%2==0:
@@ -17,6 +21,9 @@ def simulate(obstacle,speed=7,rate=math.pi,delay=0,enabled=True,interrupt_phase=
    moved=False
   while queue and queue[0][0]<=now+1e-9:last=queue.popleft()[1]
   options={}
+  if p.recovery.phase=='survey':
+   from vision import Assessment
+   p.recovery.provide_scene(Assessment(True,{'left':('dry',.95),'center':('obstacle',.95),'right':('water',.95)},False,'fixture estimate'),last,now)
   if interrupt_phase and p.recovery.phase==interrupt_phase:
    if interrupt_kind=="missing":last=None
    elif interrupt_kind=="blocked":last=Frame(last.sequence,2,last.error,last.distance)
@@ -89,6 +96,13 @@ def test_episode_and_turn_deadlines_stop_and_manual_start_resets_attempt_budget(
  assert not p.step(Frame(3,1,0,20),2.2)[0] and not p.armed
  assert p.step(Frame(4,1,0,20),2.3,toggle=True)[0]=={'W'}
  assert p.recovery.attempts==0 and not p.recovery.active
+
+
+def test_vision_estimated_left_detour_with_accepted_api_fixture_rejoins_route():
+ for speed in (2.5,7,14):
+  for delay in (0,.2):
+   result=simulate(CIRCLE,speed=speed,delay=delay,vision=True)
+   assert result[0] and 1<=result[1]<=2 and result[2]<4,result
 
 
 if __name__=='__main__':

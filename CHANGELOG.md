@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.39
+- Added **Look ahead in 5 seconds**: a stopped scene preview through local Ollama `qwen2.5vl:3b`, plus optional **Use local vision estimates for recovery** and **Try a short jump on the route**. Screenshots stay in memory and go only to the loopback Ollama service. Vision mode requires forward-camera confirmation and hides the menu to avoid covering the scene; Escape stops and restores it.
+- Added **Settings > Beta > Probe nearby walking detours** (SPF API 2.7+). Short backup/left/right/rejoin paths are checked against the yellow route, with paired waterWalking off/on costs. Snapped-away, indirect, stale, cancelled or mismatched paths are rejected. These are 2D/cost checks, not water labels or collision/cliff guarantees.
+- Recovery combines high-confidence visible dry-ground estimates with matching path/cost candidates, retraces the incoming route briefly, turns toward the chosen side and rejoins the current route target. Water, drop, unknown, low-confidence and stale visual results stop recovery. The optional bounded Space+W jump needs known grounded/near-level route data and checks landing; swimming and unexpected falling stop vision/jump mode.
+- **Update both addon and companion**: protocol v3 adds ground/fall/water/probe/route metadata in 35 palette tiles; the new reader retains v1/v2 compatibility. The companion ZIP now has eight files, including vision.py. Ollama and the ~3.2 GB vision model are separate optional installs; no Python packages are added.
+- Lua/API, wire, guarded-jump, mocked local-vision contract, asynchronous cancellation and simulated detour checks pass. Actual local-model scene accuracy and Windows/WoW behavior remain unverified; this is an experimental stopped-preview/stuck-recovery prototype, not continuous real-time collision detection or certified terrain clearance.
+
 ## 0.4.38
 - Added optional **Try to get unstuck (experimental)** in the Windows companion menu; enable it before Start, or launch with `--unstuck`. After two seconds of forward intent without position progress, it briefly backs up with **S**, confirms movement, turns aside and attempts a short detour before following the route again. W/A/D/S must have their normal movement/turn bindings.
 - Recovery is limited to **two attempts per Start**, with turn/episode timeouts and a stop if backup movement cannot be confirmed. Attempts alternate left/right. Stop, focus loss, unusable or stale data and configured combat stopping cancel recovery. With recovery off, the existing six-second no-progress stop remains.

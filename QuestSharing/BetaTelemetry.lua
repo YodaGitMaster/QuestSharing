@@ -17,38 +17,47 @@ local function world(map, x, y)
     if finite(wx) and finite(wy) then return wx, wy, continent end
 end
 
+local context,routeToken=0,0
+local function unusable(flags) ns.betaAvoidance.pause("Waiting for usable own walking guidance."); return flags or 0,0,0 end
 local function sample()
-    if not active() then return 0, 0, 0 end
+    context,routeToken=0,0
+    if not active() then return unusable() end
     local stopInCombat = ns.db.betaStopInCombat ~= false
     if (stopInCombat and InCombatLockdown and InCombatLockdown()) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))
-        or (UnitOnTaxi and UnitOnTaxi("player")) or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then return 2, 0, 0 end
+        or (UnitOnTaxi and UnitOnTaxi("player")) or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then return unusable(2) end
     local api = type(ShortestPathForever) == "table" and ShortestPathForever.API
-    if not (type(api) == "table" and type(api.Guidance) == "function" and type(api.JourneyState) == "function") then return 0, 0, 0 end
+    if not (type(api) == "table" and type(api.Guidance) == "function" and type(api.JourneyState) == "function") then return unusable() end
     local state, guidance = api.JourneyState(), api.Guidance()
     local blocked = type(state) == "table" and state.blocked
     if blocked == "combat" and not stopInCombat then blocked = nil end
     if not (type(state) == "table" and state.owner == OWNER and not blocked and not state.failure
-        and not state.preview and not state.settling and type(guidance) == "table" and guidance.owner == OWNER) then return 0, 0, 0 end
+        and not state.preview and not state.settling and type(guidance) == "table" and guidance.owner == OWNER) then return unusable() end
     local leg = type(state.legs) == "table" and state.legs[state.index or 1]
-    if not (leg and leg.mode == "walk" and leg.measured) then return 0, 0, 0 end
+    if not (leg and leg.mode == "walk" and leg.measured) then return unusable() end
     local point = guidance.point
     if not (type(point) == "table" and finite(point.map) and finite(point.x) and finite(point.y)
-        and point.x >= 0 and point.x <= 1 and point.y >= 0 and point.y <= 1) then return 0, 0, 0 end
+        and point.x >= 0 and point.x <= 1 and point.y >= 0 and point.y <= 1) then return unusable() end
     local _, _, targetMap = world(point.map, point.x, point.y)
-    local px, py, _, playerMap
-    if UnitPosition then px, py, _, playerMap = UnitPosition("player") end
+    local px, py, pz, playerMap
+    if UnitPosition then px, py, pz, playerMap = UnitPosition("player") end
     if not (finite(px) and finite(py) and playerMap == targetMap) then
         local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
         local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
-        if not pos then return 0, 0, 0 end
+        if not pos then return unusable() end
         local x, y = pos:GetXY()
         px, py, playerMap = world(map, x, y)
     end
-    if not (finite(px) and finite(py) and playerMap == targetMap) then return 0, 0, 0 end
-    local tx, ty = ns.betaPath.target(guidance, px, py, playerMap, world)
+    if not (finite(px) and finite(py) and playerMap == targetMap) then return unusable() end
+    local tx, ty, tz = ns.betaPath.target(guidance, px, py, playerMap, world)
     local facing = GetPlayerFacing and GetPlayerFacing()
-    if not (finite(tx) and finite(ty) and finite(px) and finite(py) and finite(facing) and playerMap == targetMap) then return 0, 0, 0 end
+    if not (finite(tx) and finite(ty) and finite(px) and finite(py) and finite(facing) and playerMap == targetMap) then return unusable() end
     local moved = lastMap == playerMap and lastX and (px - lastX)^2 + (py - lastY)^2 > 0.0025
+    routeToken=ns.betaPath.revision()
+    if IsSwimming and IsSwimming() then context=context+1 end
+    if IsFalling and IsFalling() then context=context+2 end
+    if IsSwimming and IsFalling then context=context+4 end
+    if finite(pz) and finite(tz) and math.abs(pz-tz)<=1.5 then context=context+8 end
+    context=context+ns.betaAvoidance.sample(api,guidance,px,py,playerMap,tx,ty,routeToken,moved)
     lastX, lastY, lastMap = px, py, playerMap
     local dx, dy = tx - px, ty - py
     -- World x points north and y west; positive heading error turns left, like GetPlayerFacing.
@@ -80,10 +89,10 @@ end
 function T.packet()
     seq = (seq + 1) % 65536
     local ok, flags, error, distance = pcall(sample)
-    if not ok then flags, error, distance = 0, 0, 0 end
+    if not ok then ns.betaAvoidance.pause("Guidance error; detour probes cancelled."); flags, error, distance = 0, 0, 0 end
     local angle = math.floor(((error + PI) % TURN) / TURN * 65535 + 0.5)
     local yards = math.min(65535, math.floor(distance * 10 + 0.5))
-    local bytes = { 2, seq % 256, math.floor(seq / 256), flags, angle % 256, math.floor(angle / 256), yards % 256, math.floor(yards / 256) }
+    local bytes = { 3, seq % 256, math.floor(seq / 256), flags, angle % 256, math.floor(angle / 256), yards % 256, math.floor(yards / 256), context, routeToken }
     local checksum = crc16(bytes)
     bytes[#bytes + 1], bytes[#bytes + 2] = checksum % 256, math.floor(checksum / 256)
     local bits = {}
@@ -103,11 +112,11 @@ local function build()
     frame:SetFrameStrata("TOOLTIP")
     local scale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
     if scale > 0 then frame:SetScale(1 / scale) end
-    frame:SetWidth(240); frame:SetHeight(8)
+    frame:SetWidth(280); frame:SetHeight(8)
     frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 8, -8)
     frame:EnableMouse(false)
     tiles = {}
-    for i = 1, 30 do
+    for i = 1, 35 do
         local tile = frame:CreateTexture(nil, "OVERLAY")
         tile:SetWidth(8); tile:SetHeight(8)
         tile:SetPoint("TOPLEFT", frame, "TOPLEFT", (i - 1) * 8, 0)
@@ -128,6 +137,7 @@ function T.settingChanged()
     if timer then ns.cancel(timer); timer = nil end
     lastX, lastY, lastMap = nil, nil, nil
     ns.betaPath.reset()
+    ns.betaAvoidance.reset()
     if active() then pulse() elseif frame then frame:Hide() end
 end
 
