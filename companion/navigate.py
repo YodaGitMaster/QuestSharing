@@ -4,11 +4,14 @@ import math
 import os
 import time
 from telemetry import Frame, decode_colors, Image, locate_strip, SCAN_WIDTH, SCAN_HEIGHT
+from recovery import Recovery
 
 
 class Controller:
     """Pure feedback policy, also exercised by the offline movement simulation."""
-    def __init__(self):
+    def __init__(self, unstuck=False):
+        self.unstuck_enabled = unstuck
+        self.recovery = Recovery()
         self.armed = False
         self.sequence = None
         self.changed_at = None
@@ -21,6 +24,7 @@ class Controller:
         self.pulse_keys = set()
 
     def stop(self, reason):
+        self.recovery.cancel()
         self.armed = False
         self.progress_at = None
         self.turn_at = self.turn_error = None
@@ -60,8 +64,11 @@ class Controller:
             if self.live_frames < 2:
                 return set(), "Waiting for live telemetry before starting"
             self.armed = True
+            self.recovery.reset()
         if not self.armed:
             return set(), "Ready: use Start, then focus WoW; Escape stops steering"
+        if self.recovery.active:
+            return self._recover(packet, now)
         if packet.distance <= .65:
             self.progress_at = None
             self.turn_at = self.turn_error = None
@@ -95,11 +102,27 @@ class Controller:
         if abs(packet.error) <= .12:
             if self.progress_at is None or packet.flags & 4:
                 self.progress_at = now
+            elif self.unstuck_enabled and now - self.progress_at > 2:
+                if not self.recovery.start(packet, now):
+                    return self.stop("Still blocked after two recovery attempts; stopped for manual help")
+                return self._recover(packet, now)
             elif now - self.progress_at > 6:
                 return self.stop("No position progress for 6 seconds; stopped, use Start to retry")
         else:
             self.progress_at = None
         return keys, "Steering with W and A/D; Stop or Escape releases movement"
+
+
+    def _recover(self, packet, now):
+        keys, message, outcome = self.recovery.step(packet, now)
+        if outcome == "failed":
+            return self.stop(message)
+        if outcome == "done":
+            self.progress_at = now
+            self.turn_at = self.turn_error = None
+            self.pulse_until = self.observe_until = 0
+            self.pulse_keys = set()
+        return keys, message
 
 
 def function_key(name):
@@ -110,8 +133,8 @@ def function_key(name):
 
 class Session:
     """One start/stop and feedback path shared by menu buttons and console shortcuts."""
-    def __init__(self, backend):
-        self.backend, self.policy = backend, Controller()
+    def __init__(self, backend, unstuck=False):
+        self.backend, self.policy = backend, Controller(unstuck=unstuck)
         self.start_at = None
         self.packet = None
         self.keys = set()
@@ -128,6 +151,8 @@ class Session:
                 + ("Last packet: v%d seq=%d flags=%d" % (packet.protocol, packet.sequence, packet.flags)
                    if packet is not None else "Last packet: none decoded") + "\n"
                 + "Controller: " + ("armed" if self.policy.armed else "disarmed") + "\n"
+                + "Recovery: " + ("enabled" if self.policy.unstuck_enabled else "off")
+                + ", attempts=%d/2, phase=%s\n" % (self.policy.recovery.attempts, self.policy.recovery.phase or "idle")
                 + "Status: " + self.message)
 
     def stop(self, reason="Stopped"):
@@ -175,7 +200,7 @@ class Session:
 
 
 class Windows:
-    SCANS = {"W": (0x11, False), "A": (0x1E, False), "D": (0x20, False)}
+    SCANS = {"S": (0x1F, False), "W": (0x11, False), "A": (0x1E, False), "D": (0x20, False)}
 
     def __init__(self, dry_run=False):
         import ctypes as ct
@@ -381,6 +406,7 @@ class Windows:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="read telemetry and print desired keys without pressing them")
+    parser.add_argument("--unstuck", action="store_true", help="enable two bounded recovery attempts per Start")
     parser.add_argument("--no-gui", action="store_true", help="console mode with function-key shortcuts instead of the menu")
     choices = ["F" + str(i) for i in range(1, 13)]
     parser.add_argument("--start-key", choices=choices, default="F8", help="optional start/stop shortcut")
@@ -391,7 +417,7 @@ def main():
     if args.start_key == args.stop_key:
         parser.error("Start and stop shortcuts must use different keys.")
     backend = Windows(args.dry_run)
-    session = Session(backend)
+    session = Session(backend, unstuck=args.unstuck)
     print("Quest Sharing Windows navigation — starts DISARMED.", flush=True)
     if args.no_gui:
         print("Console mode: %s starts/stops; %s or Escape exits. Choose unused WoW keys."

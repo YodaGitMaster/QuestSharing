@@ -12,6 +12,7 @@ cutpdf/
 ├── companion/ # Separate Windows download; excluded from addon ZIP
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
 │   ├── navigate.py # Snapshot capture, session/steering policy and Windows SendInput controller
+│   ├── recovery.py # Opt-in bounded backup/turn/detour state machine; two attempts per Start
 │   ├── telemetry.py # CRC codecs, bounded marker search and cached image sampling
 │   ├── StartNavigation.cmd # Windows Python launcher; accepts --dry-run
 │   └── README.txt # Setup, start/stop controls and native validation limits
@@ -190,6 +191,7 @@ cutpdf/
 │   ├── test_vendor_map.py # Map-local seller discovery and search feedback through the real Lua modules.
 │   ├── test_where.py # Showing each other where you are: positions on the world map, a pin where a teammate found the items,
 │   ├── test_beta_path.py # Full-path cursor, replanning and54 delayed-feedback corner simulations
+│   ├── test_recovery.py # Actual Lua feedback with small obstacles, long walls, guard-loss and retry caps
 │   ├── test_windows_navigation.py # Lua/Python protocol, stop guards and closed-loop movement simulation
 │   ├── test_telemetry_capture.py # Actual Lua packet raster location/scale/color and GDI cleanup checks
 │   ├── test_zone.py # Only the quests of where you are: standing in Teldrassil, quests from Stormwind are never in the Party quests
@@ -221,7 +223,9 @@ flowchart LR
     Console[Optional console shortcuts] --> Session
     Session --> Countdown[5-second refocus countdown]
     Countdown --> Policy[Controller: turn / step / observe; focus and live-data guards]
-    Policy --> Windows[Windows keyboard input]
+    Policy --> Recovery[recovery.py: opt-in missing-progress recovery]
+    Recovery --> Windows[Windows keyboard input]
+    Policy --> Windows
     Session --> Feedback[Menu status / next-turn feedback / Copy diagnostics]
 ```
 
@@ -235,7 +239,7 @@ flowchart LR
     Strip --> Win[companion/navigate.py: focused WoW snapshot]
     Win --> Decode[companion/telemetry.py: marker search + CRC16]
     Decode --> Win
-    Win --> Input[Windows SendInput: W and A/D]
+    Win --> Input[Windows SendInput: W/A/D; S only during opt-in recovery]
     Input --> Position
 ```
 
@@ -441,6 +445,22 @@ flowchart TD
 ```
 
 ## Sequence diagrams
+
+```mermaid
+sequenceDiagram
+    participant Menu as NavigationMenu
+    participant Controller
+    participant Recovery
+    participant Game as Windows / WoW
+    Menu->>Controller: Enable Try to get unstuck, then Start
+    Controller->>Recovery: Two seconds forward intent without position progress
+    Recovery->>Game: Short S backup; release and observe
+    Game-->>Recovery: Valid position/distance feedback
+    Recovery->>Game: Turn aside; short detour pulses
+    Recovery-->>Controller: Resume route; at most two attempts per Start
+    Controller->>Game: Release keys on failed recovery or any stop guard
+```
+
 
 ```mermaid
 sequenceDiagram
@@ -1160,7 +1180,9 @@ classDiagram
     class BetaTelemetry { +packet() +settingChanged() }
     BetaTelemetry --> BetaPath : full-walk cursor
     class Frame { +sequence +flags +error +distance +protocol }
-    class Controller { +step() +stop() +armed +pulse_until +observe_until +pulse_keys }
+    class Recovery { +phase +attempts +start() +step() +cancel() +reset() }
+    class Controller { +step() +stop() +armed +unstuck_enabled +pulse_until +observe_until +pulse_keys }
+    Controller --> Recovery : opt-in after two seconds without position progress
     class Windows { +read() +apply() +hotkeys() +window() }
     BetaTelemetry --> Frame : encoded pixels
     class Image { +width +height +bgra }

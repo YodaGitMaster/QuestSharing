@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.38
+- Added optional **Try to get unstuck (experimental)** in the Windows companion menu; enable it before Start, or launch with `--unstuck`. After two seconds of forward intent without position progress, it briefly backs up with **S**, confirms movement, turns aside and attempts a short detour before following the route again. W/A/D/S must have their normal movement/turn bindings.
+- Recovery is limited to **two attempts per Start**, with turn/episode timeouts and a stop if backup movement cannot be confirmed. Attempts alternate left/right. Stop, focus loss, unusable or stale data and configured combat stopping cancel recovery. With recovery off, the existing six-second no-progress stop remains.
+- This reacts to being stuck; it cannot see walls, trees or cliffs ahead or guarantee a clear detour. Collision-world tests using actual Lua feedback cover small-obstacle bypass, long-wall stopping, blocked backup, guard loss in every phase and retry limits; real WoW obstacle avoidance remains unverified. Update the Windows companion ZIP, which now contains seven files including recovery.py; addon feedback format is unchanged.
+
 ## 0.4.37
 - Added **Settings > Beta > Stop movement in combat**, enabled by default. Turn it off to keep the Windows controller following an already measured walking route while attacked; this honors both the local combat check and SPF’s combat-blocked state. Other blocked states still stop feedback.
 - Existing routes can continue in combat with the option off; new or changed routes still wait until combat ends. A stopped controller requires another Start; changing the option does not restart it automatically. The existing v0.4.36 companion supports this setting; the new companion ZIP updates its instructions.

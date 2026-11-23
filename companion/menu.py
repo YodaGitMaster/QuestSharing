@@ -10,8 +10,8 @@ class NavigationMenu:
         self.root = tk.Tk()
         self.root.title("Quest Sharing Navigation")
         self.root.attributes("-topmost", True)
-        self.root.geometry("440x440+80+80")
-        self.root.minsize(440, 390)
+        self.root.geometry("440x480+80+80")
+        self.root.minsize(440, 440)
         self.root.resizable(True, True)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         body = ttk.Frame(self.root, padding=16)
@@ -29,6 +29,9 @@ class NavigationMenu:
         self.start_button.pack(side="left", expand=True, fill="x", padx=(0, 8))
         self.stop_button = ttk.Button(buttons, text="Stop", command=self.stop)
         self.stop_button.pack(side="left", expand=True, fill="x")
+        self.unstuck = tk.BooleanVar(value=session.policy.unstuck_enabled)
+        self.unstuck_check = ttk.Checkbutton(body, text="Try to get unstuck (experimental)", variable=self.unstuck)
+        self.unstuck_check.pack(anchor="w", pady=(0, 8))
         self.shortcuts = tk.BooleanVar(value=False)
         self.shortcut_check = ttk.Checkbutton(body, text="Enable optional keyboard shortcuts", variable=self.shortcuts)
         self.shortcut_check.pack(anchor="w")
@@ -57,6 +60,7 @@ class NavigationMenu:
             if self.shortcuts.get() and self.start_key.get() == self.stop_key.get():
                 self.session.stop("Choose different start and stop shortcut keys.")
             else:
+                self.session.policy.unstuck_enabled = self.unstuck.get()
                 self.session.start()
         except Exception as exc:
             self.session.message = "Could not start: " + str(exc)
@@ -84,6 +88,7 @@ class NavigationMenu:
         busy = running or waiting
         self.start_button.configure(state="disabled" if busy else "normal")
         self.shortcut_check.configure(state="disabled" if busy else "normal")
+        self.unstuck_check.configure(state="disabled" if busy else "normal")
         key_state = "readonly" if self.shortcuts.get() and not busy else "disabled"
         self.start_choice.configure(state=key_state)
         self.stop_choice.configure(state=key_state)

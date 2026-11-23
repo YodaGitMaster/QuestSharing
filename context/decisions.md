@@ -868,3 +868,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Do not add companion toggle/protocol flag: addon already owns usable/blocked feedback and existing0.4.36 reader honors it. No automatic rearming; Start remains explicit after any prior stop. Status reflects measured following when combat stopping disabled.
 
 - 2026-11-23 publication: v0.4.37 latest and both assets/source bytes verified; optional combatstop delivered. Old keep-guard decision superseded only by explicit new user request. No automatic restart; existing0.4.36 companion executable bytes unchanged.
+
+## 2026-11-23 — Bounded opt-in unstuck recovery
+- User asks to avoid walls/trees when stuck. Existing screen feedback reports movement but no ahead obstacle image/raycast. Implement reactive missing-progress recovery, not promised obstacle detection.
+- Companion menucheckbox defaultsOFF; --unstuck opt-in headless. After2s forward/no positionprogress, back briefly withS, confirm distanceincreases, use measured backup speed for shortdetour at60degrees, then tryroute. Max2attempts/Start;10s episode and6s turn limits; cannotconfirmbackup or guardloss stops. Nojump/continuoussearch. Manual Start resets budget.
+- Add recovery.py and S0x1F scan; no addonfeedback/protocol changes. Preserve27existing controller/options checks and combatsetting. New independent collision-world tests must show successful small-obstacle bypass and failedlongwall stop.

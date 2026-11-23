@@ -1,24 +1,38 @@
 Quest Sharing — experimental Windows keyboard navigation
 
-1. Install Quest Sharing 0.4.37+ and Shortest Path Forever API 2.6+.
+1. Install Quest Sharing 0.4.38+ and Shortest Path Forever API 2.6+.
 2. Install Python 3.8 or later from https://www.python.org/downloads/windows/.
    No Python packages are required.
 3. In WoW, use windowed or borderless mode. Open /qs settings > Beta.
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
    A row of thirty colored squares appears near the top-left of the game.
-   Update BOTH addon and companion to 0.4.37 for the stricter bend-following behavior.
+   Update BOTH addon and companion to 0.4.38 for the stricter bend-following behavior.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
 5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
    Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
    Steering starts only with WoW focused and live usable route feedback.
    The companion uses W to move forward and A/D to turn;
    bind A/D to Turn Left/Turn Right in WoW (not strafe).
-   S is not needed when following the forward walking route.
+   Recovery also needs S bound to Move Backward.
 6. Click Stop or press Escape to stop steering; Quit or closing the menu also
    releases keys. F8 is NOT required. Shortcuts default OFF, so the bag binding
    does not need changing. Enable optional shortcuts only with unused WoW keys;
    the game also receives those keys. Change shortcut keys while stopped.
    The panel shows countdown/running status, next-turn distance and heading error.
+
+Optional stuck recovery (off by default):
+Check Try to get unstuck (experimental) in this menu before Start.
+After 2 seconds without forward position progress, it briefly backs up with S,
+checks movement, turns aside and tries a short detour, then follows the route.
+Attempts alternate left/right, at most TWO per Start. If backup is blocked,
+turning fails or the attempt times out, it stops for manual help. Stop or loss
+of usable feedback/focus cancels recovery; configured combat stopping applies.
+This reacts AFTER getting stuck; it cannot see walls, trees or cliffs ahead
+or guarantee a clear detour. S must be Move Backward, A/D Turn Left/Turn Right.
+Update this companion and keep all seven ZIP files together, including recovery.py.
+To pre-enable the checkbox or enable console-mode recovery, add --unstuck:
+
+  py -3 .\navigate.py --unstuck
 
 PowerShell commands (open PowerShell in the folder containing navigate.py):
 
@@ -83,7 +97,7 @@ yard instead of using the arrow's early bend advancement. It turns in place
 before walking; short steps and feedback pauses near corners are expected.
 Update both addon and companion: old companions stop too far from strict bends.
 It cannot detect obstacles missing from SPF's path. It does not jump,
-fight, click dialogs, take transport or recover by blindly walking into walls.
+fight, click dialogs, take transport or search indefinitely for a way through a wall.
 It pauses after movement pulses to read updated direction/position feedback.
 
 The protocol, steering, countdown/focus guards and real Tk buttons/layout are
