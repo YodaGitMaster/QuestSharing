@@ -1,191 +1,192 @@
-"""Movable, always-on-top Tk navigation controls; no game keybindings required."""
+"""Four-button navigation menu; diagnostics contains setup and advanced controls."""
 import tkinter as tk
 from tkinter import ttk
 
 
 class NavigationMenu:
     def __init__(self, session, dry_run=False, start_key="F8", stop_key="F9"):
-        self.session, self.dry_run = session, dry_run
-        self.closed, self.after_id, self.copy_after_id = False, None, None
-        self.scan_after_id=None
+        self.session,self.dry_run=session,dry_run
+        self.closed=False
+        self.after_id=self.copy_after_id=self.scan_after_id=None
         self.hidden_for_scan=False
-        self.root = tk.Tk()
-        self.root.title("Quest Sharing Navigation")
-        self.root.attributes("-topmost", True)
-        self.root.geometry("480x710+80+80")
-        self.root.minsize(480, 650)
-        self.root.resizable(True, True)
-        self.root.protocol("WM_DELETE_WINDOW", self.close)
-        body = ttk.Frame(self.root, padding=16)
-        body.pack(fill="both", expand=True)
-        ttk.Label(body, text="Waypoint navigation", font=("Segoe UI", 14, "bold")).pack(anchor="w")
-        self.mode = tk.StringVar(value="DRY RUN — no keys sent" if dry_run else "STOPPED")
-        ttk.Label(body, textvariable=self.mode, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
-        self.status = tk.StringVar(value=session.message)
-        ttk.Label(body, textvariable=self.status, wraplength=400, justify="left").pack(anchor="w", fill="x", pady=8)
-        self.feedback = tk.StringVar(value="Waiting for WoW navigation feedback")
-        ttk.Label(body, textvariable=self.feedback, wraplength=400, justify="left").pack(anchor="w", fill="x", pady=(0, 8))
-        buttons = ttk.Frame(body)
-        buttons.pack(fill="x", pady=(0, 12))
-        self.start_button = ttk.Button(buttons, text="Start in 5 seconds", command=self.start)
-        self.start_button.pack(side="left", expand=True, fill="x", padx=(0, 8))
-        self.stop_button = ttk.Button(buttons, text="Stop", command=self.stop)
-        self.stop_button.pack(side="left", expand=True, fill="x")
-        self.unstuck = tk.BooleanVar(value=session.policy.unstuck_enabled)
-        self.unstuck_check = ttk.Checkbutton(body, text="Try to get unstuck (experimental)", variable=self.unstuck)
-        self.unstuck_check.pack(anchor="w", pady=(0, 8))
-        self.use_vision=tk.BooleanVar(value=session.policy.vision_enabled)
-        self.vision_check=ttk.Checkbutton(body,text="Use local vision estimates for recovery",variable=self.use_vision)
-        self.vision_check.pack(anchor="w")
-        self.avoid_mobs=tk.BooleanVar(value=session.policy.avoid_mobs)
-        self.mobs_check=ttk.Checkbutton(body,text="Prefer gaps between hostile mobs (small detours)",variable=self.avoid_mobs)
-        self.mobs_check.pack(anchor="w")
+        self.diagnostic_window=None
+        self.root=tk.Tk()
+        self.root.title('Quest Sharing Navigation')
+        self.root.attributes('-topmost',True)
+        self.root.geometry('480x410+80+80')
+        self.root.minsize(440,390)
+        self.root.protocol('WM_DELETE_WINDOW',self.close)
+        body=ttk.Frame(self.root,padding=16)
+        body.pack(fill='both',expand=True)
+        ttk.Label(body,text='Waypoint navigation',font=('Segoe UI',14,'bold')).pack(anchor='w')
+        self.mode=tk.StringVar(value='STOPPED')
+        ttk.Label(body,textvariable=self.mode,font=('Segoe UI',10,'bold')).pack(anchor='w',pady=(8,0))
+        self.status=tk.StringVar(value=session.message)
+        ttk.Label(body,textvariable=self.status,wraplength=440,justify='left').pack(fill='x',pady=8)
+        self.feedback=tk.StringVar()
+        ttk.Label(body,textvariable=self.feedback,wraplength=440,justify='left').pack(fill='x',pady=(0,8))
+        self.ai=tk.BooleanVar(value=session.policy.vision_enabled)
+        self.ai_check=ttk.Checkbutton(body,text='AI assistance: obstacles and nearby mobs',variable=self.ai,command=self.set_ai)
+        self.ai_check.pack(anchor='w')
         self.camera=tk.BooleanVar(value=session.camera_confirmed)
-        self.camera_check=ttk.Checkbutton(body,text="I aligned the camera forward",variable=self.camera)
-        self.camera_check.pack(anchor="w")
+        self.camera_check=ttk.Checkbutton(body,text='My camera faces forward',variable=self.camera)
+        self.camera_check.pack(anchor='w')
+        ttk.Label(body,text='Set a waypoint in WoW. Start gives you 5 seconds to return.\nEscape stops. Diagnostic installs missing AI requirements.',wraplength=440,justify='left').pack(fill='x',pady=10)
+        actions=ttk.Frame(body)
+        actions.pack(fill='x',side='bottom')
+        self.start_button=ttk.Button(actions,text='Start',command=self.start)
+        self.stop_button=ttk.Button(actions,text='Stop',command=self.stop)
+        self.diagnostic_button=ttk.Button(actions,text='Diagnostic',command=self.diagnostic)
+        self.copy_button=ttk.Button(actions,text='Copy diagnostic',command=self.copy_diagnostics)
+        for i,button in enumerate((self.start_button,self.stop_button,self.diagnostic_button,self.copy_button)):
+            button.grid(row=i//2,column=i%2,sticky='ew',padx=3,pady=4)
+        actions.columnconfigure(0,weight=1);actions.columnconfigure(1,weight=1)
+        self.unstuck=tk.BooleanVar(value=session.policy.unstuck_enabled)
+        self.use_vision=tk.BooleanVar(value=session.policy.vision_enabled)
+        self.avoid_mobs=tk.BooleanVar(value=session.policy.avoid_mobs)
         self.jump=tk.BooleanVar(value=session.policy.jump_enabled)
-        self.jump_check=ttk.Checkbutton(body,text="Try a short jump on the route",variable=self.jump)
-        self.jump_check.pack(anchor="w")
-        self.look_button=ttk.Button(body,text="Look ahead in 5 seconds (local AI preview)",command=self.look_ahead)
-        self.look_button.pack(fill="x",pady=(6,0))
+        self.shortcuts=tk.BooleanVar(value=False)
+        self.start_key=tk.StringVar(value=start_key);self.stop_key=tk.StringVar(value=stop_key)
         self.vision_status=tk.StringVar(value=session.vision_status)
-        ttk.Label(body,textvariable=self.vision_status,wraplength=440,justify="left").pack(anchor="w",fill="x",pady=6)
-        self.shortcuts = tk.BooleanVar(value=False)
-        self.shortcut_check = ttk.Checkbutton(body, text="Enable optional keyboard shortcuts", variable=self.shortcuts)
-        self.shortcut_check.pack(anchor="w")
-        fields = ttk.Frame(body)
-        fields.pack(fill="x", pady=6)
-        ttk.Label(fields, text="Start/stop").pack(side="left")
-        choices = ["F" + str(i) for i in range(1, 13)]
-        self.start_key, self.stop_key = tk.StringVar(value=start_key), tk.StringVar(value=stop_key)
-        self.start_choice = ttk.Combobox(fields, textvariable=self.start_key, values=choices, state="readonly", width=6)
-        self.start_choice.pack(side="left", padx=(8, 16))
-        ttk.Label(fields, text="Stop key").pack(side="left")
-        self.stop_choice = ttk.Combobox(fields, textvariable=self.stop_key, values=choices, state="readonly", width=6)
-        self.stop_choice.pack(side="left", padx=8)
-        ttk.Label(body, text="Shortcuts also reach WoW: choose unused keys.\nEscape always stops. Clicking this menu stops movement.",
-                  wraplength=400, justify="left").pack(anchor="w", pady=(0, 8))
-        footer = ttk.Frame(body)
-        footer.pack(fill="x")
-        self.copy_button = ttk.Button(footer, text="Copy diagnostics", command=self.copy_diagnostics)
-        self.copy_button.pack(side="left")
-        ttk.Button(footer, text="Quit", command=self.close).pack(side="right")
+        self.setup_status=tk.StringVar(value=session.setup_status)
+        self.advanced_controls=[]
         self.render()
-        self.after_id = self.root.after(50, self.tick)
+        self.after_id=self.root.after(50,self.tick)
+
+    def set_ai(self):
+        self.use_vision.set(self.ai.get());self.avoid_mobs.set(self.ai.get())
+        self.unstuck.set(self.ai.get())
+        self.render()
+
+    def apply_options(self):
+        self.session.policy.avoid_mobs=self.avoid_mobs.get()
+        self.session.policy.vision_enabled=self.use_vision.get() or self.avoid_mobs.get()
+        self.session.policy.jump_enabled=self.jump.get()
+        self.session.policy.unstuck_enabled=self.unstuck.get() or self.session.policy.vision_enabled or self.jump.get()
+        self.session.camera_confirmed=self.camera.get()
 
     def start(self):
         try:
-            if self.shortcuts.get() and self.start_key.get() == self.stop_key.get():
-                self.session.stop("Choose different start and stop shortcut keys.")
-            elif (self.use_vision.get() or self.avoid_mobs.get()) and not self.camera.get():
-                self.session.stop("Align the camera forward and check its confirmation before vision recovery.")
-            else:
-                self.session.policy.avoid_mobs=self.avoid_mobs.get()
-                self.session.policy.vision_enabled=self.use_vision.get() or self.avoid_mobs.get()
-                self.session.policy.jump_enabled=self.jump.get()
-                self.session.camera_confirmed=self.camera.get()
-                self.session.policy.unstuck_enabled = self.unstuck.get() or self.use_vision.get() or self.jump.get() or self.avoid_mobs.get()
-                self.session.start()
-                if self.use_vision.get() or self.avoid_mobs.get():
-                    self.hidden_for_scan=True
-                    self.root.withdraw()
-        except Exception as exc:
-            self.session.message = "Could not start: " + str(exc)
+            self.apply_options()
+            if self.shortcuts.get() and self.start_key.get()==self.stop_key.get():
+                self.session.stop('Choose different start and stop shortcut keys in Diagnostic.')
+            elif self.session.policy.vision_enabled and not self.camera.get():
+                self.session.stop('Face the camera forward and check its confirmation before Start.')
+            else:self.session.start()
+        except Exception as error:self.session.message='Could not start: '+str(error)
         self.render()
 
     def stop(self):
         if self.scan_after_id is not None:
             self.root.after_cancel(self.scan_after_id);self.scan_after_id=None
-        try:
-            self.session.stop()
-        except Exception as exc:
-            self.session.message = "Stopped; could not release keys: " + str(exc)
+        try:self.session.stop()
+        except Exception as error:self.session.message='Stopped; could not release keys: '+str(error)
+        self.render()
+
+    def diagnostic(self):
+        self.stop()
+        self.apply_options()
+        if self.diagnostic_window is None or not self.diagnostic_window.winfo_exists():
+            self.diagnostic_window=tk.Toplevel(self.root)
+            self.diagnostic_window.title('Navigation diagnostic and repair')
+            self.diagnostic_window.protocol('WM_DELETE_WINDOW',self.diagnostic_window.withdraw)
+            self.diagnostic_window.geometry('560x650')
+            self.diagnostic_window.attributes('-topmost',True)
+            panel=ttk.Frame(self.diagnostic_window,padding=12);panel.pack(fill='both',expand=True)
+            ttk.Label(panel,text='Automatic AI setup and repair',font=('Segoe UI',12,'bold')).pack(anchor='w')
+            ttk.Label(panel,text='Checks Ollama and the vision model; installs missing requirements.\nFirst setup downloads about 3.2 GB plus Ollama. Stop cancels setup.\nWindows may show an installer prompt. No screenshots go to the cloud.',wraplength=520,justify='left').pack(fill='x',pady=8)
+            self.diagnostic_text=tk.Text(panel,height=13,wrap='word',state='disabled')
+            self.diagnostic_text.pack(fill='both',expand=True)
+            advanced=ttk.LabelFrame(panel,text='Advanced options',padding=8);advanced.pack(fill='x',pady=8)
+            self.advanced_controls=[]
+            for text,var in (('Basic stuck recovery',self.unstuck),('AI obstacle recovery',self.use_vision),('Prefer small gaps between mobs',self.avoid_mobs),('Try a short jump',self.jump),('Enable unused function-key shortcuts',self.shortcuts)):
+                control=ttk.Checkbutton(advanced,text=text,variable=var)
+                control.pack(anchor='w');self.advanced_controls.append(control)
+            fields=ttk.Frame(advanced);fields.pack(fill='x')
+            choices=['F'+str(i) for i in range(1,13)]
+            ttk.Label(fields,text='Start / stop keys').pack(side='left')
+            self.key_choices=[]
+            for var in (self.start_key,self.stop_key):
+                control=ttk.Combobox(fields,textvariable=var,values=choices,state='readonly',width=6)
+                control.pack(side='left',padx=8);self.key_choices.append(control)
+            self.look_button=ttk.Button(advanced,text='Stopped scene preview (5 seconds)',command=self.look_ahead)
+            self.look_button.pack(fill='x',pady=6);self.advanced_controls.append(self.look_button)
+        self.diagnostic_window.deiconify();self.diagnostic_window.lift()
+        self.session.check_setup(ai=True)
         self.render()
 
     def look_ahead(self):
         self.stop()
-        self.session.message="Scene preview in 5 seconds: focus WoW; Escape cancels."
+        self.session.message='Scene preview in 5 seconds: focus WoW; Escape cancels.'
         self.hidden_for_scan=True
-        self.root.withdraw()
+        self.hide()
         self.scan_after_id=self.root.after(5000,self.capture_preview)
         self.render()
+
+    def hide(self):
+        self.root.withdraw()
+        if self.diagnostic_window is not None and self.diagnostic_window.winfo_exists():self.diagnostic_window.withdraw()
 
     def capture_preview(self):
         self.scan_after_id=None
         try:self.session.look_ahead()
-        except Exception as error:self.session.message="Preview failed: "+str(error)
+        except Exception as error:self.session.message='Preview failed: '+str(error)
         self.render()
 
     def render(self):
-        running = self.session.policy.armed
-        waiting = self.session.start_at is not None
-        state = "STARTING" if waiting else "STEERING" if running else "STOPPED"
-        self.mode.set(("DRY RUN — " if self.dry_run else "") + state)
+        running=self.session.policy.armed
+        waiting=self.session.start_at is not None
+        checking=self.session.setup_pending
+        self.mode.set(('DRY RUN — ' if self.dry_run else '')+('SETUP' if checking else 'STARTING' if waiting else 'STEERING' if running else 'STOPPED'))
         self.status.set(self.session.message)
-        packet = self.session.packet
-        if packet is not None and packet.flags & 1:
+        packet=self.session.packet
+        if packet is not None and packet.flags&1:
             import math
-            self.feedback.set("Next turn: %.1f yd | heading error: %+.0f°" % (packet.distance, math.degrees(packet.error)))
-        else:
-            self.feedback.set(getattr(self.session.backend, "capture_status", "Waiting for WoW navigation feedback"))
+            self.feedback.set('Next turn: %.1f yd | heading: %+.0f°'%(packet.distance,math.degrees(packet.error)))
+        else:self.feedback.set(getattr(self.session.backend,'capture_status','Focus WoW to read the route.'))
         if self.session.camera_invalidated:
-            self.camera.set(False)
-            self.session.camera_invalidated=False
-        self.vision_status.set(self.session.vision_status)
-        busy = running or waiting or self.scan_after_id is not None or self.session.vision_ticket is not None
+            self.camera.set(False);self.session.camera_invalidated=False
+        self.vision_status.set(self.session.vision_status);self.setup_status.set(self.session.setup_status)
+        busy=running or waiting or checking or self.scan_after_id is not None or self.session.vision_ticket is not None
+        if waiting and self.session.policy.vision_enabled and not self.hidden_for_scan:
+            self.hidden_for_scan=True;self.hide()
         if self.hidden_for_scan and not busy:
-            self.hidden_for_scan=False
-            self.root.deiconify()
-        self.start_button.configure(state="disabled" if busy else "normal")
-        self.shortcut_check.configure(state="disabled" if busy else "normal")
-        self.unstuck_check.configure(state="disabled" if busy else "normal")
-        for control in (self.vision_check,self.mobs_check,self.camera_check,self.jump_check,self.look_button):
-            control.configure(state="disabled" if busy else "normal")
-        key_state = "readonly" if self.shortcuts.get() and not busy else "disabled"
-        self.start_choice.configure(state=key_state)
-        self.stop_choice.configure(state=key_state)
+            self.hidden_for_scan=False;self.root.deiconify()
+        for control in (self.start_button,self.diagnostic_button,self.ai_check,self.camera_check,*self.advanced_controls):
+            control.configure(state='disabled' if busy else 'normal')
+        if self.diagnostic_window is not None and self.diagnostic_window.winfo_exists():
+            for control in self.key_choices:control.configure(state='readonly' if self.shortcuts.get() and not busy else 'disabled')
+            text=self.session.diagnostics()
+            if self.diagnostic_text.get('1.0','end-1c')!=text:
+                self.diagnostic_text.configure(state='normal');self.diagnostic_text.delete('1.0','end');self.diagnostic_text.insert('1.0',text);self.diagnostic_text.configure(state='disabled')
 
     def copy_diagnostics(self):
-        self.root.clipboard_clear()
-        self.root.clipboard_append(self.session.diagnostics())
-        self.copy_button.configure(text="Copied")
-        if self.copy_after_id is not None:
-            self.root.after_cancel(self.copy_after_id)
-        self.copy_after_id = self.root.after(2000, lambda: self.copy_button.configure(text="Copy diagnostics"))
+        self.root.clipboard_clear();self.root.clipboard_append(self.session.diagnostics())
+        self.copy_button.configure(text='Copied')
+        if self.copy_after_id is not None:self.root.after_cancel(self.copy_after_id)
+        self.copy_after_id=self.root.after(2000,lambda:self.copy_button.configure(text='Copy diagnostic'))
 
     def tick(self):
-        if self.closed:
-            return
-        try:
-            self.session.tick(shortcuts=self.shortcuts.get(), start_key=self.start_key.get(), stop_key=self.stop_key.get())
-        except Exception as exc:
-            try:
-                self.session.stop("Stopped: " + str(exc))
-            except Exception as release_error:
-                self.session.message = "Stopped; input release failed: " + str(release_error)
+        if self.closed:return
+        try:self.session.tick(shortcuts=self.shortcuts.get(),start_key=self.start_key.get(),stop_key=self.stop_key.get())
+        except Exception as error:
+            try:self.session.stop('Stopped: '+str(error))
+            except Exception as release_error:self.session.message='Stopped; input release failed: '+str(release_error)
         self.render()
-        self.after_id = self.root.after(50, self.tick)
+        self.after_id=self.root.after(50,self.tick)
 
     def close(self):
-        if self.closed:
-            return
-        self.closed = True
-        try:
-            self.session.stop("Closed")
+        if self.closed:return
+        self.closed=True
+        try:self.session.stop('Closed')
         finally:
-            if self.after_id is not None:
-                self.root.after_cancel(self.after_id)
-            if self.copy_after_id is not None:
-                self.root.after_cancel(self.copy_after_id)
-            if self.scan_after_id is not None:self.root.after_cancel(self.scan_after_id)
+            for handle in (self.after_id,self.copy_after_id,self.scan_after_id):
+                if handle is not None:self.root.after_cancel(handle)
             self.root.destroy()
 
     def run(self):
-        try:
-            self.root.mainloop()
-        finally:
-            self.close()
+        try:self.root.mainloop()
+        finally:self.close()
 
 
-def run(session, **kwargs):
-    NavigationMenu(session, **kwargs).run()
+def run(session,**kwargs):NavigationMenu(session,**kwargs).run()

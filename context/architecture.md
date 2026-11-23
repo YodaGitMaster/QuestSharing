@@ -13,16 +13,17 @@ cutpdf/
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
 │   ├── navigate.py # Snapshot capture, session/steering policy and Windows SendInput controller
 │   ├── mobs.py # Soft exposure/deviation ranking and fixed small-corridor following
+│   ├── setup_support.py # Cancellable Windows Ollama/model diagnosis and automatic remediation
 │   ├── vision.py # Local Ollama PNG/strict JSON/scout worker; optional stopped scene estimates
 │   ├── recovery.py # Opt-in bounded backup/turn/detour state machine; two attempts per Start
 │   ├── telemetry.py # CRC codecs, bounded marker search and cached image sampling
-│   ├── StartNavigation.cmd # Windows Python launcher; accepts --dry-run
+│   ├── StartNavigation.cmd # Windows launcher bootstraps Python+Tk via winget if missing; accepts --dry-run
 │   └── README.txt # Setup, start/stop controls and native validation limits
 ├── context/                                          # Session continuity and live architecture
 │   ├── algo-plan-2026-11-17.md                       # Planner algorithm tuning plan (streams E-opt/E-plan: stability, horizon, calibration, yards) with outcome
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
-│   ├── BUGS/                                         # Verified bug methodology and regressions (57 files, collapsed)
+│   ├── BUGS/                                         # Verified bug methodology and regressions (58 files, collapsed)
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
@@ -198,6 +199,7 @@ cutpdf/
 │   ├── test_beta_path.py # Full-path cursor, replanning and54 delayed-feedback corner simulations
 │   ├── test_recovery.py # Actual Lua feedback with small obstacles, long walls, guard-loss and retry caps
 │   ├── test_beta_avoidance.py # Public API path/water-cost probes, cancellation and ground metadata
+│   ├── test_navigation_setup.py # Dependency contracts, repair/cancellation and startup gating
 │   ├── test_vision.py # Local PNG/JSON contract, async scene gating, water/drop rejection and jump guards
 │   ├── test_windows_navigation.py # Lua/Python protocol, stop guards and closed-loop movement simulation
 │   ├── test_telemetry_capture.py # Actual Lua packet raster location/scale/color and GDI cleanup checks
@@ -226,13 +228,16 @@ cutpdf/
 
 ```mermaid
 flowchart LR
-    Menu[companion/menu.py: Start / Stop] --> Session[navigate.py: Session]
+    Menu[companion/menu.py: Start / Stop / Diagnostic / Copy diagnostic] --> Session[navigate.py: Session]
     Console[Optional console shortcuts] --> Session
     Session --> Countdown[5-second refocus countdown]
     Countdown --> Policy[Controller: turn / step / observe; focus and live-data guards]
     Policy --> Recovery[recovery.py: opt-in missing-progress recovery]
     Recovery --> Windows[Windows keyboard input]
     Policy --> Windows
+    Session --> Setup[setup_support.py: SetupChecker diagnosis and repair]
+    Setup --> Install[Windows winget Ollama and local model pull]
+    Setup --> Countdown[Session: 5 second countdown only after success]
     Session --> Scout[vision.py: stopped local Ollama scene estimate]
     Scout --> Ollama[127.0.0.1 Ollama qwen2.5vl:3b]
     Ollama --> Scout
@@ -464,6 +469,26 @@ flowchart TD
 ```
 
 ## Sequence diagrams
+```mermaid
+sequenceDiagram
+    participant Menu as menu.NavigationMenu
+    participant Session as navigate.Session
+    participant Setup as setup_support.SetupChecker
+    participant Local as Ollama / winget
+    Menu->>Session: Start or Diagnostic
+    Session->>Setup: asynchronous diagnosis (keys released)
+    Setup->>Local: model list and vision capability checks
+    opt Dependencies missing
+        Setup->>Local: install Ollama, start local server, pull shared model
+    end
+    Setup-->>Session: generation-tagged success or remediation error
+    alt Start requested and successful
+        Session->>Session: 5 second countdown, then live route/focus guards
+    else Diagnostic or failure/cancellation
+        Session->>Session: remain stopped
+    end
+```
+
 
 ```mermaid
 sequenceDiagram
@@ -1224,6 +1249,15 @@ sequenceDiagram
 ```
 
 ## Class diagram
+```mermaid
+classDiagram
+    class SetupChecker { +generation +busy +progress +log +cancel() +request() +poll() }
+    class Session { +setup_pending +setup_then_start +setup_status +check_setup() +start() +stop() }
+    class NavigationMenu { +start() +stop() +diagnostic() +copy_diagnostics() }
+    NavigationMenu --> Session
+    Session --> SetupChecker
+```
+
 
 ```mermaid
 classDiagram

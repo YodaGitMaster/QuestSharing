@@ -94,6 +94,32 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise urllib.error.URLError("Vision redirects are disabled: screenshots must stay local")
 
 
+def check_setup(opener=None):
+    """Read-only local service/model checks; never install or download anything."""
+    opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    def call(path,body=None):
+        request=urllib.request.Request("http://127.0.0.1:11434"+path,
+            None if body is None else json.dumps(body).encode(),{'Content-Type':'application/json'})
+        with opener.open(request,timeout=5) as response:raw=response.read(1024*1024+1)
+        if len(raw)>1024*1024:raise ValueError('Ollama setup response too large')
+        return json.loads(raw)
+    try:
+        tags=call('/api/tags')
+        models=tags.get('models') if isinstance(tags,dict) else None
+        if not isinstance(models,list):raise ValueError('Invalid Ollama model list')
+        if not any(isinstance(m,dict) and MODEL in (m.get('name'),m.get('model')) for m in models):
+            raise ValueError('Model missing. In PowerShell run: ollama pull '+MODEL)
+        details=call('/api/show',{'model':MODEL})
+        capabilities=details.get('capabilities') if isinstance(details,dict) else None
+        if not isinstance(capabilities,list) or 'vision' not in capabilities:
+            raise ValueError('Vision support not confirmed. Update Ollama and run: ollama pull '+MODEL)
+    except urllib.error.HTTPError as error:
+        raise ValueError('Ollama setup request failed (HTTP %s). Update/restart Ollama and retry.'%error.code) from error
+    except (urllib.error.URLError,TimeoutError,OSError) as error:
+        raise ValueError('Ollama unavailable. Install/open Ollama for Windows, then retry setup.') from error
+    return 'Ollama running; '+MODEL+' installed with vision support. Scene accuracy is not tested.'
+
+
 def analyze(image, opener=None):
     body={'model':MODEL,'stream':False,'format':SCHEMA,'options':{'temperature':0},
           'messages':[{'role':'user','content':PROMPT,'images':[base64.b64encode(png(image)).decode('ascii')]}]}

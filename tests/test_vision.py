@@ -85,6 +85,8 @@ def test_async_session_scan_approves_only_current_pose_and_guard_loss_releases_k
   def read(self,hwnd):self.sequence+=1;return frame(self.sequence)
   def capture(self,hwnd,full=False):assert full;self.captures+=1;return Image(2,2,bytes(16))
  b=Backend();session=Session(b,vision=True,camera=True);session.scout=Scout(lambda image:assessment())
+ from test_navigation_setup import ReadyChecker
+ session.setup_checker=ReadyChecker()
  session.start(now=0)
  for i in range(145):
   session.tick(now=i*.05)
@@ -121,7 +123,8 @@ def test_camera_change_during_countdown_cannot_arm_vision_mode():
  class Backend(MenuBackend):
   camera_moved=True
   def read(self,hwnd):self.sequence+=1;return frame(self.sequence)
- b=Backend();s=Session(b,vision=True,camera=True);s.start(now=0)
+ from test_navigation_setup import ReadyChecker
+ b=Backend();s=Session(b,vision=True,camera=True);s.setup_checker=ReadyChecker();s.start(now=0)
  s.tick(now=0);b.camera_moved=False;s.tick(now=5)
  assert not s.policy.armed and not b.keys and s.start_at is None and 'camera' in s.message.lower()
 

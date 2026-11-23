@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.40)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.41)
 
 ## Beta waypoint navigation
 
@@ -14,83 +14,58 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.40/QuestSharing-WindowsNavigation-0.4.40.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.41/QuestSharing-WindowsNavigation-0.4.41.zip), extract it and keep all **ten files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
 
-1. In WoW, use windowed or borderless mode, open **Settings > Beta**, and enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
-2. Press **M**, hold **Ctrl** and left-click a destination; wait for SPF's route and arrow.
-3. Close any older navigation companion, then run **StartNavigation.cmd** to open the movable, always-on-top navigation menu. Click **Start in 5 seconds**, then click or Alt-Tab back into WoW before the countdown ends. Steering starts only with WoW focused and live usable route feedback. It holds **W** to move and **A/D** to turn; bind A/D to **Turn Left / Turn Right** in WoW.
-4. Click **Stop** or press **Escape** to release movement. **Quit** or closing the menu also stops it. Lost WoW focus, missing/stale data, combat when enabled below, typing, death/taxi travel or no position/heading progress disarms it; use Start again to resume.
+1. In WoW, use windowed/borderless mode. Under **Settings > Beta**, enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
+2. Press **M**, **Ctrl-left-click** a destination, and wait for SPF’s route and arrow.
+3. Click **Start**, then return to WoW during the five-second countdown. **W** moves forward; **A/D** must be bound to Turn Left/Turn Right, and **S** to Move Backward for recovery.
+4. Click **Stop**, press **Escape**, or close the menu to release movement. Starting again requires an explicit Start.
 
-**F8 is not required.** Keyboard shortcuts are off by default, so use the buttons if F8 opens your bags. The menu shows stopped/countdown/steering status, next-turn distance and heading error. Optional start/stop keys can be selected while stopped, then enabled; these keys also reach WoW, so choose unused bindings.
+The main menu has exactly **Start**, **Stop**, **Diagnostic**, and **Copy diagnostic**. It shows route feedback and an optional **AI assistance: obstacles and nearby mobs** switch. **Diagnostic** opens setup progress, remediation instructions and advanced controls; **Copy diagnostic** copies the full current report. Keyboard shortcuts default off, so F8 can keep its bag binding.
 
-Update **both downloads to 0.4.40** for the more tolerant strip protocol. The companion automatically locates the colored row in the game’s top-left area and checks every packet. If it still says **Waiting for the Beta data strip**, keep that corner uncovered, focus WoW briefly, then click **Copy diagnostics** in the menu and paste the text when reporting the problem.
+#### Automatic AI setup and remediation
 
-**Stop movement in combat** in **Settings > Beta** is on by default. Turn it **off** to keep following an existing walking route while attacked. If movement already stopped, click **Start in 5 seconds** again. Starting or changing the route still waits until combat ends; death, typing, lost focus and missing feedback still stop the controller.
+Click **Diagnostic** to automatically check and repair AI requirements without starting navigation. The tool checks the local Ollama service, the shared **qwen2.5vl:3b** model and its vision capability. When missing, it installs Ollama with Windows Package Manager, starts its local service and downloads the model. AI **Start** performs the same check before its five-second countdown. Healthy installations are reused; basic navigation does not require a model.
 
-The controller follows the full walking path’s bends closely, turns in place before moving, and takes short steps near corners; brief pauses are expected while it checks movement feedback. Basic route following uses SPF’s geometry; the optional local-vision mode below adds scene estimates. Update **both downloads** for this behavior.
+First AI setup needs internet, about **3.2 GB for the model plus Ollama**, and at least **10 GB free** for a fresh install. Windows may show installer prompts. **Stop** cancels pending setup/navigation and ignores late results; a Windows installer already launched may finish independently. If winget/App Installer is unavailable, disk space is low or installation fails, Diagnostic shows the required fix. Automatic installer execution on Windows remains unverified on the development Mac.
 
-**Try to get unstuck (experimental)** is a checkbox in the **Windows companion menu**, off by default. Enable it before Start to try a short **S** backup and a turn/detour when forward movement makes no progress for two seconds. It uses position feedback and tries at most twice per Start, then stops for manual help. Bind **S to Move Backward**. This reacts after getting stuck; it cannot see obstacles or cliffs ahead or guarantee clearance. The new companion ZIP includes `recovery.py`; keep all nine files together. For a pre-enabled launch, use `py -3 .\navigate.py --unstuck`.
-
-#### Local look-ahead and vision-assisted recovery (experimental)
-
-Update **both addon and companion to 0.4.40**, keeping all nine companion files together. Basic navigation still needs no extra Python packages; local vision additionally needs [Ollama for Windows](https://ollama.com/download/windows). Start Ollama and download its local vision model (about 3.2 GB; allow extra free disk space):
+Setup uses [Microsoft’s Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) and [Ollama’s local Windows service](https://docs.ollama.com/windows). A successful dependency check confirms availability, not scene accuracy or GPU performance. Optional manual repair:
 
 ```powershell
 ollama pull qwen2.5vl:3b
 ```
 
-In the addon, enable **Settings > Beta > Probe nearby walking detours** with SPF **API 2.7+**. It checks short backup/left/right paths that rejoin the yellow walking route, comparing `waterWalking=false` and `true` costs. A cost/path match is evidence, **not proof of dry ground**: the [SPF API](https://github.com/cjber/shortest-path-forever/blob/main/docs/api.md) does not return water labels or side-path heights.
+WoW, Quest Sharing and Shortest Path Forever still need to be installed normally; Diagnostic explains missing in-game data/settings and does not modify game settings.
 
-First face the camera forward and use **Look ahead in 5 seconds** in the companion. The menu hides; focus WoW while it captures a stopped preview, then it returns with local estimates for left/center/right. No movement is executed by the preview. Screenshots stay in memory and are sent only to `127.0.0.1:11434`; the companion does not save screenshots or call a cloud API.
+#### AI assistance and advanced controls
 
-To try automatic estimated recovery, check **Use local vision estimates for recovery**, confirm **I aligned the camera forward**, optionally check **Try a short jump on the route**, then Start. The menu stays hidden while running to keep it out of captures; **Escape stops and restores it**. Right-mouse camera control stops navigation and invalidates camera confirmation. Align and confirm again before restarting.
+For AI assistance, enable **Settings > Beta > Probe nearby walking detours** (SPF API 2.7+) and **Watch nearby hostile mobs**, and enable enemy nameplates with **V**. In the companion, select **AI assistance**, face the camera forward and confirm **My camera faces forward** before Start. The menu hides during vision navigation; **Escape stops and restores it**. Right-mouse camera control stops navigation and clears confirmation.
 
-When stuck, it stops to scan, requires a clear visual estimate plus a matching nearby SPF path/cost check, then tries the short detour and rejoins the existing route. Water, drops, unknown ground, low confidence, route/position changes and stale estimates block recovery. The jump is a short Space+W pulse only with known grounded, near-level route data, followed by a landing check; unknown heights skip jumping. Two attempts per Start remain the limit. A stopped preview warms the model; scans older than 10 seconds cannot authorize motion.
+Inside **Diagnostic**, use **Stopped scene preview (5 seconds)** to test actual screenshot processing and model inference without movement. Advanced options also contain basic stuck recovery, separate AI recovery/mob preferences, optional short jumping and unused function-key shortcuts.
 
-Vision is used **on request and during stuck recovery**, not as a continuous collision detector. Camera geometry, hidden hazards and model mistakes can still defeat these estimates. This prototype’s API/codec/local HTTP contract and motion simulations are tested; **real model scene accuracy and Windows/WoW behavior have not been validated here**. Start with the stopped preview.
+AI scans are stopped, occasional estimates, not continuous collision detection. Terrain candidates must pass nearby SPF path/cost checks and visual ground checks; water, drops, unknown/low-confidence ground and stale views block recovery. [SPF’s API](https://github.com/cjber/shortest-path-forever/blob/main/docs/api.md) supplies 2D paths and costs, not certified water/cliff clearance. Screenshots stay in memory and go only to the local service at `127.0.0.1:11434`; no cloud API/key is used.
 
-#### Prefer gaps between mobs (experimental)
+Enemy spacing is a soft preference: center gaps win; marginal or similarly crowded alternatives keep the yellow route and accept possible engagements. A clearly better checked side can follow a fixed entry/parallel/rejoin corridor about **2.5 yards from the route**. Hidden or moving enemies and unknown aggro ranges can defeat estimates. The separate addon **Stop movement in combat** setting defaults on; turning it off permits continuing an existing route through combat.
 
-After the local-vision setup, enable **Settings > Beta > Watch nearby hostile mobs**, keep **Probe nearby walking detours** on, and enable enemy nameplates with **V**. In the companion, check **Prefer gaps between hostile mobs (small detours)** and confirm the forward camera before Start. This also enables the local-vision recovery path.
+Basic recovery briefly backs up, turns aside and tries the route after two seconds without forward progress, at most twice per Start. AI recovery adds local terrain checks; optional jumping is a bounded Space+W pulse with ground/landing guards. Focus loss, stale/missing feedback, typing, death/taxi travel and failed progress stop input. Real Windows/WoW movement, installer execution and model scene accuracy remain unverified here; begin with a short clear route and a stopped preview.
 
-Nearby hostile NPC observations can trigger a stopped look **before contact**. The model compares estimated enemy exposure in the yellow-route, left and right corridors. Scores are relative model estimates, not aggro probabilities or measured distances. It keeps the route when the center is a gap, side differences are small, or avoiding the pack would require a large change; some engagements are expected. A clearly better checked side gets a short entry/parallel/rejoin corridor about **2.5 yards from the yellow line**, then returns to it. Side paths must pass the SPF path/water-cost checks and visual ground checks; model estimates are not precise mob distances or aggro radii.
+**Controller disarmed** means no movement keys are sent. **Waiting for the Beta data strip** means usable colored-square feedback has not been decoded: keep the upper-left corner uncovered, focus WoW, then use **Diagnostic** and **Copy diagnostic**. Update both packages for the current strip protocol; the companion retains older reader formats.
 
-Enemy positions may be unavailable, and hidden mobs or patrol movement can defeat the estimate. Old or changed enemy views do not authorize new detours; unclear enemy spacing keeps the route. This preference does not attack, target mobs or guarantee avoiding combat. The existing **Stop movement in combat** switch still applies; turn it off if you want navigation to continue through unavoidable engagements. Real WoW/model avoidance is unverified here. **Update both components and keep all nine companion files together**, including `mobs.py`.
-
-**Controller disarmed** means stopped: no movement keys are being sent. **Waiting for the Beta data strip** means the companion has not decoded valid direction/distance data from the colored squares. It waits for that feedback before steering.
-
-A virtual environment is **optional**: the companion uses only Python's standard library, so there is nothing to install with pip. Open **PowerShell in the extracted folder containing `navigate.py`** and run:
+Optional PowerShell launch from the extracted folder (no environment activation needed):
 
 ```powershell
 py -3 .\navigate.py
-```
-
-To preview the intended keys without sending input, run this instead, then click **Quit** to exit:
-
-```powershell
 py -3 .\navigate.py --dry-run
 ```
 
-If you prefer an isolated environment, create it once and run its Python directly:
+For a virtual environment, run its Python directly; no packages need installing:
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe .\navigate.py
 ```
 
-On later runs, use only the second command; add `--dry-run` for a preview. Activation is unnecessary when using the environment's Python path ([Python documentation](https://docs.python.org/3/library/venv.html#how-venvs-work)). `StartNavigation.cmd` uses `py -3` when available; use the explicit `.venv` command above when you want that environment.
-
-For the original console interface, explicitly choose console mode and unused shortcuts:
-
-```powershell
-py -3 .\navigate.py --no-gui --start-key F10 --stop-key F11
-```
-
-In console mode the stop key or Escape exits. In menu mode Escape stops without closing the panel.
-
-The opt-in colored strip at the game window's upper-left supplies live steering feedback. The companion starts disarmed, reads screen pixels and uses Windows keyboard input; it does not read game memory. Turn either Beta switch off or clear the waypoint to stop navigation. `StartNavigation.cmd --dry-run` shows intended keys without pressing them. The companion handles walking/turning only, with no jumping, combat, dialog actions or blind unsticking.
-
-Protocol round trips, simulated routes with both left and right turns, countdown/focus guards and real Tk button/layout checks pass. **Native Windows screen capture, key input and real character movement remain unverified on the development Mac**; begin with a short clear path. See the companion README for setup, pixel/display troubleshooting and controls.
+Console mode is available with `--no-gui --start-key F10 --stop-key F11`; choose unused WoW bindings. It shares the setup/countdown and movement guards. Escape exits console mode; it stops and restores the menu in graphical mode.
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -876,7 +851,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.40), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.41), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.

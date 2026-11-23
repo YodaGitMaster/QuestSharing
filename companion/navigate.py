@@ -3,9 +3,11 @@ import argparse
 import math
 import os
 import time
+import sys
 from telemetry import Frame, decode_colors, Image, locate_strip, SCAN_WIDTH, SCAN_HEIGHT
 from recovery import Recovery
 from vision import Scout
+from setup_support import SetupChecker
 from mobs import choose as choose_mob_corridor, Lane
 
 
@@ -227,15 +229,29 @@ class Session:
         self.vision_ticket=None
         self.vision_status="Local vision is off; Look ahead runs a stopped preview."
         self.preview=False
+        self.setup_checker=SetupChecker()
+        self.setup_pending=False
+        self.setup_then_start=False
+        self.setup_status="AI setup not checked. Basic navigation needs no model."
 
     def diagnostics(self):
         packet = self.last_packet
-        return ("Quest Sharing navigation capture\n"
+        checks=["Python: "+sys.version.split()[0],
+                "Live game/route checks run again after the Start countdown."]
+        if packet is None:checks.append("No route data observed: enable Beta waypoint navigation + controller strip, set a waypoint, then focus WoW.")
+        else:
+            if not packet.flags&1 or packet.flags&2:checks.append("Last route unusable/paused: check Beta navigation status in WoW.")
+            if self.policy.vision_enabled and not packet.context&128:checks.append("AI paths need Beta > Probe nearby walking detours (SPF API 2.7+).")
+            if self.policy.avoid_mobs and (packet.protocol<4 or not packet.flags&64):checks.append("Mob preference needs updated components + Beta > Watch nearby hostile mobs; enable enemy nameplates with V.")
+        if self.policy.vision_enabled and not self.camera_confirmed:checks.append("Confirm your camera faces forward before AI Start.")
+        return ("Quest Sharing navigation diagnostic\n"+"\n".join(checks)+"\n"
                 + "Game focused at last poll: " + str(self.focused) + "\n"
                 + "Capture: " + getattr(self.backend, "capture_status", "No capture details") + "\n"
                 + ("Last packet: v%d seq=%d flags=%d context=%d route=%d" % (packet.protocol, packet.sequence, packet.flags,packet.context,packet.route_token)
                    if packet is not None else "Last packet: none decoded") + "\n"
                 + "Controller: " + ("armed" if self.policy.armed else "disarmed") + "\n"
+                + "Setup: "+self.setup_status+"\n"
+                + "Setup log:\n"+"\n".join(getattr(self.setup_checker,"log",[]))+"\n"
                 + "Vision: "+self.vision_status+"\n"
                 + "Enemy preference: "+self.policy.mob_status+"\n"
                 + "Recovery: " + ("enabled" if self.policy.unstuck_enabled else "off")
@@ -243,6 +259,9 @@ class Session:
                 + "Status: " + self.message)
 
     def stop(self, reason="Stopped"):
+        self.setup_checker.cancel()
+        self.setup_pending=False
+        self.setup_then_start=False
         self.scout.cancel()
         self.vision_ticket=None
         self.preview=False
@@ -250,9 +269,25 @@ class Session:
         self.keys, self.message = self.policy.stop(reason)
         self.backend.apply(set())
 
+    def check_setup(self, start=False, now=None, ai=False):
+        self.stop("Checking setup; no movement.")
+        if not (self.policy.vision_enabled or ai):
+            self.setup_status="Basic mode: no Ollama/model required. Live WoW feedback is checked on Start."
+            self.message=self.setup_status
+            if start:self.start_at=(time.monotonic() if now is None else now)+5
+            return
+        self.setup_status="Checking local Ollama and vision model..."
+        self.message=self.setup_status
+        ticket=self.setup_checker.request(None,None,time.monotonic() if now is None else now)
+        if ticket is None:
+            self.setup_status=self.message="Previous setup check still finishing; retry shortly."
+            return
+        self.setup_pending=True
+        self.setup_then_start=start
+
     def start(self, now=None):
-        self.stop("Starting in 5 seconds: click back into WoW.")
-        self.start_at = (time.monotonic() if now is None else now) + 5
+        self.check_setup(start=True,now=now)
+        if self.start_at is not None:self.message="Starting in 5 seconds: click back into WoW."
 
     def _scan(self,hwnd,now):
         if not hwnd:raise RuntimeError("Focus WoW for the scene capture")
@@ -282,10 +317,10 @@ class Session:
             self.camera_confirmed=False
             self.camera_invalidated=True
         # Alt-Tab during the countdown is expected; no movement is armed yet.
-        if self.emergency or (interrupt and (self.start_at is None or now >= self.start_at)):
+        if self.emergency or (interrupt and not self.setup_pending and (self.start_at is None or now >= self.start_at)):
             self.stop("Stopped by Escape/stop key" if self.emergency else "Stopped by chat/modifier key")
             return
-        if toggle and (self.policy.armed or self.start_at is not None):
+        if toggle and (self.policy.armed or self.start_at is not None or self.setup_pending):
             self.stop()
             return
         hwnd = self.backend.window()
@@ -295,9 +330,35 @@ class Session:
             now = time.monotonic()
         if self.packet is not None:
             self.last_packet = self.packet
+        if toggle:
+            self.start(now)
+            toggle=False
+        setup_result=self.setup_checker.poll()
+        if setup_result and self.setup_pending:
+            _,_,_,report,error=setup_result
+            resume=self.setup_then_start
+            self.setup_pending=False
+            self.setup_then_start=False
+            if error:
+                self.setup_status="Setup needs attention: "+error
+                self.stop(self.setup_status)
+                return
+            self.setup_status=report
+            self.message="Setup passed. "+report
+            if resume:
+                self.start_at=now+5
+                self.message="Setup passed. Starting in 5 seconds: focus WoW."
+        if self.setup_pending:
+            self.setup_status=getattr(self.setup_checker,'progress','') or "Diagnosing local AI setup..."
+            self.message=self.setup_status
+            self.backend.apply(set())
+            return
         if self.start_at is not None and now >= self.start_at:
             self.start_at = None
             toggle = True
+        if toggle and self.policy.vision_enabled and self.packet and not self.packet.context&128:
+            self.stop("Enable Beta > Probe nearby walking detours for AI assistance, then Start again.")
+            return
         if toggle and self.policy.vision_enabled and not self.camera_confirmed:
             self.stop("Forward camera confirmation was cleared; align and confirm before Start")
             return
@@ -326,7 +387,11 @@ class Session:
                                 self.policy.mob_status=choice.reason
                     else:self.policy.recovery.provide_scene(assessment,self.packet,now)
             self.preview=False
-        self.keys, self.message = self.policy.step(self.packet, now, focused=bool(hwnd), toggle=toggle)
+        was_active=self.policy.armed or toggle
+        keys,message=self.policy.step(self.packet, now, focused=bool(hwnd), toggle=toggle)
+        self.keys=keys
+        # Keep a diagnostic/stop instruction readable across idle feedback polls.
+        if was_active or self.start_at is not None:self.message=message
         if self.policy.active_recovery.phase=="survey" and self.packet and self.packet.context&64:
             self.vision_status="Stopped while SPF checks nearby path/cost candidates."
         if self.policy.active_recovery.phase=="survey" and self.vision_ticket is None and not (self.packet and self.packet.context&64):

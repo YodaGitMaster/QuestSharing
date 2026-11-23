@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.41
+- Simplified the companion to four main buttons: **Start**, **Stop**, **Diagnostic**, and **Copy diagnostic**. One **AI assistance** switch enables obstacle and nearby-mob estimates; camera confirmation remains explicit. Advanced recovery, jumping, shortcuts and stopped scene preview live inside Diagnostic.
+- **Diagnostic automatically repairs AI setup**: checks the local Ollama service, the shared qwen2.5vl:3b model and vision capability; installs missing Ollama through Windows Package Manager, starts the local service when needed and downloads the model. Existing healthy installations are reused. Missing winget, disk space, network or installer permissions show actionable instructions and a copyable log.
+- AI Start waits for successful diagnosis/remediation before the five-second countdown and existing live route/focus guards. Diagnostic never starts movement. Stop cancels pending work and discards late completions; an installer already handed to Windows may finish independently. Basic navigation needs no AI model.
+- StartNavigation.cmd can install missing Python 3.11 with Tk through winget for the current user. No pip packages or virtual environment are required. First AI setup needs internet, about 3.2 GB for the model plus Ollama (allow at least 10 GB free for a fresh install); Windows may show installer prompts. WoW addon/SPF and in-game Beta switches remain user setup.
+- Companion ZIP now contains ten files, including setup_support.py. Dependency/repair/failure/cancellation/startup tests and native Tk layout/lifecycle checks pass; actual Windows installer execution and model scene recognition remain unverified on the development Mac.
+
 ## 0.4.40
 - Added optional **Watch nearby hostile mobs** in addon Beta and **Prefer gaps between hostile mobs (small detours)** in the companion. Nearby hostile alive NPC observations trigger a stopped local look before contact; available unit positions filter enemies behind the route or on another floor. No protected nameplate geometry, targeting or attacks are used.
 - Local vision estimates enemy exposure in the route/left/right corridors. Staying on the yellow route has priority: a center gap wins, marginal differences keep the route, and similarly exposed corridors accept possible engagements. Only a clear improvement justifies a small offset.

@@ -2,6 +2,11 @@
 Last updated: 2026-11-23
 
 
+## ACTIVE 2026-11-23 — Automatic setup and four-button companion
+- Authorized candidate0.4.41 on codex/navigation-setup-menu, uncommitted/unreleased. Mainbuttons exactlyStart/Stop/Diagnostic/Copydiagnostic. AIcheckbox+forwardcamera remain; granularrecovery/jump/shortcuts/preview movedDiagnosticpanel.
+- Newsetup_support.py cancellableworker diagnoseslocalOllama/modelvisioncapability; missingdeps automatically installOllamaviawinget/startlocalserver/pullsharedqwen2.5vl:3b. AIStartwaitsforpass then5scountdown, Diagnosticrepairneverarms. Launcher bootstrapsPython3.11+Tkviawingetifmissing. Basicnavigationneedsnomodel.
+- Tests:81/81fullsuites plus finalsetup15/vision9/mobs9/controller27 pass;71Lua5.1+7Pythoncompile. NativeTkfourvisiblemainbuttons, diagnosticrepairneverarms, close lifetime, AIsetup/countdownhide andStoprestore pass. Version/docs41 andbothpackagesbuilt; finalcheckafterpipeownershipfix andpublicationpending. HostMacmustnotdownloadmodels; nativeWindowsinstaller/modelsceneaccuracyunverified.
+
 ## Current mob implementation checkpoint — 2026-11-23
 - COMPLETE/PUBLISHED v0.4.40: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.40 on codex/near-route-mob-avoidance. User authorized build/push/release; new request adds soft enemy spacing with small route deviation and tolerates some engagements.
 - BetaThreat hostile alive NPC observations -> separate stopped local mob survey -> risk/deviation choice -> BetaMobPath checked fixed entry/parallel/rejoin corridor. Defaults OFF. Both components need update: v4 59tiles/472x8; reader retains v1/v2/v3; companion9files.
@@ -439,3 +444,5 @@ Last updated: 2026-11-23
 - Main also includes a documentation follow-up recording publication. Previous release tags and ZIPs preserved.
 
 - 2026-11-16: published QuestPlanner v0.4.18: draggable panel, variable-height scrolling rows, green/yellow quest difficulty filter, too-low-zone message, line-by-line giver pickups on empty quest logs, and right-click waypoint marking. Fixed starter source-shape lookup (`nearestSource`). Planner UI suite 6/6, SPF planner suite 10/10, and full suite 36 files / 1,330 checks pass. Right-click uses a waypoint; player opens the map normally. Live WoW UI checks remain pending.
+
+- 2026-11-23 clarification: v0.4.40 has no automatic model installer/startup dependency preflight. One shared optionalOllama qwen2.5vl:3b model for vision+mobfeatures; firstscan discoversmissingdependencies. User informed to run stopped Look ahead preview first; basicnavigationneedsnomodel. No runtimechange thisturn.

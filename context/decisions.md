@@ -892,3 +892,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Addv4 fixed lane/encounter metadata and source stage flags. Simulations exposed prematureentry-to-return switch and incorrectplanexpiryneargoal; addstagebit and holdvalidatedplanthroughrejoin. No physicalAI/WoWsuccessclaim untiluser tests.
 
 - 2026-11-23 publication: v0.4.40 source/tag0d7ae04, README-only distribution5efa264; both downloads match tested/tagged bytes and CRC, latest metadata/notes verified.80fullsuites plus final targeted/18delay scenarios pass. Real model and Windows/WoW avoidance remain unverified.
+
+## 2026-11-23 — Four-button menu and automatic dependency remediation
+- User explicitly asks automatic installation of necessary models/dependencies, fourmainbuttons Start/Stop/Diagnostic/Copydiagnostic, remediationinsideDiagnostic. Supersedes manual-only setup; no extra approval needed.
+- Shared qwen2.5vl:3b only. Read-only healthfirst, installmissingOllama with exactwingetpackage, reuse/start localserver, pullmodel and verifyvisioncapability. Never downloadonMac; launcher handles missingPython+Tk through exactPython3.11 userpackage. Wingetmissing/lowdisk/network/installerfailure reports actionableinstruction, neverarms.
+- Async singleworker keepsUIresponsive; Stop cancelschild and invalidatescompletion. Installer mayfinish a spawned child after cancellation; no rollback of installeddependencies. Diagnosticneverstarts movement; AIStartsuccessbegins5scountdownthenexistingliveguards. BasicStart needsnomodel. Camera confirmation retained; modelavailabilitydoesnotcertifyrecognition. Official docs checked: https://docs.ollama.com/windows https://docs.ollama.com/api/tags https://learn.microsoft.com/en-us/windows/package-manager/winget/install

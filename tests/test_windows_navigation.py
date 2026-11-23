@@ -258,8 +258,11 @@ def test_menu_start_without_game_focus_does_not_arm_later_automatically():
 def test_optional_shortcut_uses_shared_session_and_validates_collisions():
     backend=MenuBackend();session=Session(backend);session.tick(now=0,shortcuts=True)
     backend.f8=True;session.tick(now=.1,shortcuts=True)
+    assert not session.policy.armed and not backend.keys and session.start_at==5.1
+    backend.f8=False
+    for i in range(2,52):session.tick(now=i/10,shortcuts=True)
     assert session.policy.armed and backend.keys=={"W"}
-    session.tick(now=.2,shortcuts=True,start_key="F8",stop_key="F8")
+    session.tick(now=5.2,shortcuts=True,start_key="F8",stop_key="F8")
     assert not session.policy.armed and not backend.keys and "different" in session.message
 
 

@@ -37,7 +37,7 @@ end
 '''
 
 def mob_frame(seq=1,flags=1+8+16+64):
- return Frame(seq,flags,0,20,4,12,1,1,mob_plan=192)
+ return Frame(seq,flags,0,20,4,12+128,1,1,mob_plan=192)
 
 def scene(left=.1,center=.9,right=.8,confidence=.95,terrain='dry'):
  return Assessment(True,{name:(terrain,.95) for name in ('left','center','right')},False,'fixture spacing',
@@ -152,6 +152,8 @@ def test_async_enemy_estimate_selects_a_lane_or_keeps_route_when_stale():
  for changed in (False,True):
   b=Backend();session=Session(b,avoid_mobs=True,camera=True)
   gate=threading.Event();session.scout=Scout(lambda image:(gate.wait(.5),scene())[1])
+  from test_navigation_setup import ReadyChecker
+  session.setup_checker=ReadyChecker()
   session.start(now=0)
   for i in range(101):session.tick(now=i*.05)
   assert session.policy.mob_recovery.phase=='survey' and not b.keys
