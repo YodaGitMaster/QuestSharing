@@ -36,6 +36,7 @@
 -54 end-to-end simulations (left/right x speeds3.5/7/14yd/s x turnrates pi/2/pi/1.5pi x delays0/.1/.2s) complete within1yd of route lines (asserted1.25yd corridor).
 - Cursor resume, same-path preservation, owner/leg/replan/reset, empty/malformed/cross-continent/single-point paths checked.
 - Controller24cases and capture8cases pass;68Lua5.1 and3Python compile. Full suite/release results in context/state.md.
+- Published/source-byte verified v0.4.36 at commit a4d3efb99b8ad9ad5b955765a8d0e8830289d239; all76 suites pass, both downloadedZIPs match tested build/tagged source.
 - Direct physical Windows/WoW verification unavailable; user should try a short corner after updating both downloads.
 
 ## If it shows up again

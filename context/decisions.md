@@ -860,3 +860,5 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Reproduced actual SPF1.45.2 AdvanceGuide skipping a20yd corner because PASSED=25yards; API.Guidance includes full canonical waypoints as well as its early-advancing arrow point.
 - BetaPath keeps its own cursor on full measured guidance.waypoints with1yd bend reach; initializes/resumes on nearest segment after path/owner/leg change. Missing/invalid full path yields unusable feedback, without arrow fallback.
 - Controller turns in place with bounded pulses, waits300ms for10Hz feedback plus up to200ms display/capture delay, steps briefly near4yd bends, holds<=0.65yd. Preserve no-progress guards across pulse waits. Update both addon+companion. Obstacles absent from SPF remain outside this fix.
+
+- 2026-11-23 publication: v0.4.36 latest and both assets/source bytes verified. Keep combat guard unchanged: user asked why mob hit stopped movement; explained intentional combat block and manual restart after combat. Native corrected corner behavior still awaiting user feedback.
