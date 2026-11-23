@@ -37,6 +37,9 @@ class NavigationMenu:
         self.use_vision=tk.BooleanVar(value=session.policy.vision_enabled)
         self.vision_check=ttk.Checkbutton(body,text="Use local vision estimates for recovery",variable=self.use_vision)
         self.vision_check.pack(anchor="w")
+        self.avoid_mobs=tk.BooleanVar(value=session.policy.avoid_mobs)
+        self.mobs_check=ttk.Checkbutton(body,text="Prefer gaps between hostile mobs (small detours)",variable=self.avoid_mobs)
+        self.mobs_check.pack(anchor="w")
         self.camera=tk.BooleanVar(value=session.camera_confirmed)
         self.camera_check=ttk.Checkbutton(body,text="I aligned the camera forward",variable=self.camera)
         self.camera_check.pack(anchor="w")
@@ -74,15 +77,16 @@ class NavigationMenu:
         try:
             if self.shortcuts.get() and self.start_key.get() == self.stop_key.get():
                 self.session.stop("Choose different start and stop shortcut keys.")
-            elif self.use_vision.get() and not self.camera.get():
+            elif (self.use_vision.get() or self.avoid_mobs.get()) and not self.camera.get():
                 self.session.stop("Align the camera forward and check its confirmation before vision recovery.")
             else:
-                self.session.policy.vision_enabled=self.use_vision.get()
+                self.session.policy.avoid_mobs=self.avoid_mobs.get()
+                self.session.policy.vision_enabled=self.use_vision.get() or self.avoid_mobs.get()
                 self.session.policy.jump_enabled=self.jump.get()
                 self.session.camera_confirmed=self.camera.get()
-                self.session.policy.unstuck_enabled = self.unstuck.get() or self.use_vision.get() or self.jump.get()
+                self.session.policy.unstuck_enabled = self.unstuck.get() or self.use_vision.get() or self.jump.get() or self.avoid_mobs.get()
                 self.session.start()
-                if self.use_vision.get():
+                if self.use_vision.get() or self.avoid_mobs.get():
                     self.hidden_for_scan=True
                     self.root.withdraw()
         except Exception as exc:
@@ -135,7 +139,7 @@ class NavigationMenu:
         self.start_button.configure(state="disabled" if busy else "normal")
         self.shortcut_check.configure(state="disabled" if busy else "normal")
         self.unstuck_check.configure(state="disabled" if busy else "normal")
-        for control in (self.vision_check,self.camera_check,self.jump_check,self.look_button):
+        for control in (self.vision_check,self.mobs_check,self.camera_check,self.jump_check,self.look_button):
             control.configure(state="disabled" if busy else "normal")
         key_state = "readonly" if self.shortcuts.get() and not busy else "disabled"
         self.start_choice.configure(state=key_state)

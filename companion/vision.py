@@ -8,15 +8,15 @@ import threading
 import urllib.request
 import urllib.error
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 MODEL = "qwen2.5vl:3b"
 ENDPOINT = "http://127.0.0.1:11434/api/chat"
 TERRAINS = {"dry", "obstacle", "water", "drop", "unknown"}
 SCHEMA = {"type":"object", "additionalProperties":False, "required":["camera_forward","left","center","right","jumpable","notes"], "properties":{
     "camera_forward":{"type":"boolean"}, "jumpable":{"type":"boolean"}, "notes":{"type":"string"},
-    **{side:{"type":"object","additionalProperties":False,"required":["terrain","confidence"],"properties":{
-        "terrain":{"type":"string","enum":sorted(TERRAINS)},"confidence":{"type":"number","minimum":0,"maximum":1}}} for side in ("left","center","right")}}}
+    **{side:{"type":"object","additionalProperties":False,"required":["terrain","confidence","enemy_risk","enemy_confidence"],"properties":{
+        "terrain":{"type":"string","enum":sorted(TERRAINS)},"confidence":{"type":"number","minimum":0,"maximum":1},"enemy_risk":{"type":"number","minimum":0,"maximum":1},"enemy_confidence":{"type":"number","minimum":0,"maximum":1}}} for side in ("left","center","right")}}}
 PROMPT = """Assess this World of Warcraft GAME SCENE, not the map, minimap or colored telemetry strip.
 The user must face the camera forward along the avatar's heading. Say camera_forward=false if uncertain.
 For left/center/right, assess the immediate visible ground corridor ahead of the avatar, not the skyline.
@@ -24,7 +24,11 @@ dry means visibly clear dry ground; obstacle means a wall, trunk, rock or solid 
 water means water; drop means a visible ledge or unsafe discontinuity; unknown means you cannot tell.
 Do not call grass, shadows or unseen ground certainly clear. Confidence is an estimate, not a guarantee.
 Set jumpable=true ONLY for a low obstacle directly on the forward route with visible dry landing ground;
-never for walls, water, drops or unseen landings. Report uncertainty. Return only the requested JSON."""
+never for walls, water, drops or unseen landings.
+Also estimate enemy_risk (0 minimal, 1 dense hostile pack/poor clearance) and enemy_confidence for each corridor.
+Use visible hostile red/orange NPC nameplates and creature placement; do not label friendly/neutral units or players as hostile merely by appearance.
+Consider spacing between groups: the middle may be best when enemies are on both sides. Hidden enemies and aggro ranges cannot be certified.
+If hostility/spacing is unclear use enemy_confidence=0, not a claim of safety. Report uncertainty. Return only the requested JSON."""
 
 
 @dataclass(frozen=True)
@@ -33,6 +37,11 @@ class Assessment:
     sides: dict
     jumpable: bool
     notes: str
+    enemy: dict = field(default_factory=dict)
+
+    def enemy_risk(self,side):
+        value=self.enemy.get(side)
+        return value[0] if self.camera_forward and value and value[1]>=.75 else None
 
     def clear(self, side):
         terrain, confidence = self.sides[side]
@@ -40,7 +49,7 @@ class Assessment:
 
     def summary(self):
         return " | ".join("%s: %s %.0f%%" % (name, *self.sides[name][:1], self.sides[name][1]*100)
-                          for name in ("left","center","right")) + "\n" + self.notes
+                          for name in ("left","center","right")) + ("\nEnemy score (estimate): "+", ".join("%s %s"%(n,"unknown" if self.enemy_risk(n) is None else "%.2f"%self.enemy_risk(n)) for n in ("left","center","right")) if self.enemy else "") + "\n" + self.notes
 
 
 def parse_assessment(value):
@@ -48,16 +57,21 @@ def parse_assessment(value):
         raise ValueError("Vision returned missing or unexpected fields")
     if type(value['camera_forward']) is not bool or type(value['jumpable']) is not bool or type(value['notes']) is not str:
         raise ValueError("Invalid vision types")
-    sides = {}
+    sides,enemy = {},{}
     for name in ('left','center','right'):
         row=value[name]
-        if type(row) is not dict or set(row)!={'terrain','confidence'} or row['terrain'] not in TERRAINS:
+        if type(row) is not dict or set(row) not in ({'terrain','confidence'},{'terrain','confidence','enemy_risk','enemy_confidence'}) or row['terrain'] not in TERRAINS:
             raise ValueError("Invalid terrain estimate")
         confidence=row['confidence']
         if type(confidence) not in (int,float) or not math.isfinite(confidence) or not 0<=confidence<=1:
             raise ValueError("Invalid confidence")
         sides[name]=(row['terrain'],float(confidence))
-    return Assessment(value['camera_forward'],sides,value['jumpable'],value['notes'].replace('\n',' ')[:300])
+        if 'enemy_risk' in row:
+            for key in ('enemy_risk','enemy_confidence'):
+                v=row[key]
+                if type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=1:raise ValueError('Invalid enemy risk estimate')
+            enemy[name]=(float(row['enemy_risk']),float(row['enemy_confidence']))
+    return Assessment(value['camera_forward'],sides,value['jumpable'],value['notes'].replace('\n',' ')[:300],enemy)
 
 
 def png(image):

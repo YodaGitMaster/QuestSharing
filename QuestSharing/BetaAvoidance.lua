@@ -39,6 +39,8 @@ local function valid(path, a, b, continent)
     end
     return true
 end
+A.project=place
+A.pathFits=valid
 function A.sample(api, guidance, px,py,continent,tx,ty,token,moved)
     if not ns.db.betaVisionProbes then if anchor then A.reset() end; message="Detour probes off."; return 0 end
     local bits=128

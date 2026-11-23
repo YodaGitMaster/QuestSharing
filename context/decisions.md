@@ -884,3 +884,9 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Host lacks disk for3.2GB model; pull stopped, ownpartialremoved; do not claim realmodel inference validated. Test localHTTP contract/PNG/parser/FSM and explicitly mark native/model scene validation pending.
 
 - 2026-11-23 publication: v0.4.39 experimental local-preview/recovery prototype released; both downloads/tagged-source bytes/CRC/Latest/notes verified. Both components must update. Actual model scene accuracy and Windows operation remain unverified; start with stoppedpreview, no continuous-collision claim.
+
+## 2026-11-23 — Soft, route-preserving mob avoidance
+- User asks avoid packs/pass gaps with small route deviation, explicitly tolerates some engagements. Use a soft enemy-exposure preference and route penalty, not demands for zero enemies or a large reroute. All new optionsOFF bydefault.
+- Nameplate unit hostility/dead/player reads only, no protected rectangle measurements or targeting. World positions when exposed filter behind/offroute/other floors; otherwise alert only. Local vision estimates enemy_risk/confidence per corridor; unknown doesnot implysafe.
+- A small sidestep immediatelyrejoins tooearly: implement source-probed entry/parallel/return lane +/-2.5yd, extendingpast observedpack whenpositionavailable, boundedlocal lookaheadwhenunknown. SeparateproactiveMob survey/lane/cooldownfromstuckattemptbudget. Center gap wins; clearly lower exposure only justifiesoffset; accepteduncertainty/unavoidableriskkeepsyellowroute.
+- Addv4 fixed lane/encounter metadata and source stage flags. Simulations exposed prematureentry-to-return switch and incorrectplanexpiryneargoal; addstagebit and holdvalidatedplanthroughrejoin. No physicalAI/WoWsuccessclaim untiluser tests.

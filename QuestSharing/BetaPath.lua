@@ -10,6 +10,17 @@ local function finite(v) return type(v) == "number" and v == v and v > -math.hug
 local function distance2(a, x, y) return (a.x-x)^2 + (a.y-y)^2 end
 function P.reset() revision=revision+1; saved, worldPoints, cursor, owner, leg = nil, nil, nil, nil, nil end
 
+function P.geometry(x,y)
+    if not(worldPoints and cursor and worldPoints[cursor]) then return end
+    local a,b=worldPoints[math.max(1,cursor-1)],worldPoints[cursor]
+    local dx,dy=b.x-a.x,b.y-a.y
+    local length=math.sqrt(dx*dx+dy*dy)
+    if length<.1 then return end
+    dx,dy=dx/length,dy/length
+    local along=math.max(0,math.min(length,(x-a.x)*dx+(y-a.y)*dy))
+    return a.x+along*dx,a.y+along*dy,dx,dy,length-along,dx*(y-a.y)-dy*(x-a.x)
+end
+
 function P.target(guidance, x, y, continent, project)
     local points = guidance.waypoints
     if type(points) ~= "table" or #points == 0 then P.reset(); return end

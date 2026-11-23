@@ -58,7 +58,7 @@ def test_new_packet_carries_ground_swim_fall_and_route_height():
  g.run('''function IsSwimming() return SWIM end;function IsFalling() return FALL end
  ShortestPathForever.API.Guidance=function() return {owner=CURRENT,leg=1,index=2,
  point={map=1429,x=.2,y=0,z=0},waypoints={{map=1429,x=0,y=0,z=0},{map=1429,x=.2,y=0,z=0}}} end''')
- f=packet(g);assert f.protocol==3 and f.context==12
+ f=packet(g);assert f.protocol==4 and f.context==12
  g.run('SWIM=true;FALL=true');assert packet(g).context==15
 
 def test_transient_loading_can_retry_without_old_answers_approving_motion():

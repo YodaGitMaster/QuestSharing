@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.39)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.40)
 
 ## Beta waypoint navigation
 
@@ -14,7 +14,7 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.39/QuestSharing-WindowsNavigation-0.4.39.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.40/QuestSharing-WindowsNavigation-0.4.40.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
 
 1. In WoW, use windowed or borderless mode, open **Settings > Beta**, and enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, hold **Ctrl** and left-click a destination; wait for SPF's route and arrow.
@@ -23,17 +23,17 @@ Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestShari
 
 **F8 is not required.** Keyboard shortcuts are off by default, so use the buttons if F8 opens your bags. The menu shows stopped/countdown/steering status, next-turn distance and heading error. Optional start/stop keys can be selected while stopped, then enabled; these keys also reach WoW, so choose unused bindings.
 
-Update **both downloads to 0.4.39** for the more tolerant strip protocol. The companion automatically locates the colored row in the game’s top-left area and checks every packet. If it still says **Waiting for the Beta data strip**, keep that corner uncovered, focus WoW briefly, then click **Copy diagnostics** in the menu and paste the text when reporting the problem.
+Update **both downloads to 0.4.40** for the more tolerant strip protocol. The companion automatically locates the colored row in the game’s top-left area and checks every packet. If it still says **Waiting for the Beta data strip**, keep that corner uncovered, focus WoW briefly, then click **Copy diagnostics** in the menu and paste the text when reporting the problem.
 
 **Stop movement in combat** in **Settings > Beta** is on by default. Turn it **off** to keep following an existing walking route while attacked. If movement already stopped, click **Start in 5 seconds** again. Starting or changing the route still waits until combat ends; death, typing, lost focus and missing feedback still stop the controller.
 
 The controller follows the full walking path’s bends closely, turns in place before moving, and takes short steps near corners; brief pauses are expected while it checks movement feedback. Basic route following uses SPF’s geometry; the optional local-vision mode below adds scene estimates. Update **both downloads** for this behavior.
 
-**Try to get unstuck (experimental)** is a checkbox in the **Windows companion menu**, off by default. Enable it before Start to try a short **S** backup and a turn/detour when forward movement makes no progress for two seconds. It uses position feedback and tries at most twice per Start, then stops for manual help. Bind **S to Move Backward**. This reacts after getting stuck; it cannot see obstacles or cliffs ahead or guarantee clearance. The new companion ZIP includes `recovery.py`; keep all eight files together. For a pre-enabled launch, use `py -3 .\navigate.py --unstuck`.
+**Try to get unstuck (experimental)** is a checkbox in the **Windows companion menu**, off by default. Enable it before Start to try a short **S** backup and a turn/detour when forward movement makes no progress for two seconds. It uses position feedback and tries at most twice per Start, then stops for manual help. Bind **S to Move Backward**. This reacts after getting stuck; it cannot see obstacles or cliffs ahead or guarantee clearance. The new companion ZIP includes `recovery.py`; keep all nine files together. For a pre-enabled launch, use `py -3 .\navigate.py --unstuck`.
 
 #### Local look-ahead and vision-assisted recovery (experimental)
 
-Update **both addon and companion to 0.4.39**, keeping all eight companion files together. Basic navigation still needs no extra Python packages; local vision additionally needs [Ollama for Windows](https://ollama.com/download/windows). Start Ollama and download its local vision model (about 3.2 GB; allow extra free disk space):
+Update **both addon and companion to 0.4.40**, keeping all nine companion files together. Basic navigation still needs no extra Python packages; local vision additionally needs [Ollama for Windows](https://ollama.com/download/windows). Start Ollama and download its local vision model (about 3.2 GB; allow extra free disk space):
 
 ```powershell
 ollama pull qwen2.5vl:3b
@@ -48,6 +48,14 @@ To try automatic estimated recovery, check **Use local vision estimates for reco
 When stuck, it stops to scan, requires a clear visual estimate plus a matching nearby SPF path/cost check, then tries the short detour and rejoins the existing route. Water, drops, unknown ground, low confidence, route/position changes and stale estimates block recovery. The jump is a short Space+W pulse only with known grounded, near-level route data, followed by a landing check; unknown heights skip jumping. Two attempts per Start remain the limit. A stopped preview warms the model; scans older than 10 seconds cannot authorize motion.
 
 Vision is used **on request and during stuck recovery**, not as a continuous collision detector. Camera geometry, hidden hazards and model mistakes can still defeat these estimates. This prototype’s API/codec/local HTTP contract and motion simulations are tested; **real model scene accuracy and Windows/WoW behavior have not been validated here**. Start with the stopped preview.
+
+#### Prefer gaps between mobs (experimental)
+
+After the local-vision setup, enable **Settings > Beta > Watch nearby hostile mobs**, keep **Probe nearby walking detours** on, and enable enemy nameplates with **V**. In the companion, check **Prefer gaps between hostile mobs (small detours)** and confirm the forward camera before Start. This also enables the local-vision recovery path.
+
+Nearby hostile NPC observations can trigger a stopped look **before contact**. The model compares estimated enemy exposure in the yellow-route, left and right corridors. Scores are relative model estimates, not aggro probabilities or measured distances. It keeps the route when the center is a gap, side differences are small, or avoiding the pack would require a large change; some engagements are expected. A clearly better checked side gets a short entry/parallel/rejoin corridor about **2.5 yards from the yellow line**, then returns to it. Side paths must pass the SPF path/water-cost checks and visual ground checks; model estimates are not precise mob distances or aggro radii.
+
+Enemy positions may be unavailable, and hidden mobs or patrol movement can defeat the estimate. Old or changed enemy views do not authorize new detours; unclear enemy spacing keeps the route. This preference does not attack, target mobs or guarantee avoiding combat. The existing **Stop movement in combat** switch still applies; turn it off if you want navigation to continue through unavoidable engagements. Real WoW/model avoidance is unverified here. **Update both components and keep all nine companion files together**, including `mobs.py`.
 
 **Controller disarmed** means stopped: no movement keys are being sent. **Waiting for the Beta data strip** means the companion has not decoded valid direction/distance data from the colored squares. It waits for that feedback before steering.
 
@@ -868,7 +876,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.39), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.40), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.

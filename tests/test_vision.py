@@ -126,6 +126,18 @@ def test_camera_change_during_countdown_cannot_arm_vision_mode():
  assert not s.policy.armed and not b.keys and s.start_at is None and 'camera' in s.message.lower()
 
 
+def test_palette_v3_still_decodes_and_auto_locates_after_v4_extension():
+ import binascii
+ from test_telemetry_capture import raster
+ from telemetry import locate_strip
+ data=[3,1,0,1,0,128,200,0,12,7];crc=binascii.crc_hqx(bytes(data),0xffff)
+ data +=[crc%256,crc//256]
+ bits=''.join(format(v,'08b') for v in data)
+ colors=[(255,0,255),(0,255,255),(255,255,0)]+[tuple(int(v)*255 for v in bits[i:i+3]) for i in range(0,96,3)]
+ f,hint=locate_strip(raster(colors))
+ assert f.protocol==3 and f.context==12 and f.route_token==7 and hint.protocol==3
+
+
 if __name__=='__main__':
  for name,fn in sorted(list(globals().items())):
   if name.startswith('test_'):fn();print('ok',name)

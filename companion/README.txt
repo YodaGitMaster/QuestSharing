@@ -1,12 +1,12 @@
 Quest Sharing — experimental Windows keyboard navigation
 
-1. Install Quest Sharing 0.4.39+ and Shortest Path Forever API 2.6+.
+1. Install Quest Sharing 0.4.40+ and Shortest Path Forever API 2.6+.
 2. Install Python 3.8 or later from https://www.python.org/downloads/windows/.
    No Python packages are required.
 3. In WoW, use windowed or borderless mode. Open /qs settings > Beta.
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
-   A row of thirty-five colored squares appears near the top-left of the game.
-   Update BOTH addon and companion to 0.4.39 for the stricter bend-following behavior.
+   A row of fifty-nine colored squares appears near the top-left of the game.
+   Update BOTH addon and companion to 0.4.40 for the stricter bend-following behavior.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
 5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
    Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
@@ -29,7 +29,7 @@ turning fails or the attempt times out, it stops for manual help. Stop or loss
 of usable feedback/focus cancels recovery; configured combat stopping applies.
 This reacts AFTER getting stuck; it cannot see walls, trees or cliffs ahead
 or guarantee a clear detour. S must be Move Backward, A/D Turn Left/Turn Right.
-Update this companion and keep all eight ZIP files together, including recovery.py and vision.py.
+Update this companion and keep all nine ZIP files together, including recovery.py, vision.py and mobs.py.
 To pre-enable the checkbox or enable console-mode recovery, add --unstuck:
 
   py -3 .\navigate.py --unstuck
@@ -105,7 +105,7 @@ tested with Lua/Python and simulated movement. Native Windows screen capture/inp
 been verified on the development Mac; first test a short, clear path.
 
 LOCAL VISION / GUARDED JUMP (optional experimental prototype)
-Update BOTH addon and companion to 0.4.39 (new 35-tile telemetry); keep eight files together.
+Update BOTH addon and companion to 0.4.40 (new 59-tile telemetry); keep nine files together.
 Install Ollama for Windows: https://ollama.com/download/windows
 Start Ollama, allow several GB free space, then download the ~3.2GB model:
 
@@ -133,3 +133,20 @@ Preview first to warm the model; auto motion rejects scene results over10s old.
 
 Optional console launch after aligning camera (normal menu uses its checkboxes):
   py -3 .\navigate.py --no-gui --unstuck --local-vision --camera-forward --jump-recovery --start-key F10 --stop-key F11
+
+SOFT ENEMY AVOIDANCE (optional, not an aggro guarantee)
+Enable addon Beta > Watch nearby hostile mobs and Probe nearby walking detours;
+turn enemy nameplates on with V. Check Prefer gaps between hostile mobs
+(small detours), align/confirm camera, then Start. Needs the same local model.
+
+It looks before nearby enemies, compares enemy exposure on route/left/right,
+and favors the yellow route. A center gap or marginal/unavoidable exposure
+keeps the route; only a clearly better checked side earns a small detour.
+Offset/parallel/rejoin targets stay about2.5yd from the yellow line, then return.
+The local/API estimate can miss hidden/moving mobs; enemy distance/aggro cannot
+be guaranteed. Some engagements are expected. Stop movement in combat remains
+your separate addon choice. This never targets or attacks anything.
+Update BOTH components; nine files now include mobs.py. New source/codec tests
+and simulated offset/rejoin checks pass; actual WoW/model avoidance unverified.
+Console equivalent after camera alignment:
+  py -3 .\navigate.py --no-gui --avoid-mobs --camera-forward --start-key F10 --stop-key F11

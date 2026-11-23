@@ -17,10 +17,10 @@ local function world(map, x, y)
     if finite(wx) and finite(wy) then return wx, wy, continent end
 end
 
-local context,routeToken=0,0
-local function unusable(flags) ns.betaAvoidance.pause("Waiting for usable own walking guidance."); return flags or 0,0,0 end
+local context,routeToken,enemyToken,mobData=0,0,0,{}
+local function unusable(flags) ns.betaMobPath.reset(); ns.betaAvoidance.pause("Waiting for usable own walking guidance."); return flags or 0,0,0 end
 local function sample()
-    context,routeToken=0,0
+    context,routeToken,enemyToken,mobData=0,0,0,{}
     if not active() then return unusable() end
     local stopInCombat = ns.db.betaStopInCombat ~= false
     if (stopInCombat and InCombatLockdown and InCombatLockdown()) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))
@@ -62,7 +62,11 @@ local function sample()
     local dx, dy = tx - px, ty - py
     -- World x points north and y west; positive heading error turns left, like GetPlayerFacing.
     local error = (math.atan2(dy, dx) - facing + PI) % TURN - PI
-    return moved and 5 or 1, error, math.sqrt(dx * dx + dy * dy)
+    local threatBits
+    threatBits,enemyToken=ns.betaThreat.sample(px,py,playerMap,tx,ty,pz)
+    mobData=ns.betaMobPath.sample(api,guidance,px,py,playerMap,routeToken,enemyToken,moved,facing)
+    if mobData.pending and math.floor(context/64)%2==0 then context=context+64 end
+    return (moved and 5 or 1)+threatBits, error, math.sqrt(dx * dx + dy * dy)
 end
 
 local function xor(a, b)
@@ -89,10 +93,13 @@ end
 function T.packet()
     seq = (seq + 1) % 65536
     local ok, flags, error, distance = pcall(sample)
-    if not ok then ns.betaAvoidance.pause("Guidance error; detour probes cancelled."); flags, error, distance = 0, 0, 0 end
+    if not ok then ns.betaAvoidance.pause("Guidance error; detour probes cancelled."); ns.betaMobPath.reset(); flags, error, distance = 0, 0, 0 end
     local angle = math.floor(((error + PI) % TURN) / TURN * 65535 + 0.5)
     local yards = math.min(65535, math.floor(distance * 10 + 0.5))
-    local bytes = { 3, seq % 256, math.floor(seq / 256), flags, angle % 256, math.floor(angle / 256), yards % 256, math.floor(yards / 256), context, routeToken }
+    local function a(v) return math.floor(((v or 0)+PI)%TURN/TURN*255+.5) end
+    local function d(v) return math.max(0,math.min(255,math.floor((v or 0)*10+.5))) end
+    local cross=math.max(0,math.min(255,math.floor((mobData.cross or 100)*10+128+.5)))
+    local bytes = { 4, seq % 256, math.floor(seq / 256), flags, angle % 256, math.floor(angle / 256), yards % 256, math.floor(yards / 256), context, routeToken, enemyToken, a(mobData.le),d(mobData.ld),a(mobData.re),d(mobData.rd),a(mobData.be),d(mobData.bd),cross,mobData.id or 0 }
     local checksum = crc16(bytes)
     bytes[#bytes + 1], bytes[#bytes + 2] = checksum % 256, math.floor(checksum / 256)
     local bits = {}
@@ -112,11 +119,11 @@ local function build()
     frame:SetFrameStrata("TOOLTIP")
     local scale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
     if scale > 0 then frame:SetScale(1 / scale) end
-    frame:SetWidth(280); frame:SetHeight(8)
+    frame:SetWidth(472); frame:SetHeight(8)
     frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 8, -8)
     frame:EnableMouse(false)
     tiles = {}
-    for i = 1, 35 do
+    for i = 1, 59 do
         local tile = frame:CreateTexture(nil, "OVERLAY")
         tile:SetWidth(8); tile:SetHeight(8)
         tile:SetPoint("TOPLEFT", frame, "TOPLEFT", (i - 1) * 8, 0)
@@ -138,6 +145,8 @@ function T.settingChanged()
     lastX, lastY, lastMap = nil, nil, nil
     ns.betaPath.reset()
     ns.betaAvoidance.reset()
+    ns.betaThreat.reset()
+    ns.betaMobPath.reset()
     if active() then pulse() elseif frame then frame:Hide() end
 end
 

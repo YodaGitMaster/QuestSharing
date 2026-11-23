@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.40
+- Added optional **Watch nearby hostile mobs** in addon Beta and **Prefer gaps between hostile mobs (small detours)** in the companion. Nearby hostile alive NPC observations trigger a stopped local look before contact; available unit positions filter enemies behind the route or on another floor. No protected nameplate geometry, targeting or attacks are used.
+- Local vision estimates enemy exposure in the route/left/right corridors. Staying on the yellow route has priority: a center gap wins, marginal differences keep the route, and similarly exposed corridors accept possible engagements. Only a clear improvement justifies a small offset.
+- Enemy detours use fixed public-SPF-checked entry/parallel/rejoin paths, about **2.5 yards to either side**, with an explicit return to the yellow route. Unchecked, stale, widened, changed or blocked corridors stop the detour; proactive checks have cooldowns and do not consume the stuck-recovery attempt budget. Moving/hidden mobs and aggro ranges remain uncertain.
+- **Update both downloads.** Protocol v4 adds encounter/corridor targets and stage metadata in 59 palette tiles; new reader retains v1/v2/v3. Companion ZIP now has nine files including mobs.py. Optional mob preference needs the existing local Ollama model, forward camera and Beta detour probes; advanced options remain off by default.
+- NPC filtering, soft ranking, stage/lifecycle guards and actual Lua/API/wire motion simulations pass, including both offsets at walking/running/mounted speeds and returning to the route. Real model recognition and Windows/WoW enemy avoidance remain unverified; this is a soft experimental preference, not an aggro-free guarantee.
+
 ## 0.4.39
 - Added **Look ahead in 5 seconds**: a stopped scene preview through local Ollama `qwen2.5vl:3b`, plus optional **Use local vision estimates for recovery** and **Try a short jump on the route**. Screenshots stay in memory and go only to the loopback Ollama service. Vision mode requires forward-camera confirmation and hides the menu to avoid covering the scene; Escape stops and restores it.
 - Added **Settings > Beta > Probe nearby walking detours** (SPF API 2.7+). Short backup/left/right/rejoin paths are checked against the yellow route, with paired waterWalking off/on costs. Snapped-away, indirect, stale, cancelled or mismatched paths are rejected. These are 2D/cost checks, not water labels or collision/cliff guarantees.

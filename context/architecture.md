@@ -12,6 +12,7 @@ cutpdf/
 ├── companion/ # Separate Windows download; excluded from addon ZIP
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
 │   ├── navigate.py # Snapshot capture, session/steering policy and Windows SendInput controller
+│   ├── mobs.py # Soft exposure/deviation ranking and fixed small-corridor following
 │   ├── vision.py # Local Ollama PNG/strict JSON/scout worker; optional stopped scene estimates
 │   ├── recovery.py # Opt-in bounded backup/turn/detour state machine; two attempts per Start
 │   ├── telemetry.py # CRC codecs, bounded marker search and cached image sampling
@@ -21,7 +22,7 @@ cutpdf/
 │   ├── algo-plan-2026-11-17.md                       # Planner algorithm tuning plan (streams E-opt/E-plan: stability, horizon, calibration, yards) with outcome
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
-│   ├── BUGS/                                         # Verified bug methodology and regressions (56 files, collapsed)
+│   ├── BUGS/                                         # Verified bug methodology and regressions (57 files, collapsed)
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
@@ -52,7 +53,9 @@ cutpdf/
 │   ├── Bags.lua # Bags.lua: quest items marked in your bags, so you only carry what this zone needs.
 │   ├── BetaPath.lua # Strict full-walk cursor; one-yard bend advancement, independent of arrow
 │   ├── BetaAvoidance.lua # Bounded public-API local detour/cost probes and cancellation
-│   ├── BetaTelemetry.lua # Opt-in 280x8 v3 palette/CRC16 strip with live SPF steering feedback for Windows companion
+│   ├── BetaThreat.lua # Hostile NPC observations without protected nameplate measurements
+│   ├── BetaMobPath.lua # Short public-API offset/parallel/rejoin corridors for enemy preference
+│   ├── BetaTelemetry.lua # Opt-in 472x8 v4 palette/CRC16 strip with live SPF steering feedback for Windows companion
 │   ├── BetaNavigation.lua # BetaNavigation.lua: opt-in walking guidance to the game's user waypoint.
 │   ├── Bindings.xml # Player-configurable addon key bindings
 │   ├── BossPortraitResolver.lua # Finds a boss's creature display ID in the game client: one hidden PlayerModel (1x1, alpha 0, on UIParent, made
@@ -233,6 +236,9 @@ flowchart LR
     Session --> Scout[vision.py: stopped local Ollama scene estimate]
     Scout --> Ollama[127.0.0.1 Ollama qwen2.5vl:3b]
     Ollama --> Scout
+    Scout --> MobChoice[mobs.py: route/left/right exposure and deviation preference]
+    MobChoice --> MobLane[Fixed entry / parallel / rejoin corridor]
+    MobLane --> Windows
     Scout --> Recovery
     Session --> Feedback[Menu status / next-turn feedback / Copy diagnostics]
 ```
@@ -242,6 +248,10 @@ flowchart LR
     Guidance[SPF Guidance.waypoints + JourneyState] --> Cursor[BetaPath.lua: one-yard bend cursor]
     Cursor --> Telemetry[BetaTelemetry.lua]
     Probes[BetaAvoidance.lua: public WalkPath left/right + water cost comparisons] --> Telemetry
+    NPCs[BetaThreat.lua: hostile NPC observations] --> MobMap[BetaMobPath.lua: fixed offset corridor]
+    Cursor --> MobMap
+    MobMap --> Telemetry
+    NPCs --> Telemetry
     Position[UnitPosition + GetPlayerFacing] --> Telemetry
     CombatSetting[Core.lua betaStopInCombat; Settings.lua checkbox] --> Telemetry
     Telemetry --> Strip[Opt-in pixel strip: live direction / distance / progress]
@@ -454,6 +464,27 @@ flowchart TD
 ```
 
 ## Sequence diagrams
+
+```mermaid
+sequenceDiagram
+    participant Units as BetaThreat.lua
+    participant Map as BetaMobPath.lua
+    participant Wire as BetaTelemetry.lua
+    participant Controller
+    participant AI as Local Scout
+    Units->>Wire: Hostile NPC observation/encounter token
+    Map->>Wire: Checked entry/parallel/rejoin targets + stage/plan
+    Wire->>Controller: v4 pixels
+    Controller->>AI: Stop and look before nearby pack
+    AI-->>Controller: Relative enemy scores + terrain estimates
+    alt Center gap or marginal improvement
+        Controller->>Controller: Keep yellow route; accept possible engagement
+    else Clearly better small checked side
+        Controller->>Controller: Follow fixed lane, <=2.75yd cross-track
+        Controller->>Controller: Explicit rejoin, preserve original destination
+    end
+```
+
 
 ```mermaid
 sequenceDiagram
@@ -1208,10 +1239,14 @@ classDiagram
     class BetaPath { +target() +reset() }
     class BetaTelemetry { +packet() +settingChanged() }
     BetaTelemetry --> BetaPath : full-walk cursor
-    class Frame { +sequence +flags +error +distance +protocol +context +route_token }
+    class Frame { +sequence +flags +error +distance +protocol +context +route_token +enemy_token +mob_plan +cross_track +mob_polar_targets }
     class Scout { +request() +poll() +cancel() +generation }
-    class Assessment { +camera_forward +sides +jumpable +clear() }
+    class Assessment { +camera_forward +sides +enemy +jumpable +clear() +enemy_risk() }
     Scout --> Assessment : strict local JSON
+    class Lane { +side +plan +route +stage +target() }
+    class Choice { +side +reason }
+    Lane --> Frame : source-probed targets
+    Choice --> Assessment : estimated exposure
     class Recovery { +phase +attempts +vision_mode +jump_enabled +provide_scene() +start() +step() +cancel() +reset() }
     Recovery --> Assessment : estimates plus mapped candidate bits
     class Controller { +step() +stop() +armed +unstuck_enabled +pulse_until +observe_until +pulse_keys }

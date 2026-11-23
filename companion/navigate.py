@@ -6,15 +6,24 @@ import time
 from telemetry import Frame, decode_colors, Image, locate_strip, SCAN_WIDTH, SCAN_HEIGHT
 from recovery import Recovery
 from vision import Scout
+from mobs import choose as choose_mob_corridor, Lane
 
 
 class Controller:
     """Pure feedback policy, also exercised by the offline movement simulation."""
-    def __init__(self, unstuck=False, vision=False, jump=False):
-        self.unstuck_enabled = unstuck or vision or jump
-        self.vision_enabled = vision
+    def __init__(self, unstuck=False, vision=False, jump=False, avoid_mobs=False):
+        self.unstuck_enabled = unstuck or vision or jump or avoid_mobs
+        self.vision_enabled = vision or avoid_mobs
         self.jump_enabled = jump
         self.recovery = Recovery()
+        self.mob_recovery=Recovery()
+        self.mob_lane=None
+        self.avoid_mobs=avoid_mobs
+        self.mob_cooldown=0
+        self.mob_seen_token=None
+        self.mob_anchor_distance=None
+        self.mob_anchor_route=None
+        self.mob_status="Enemy avoidance off"
         self.armed = False
         self.sequence = None
         self.changed_at = None
@@ -28,12 +37,18 @@ class Controller:
 
     def stop(self, reason):
         self.recovery.cancel()
+        self.mob_recovery.cancel()
+        self.mob_lane=None
         self.armed = False
         self.progress_at = None
         self.turn_at = self.turn_error = None
         self.pulse_until = self.observe_until = 0
         self.pulse_keys = set()
         return set(), reason
+
+    @property
+    def active_recovery(self):
+        return self.mob_recovery if self.mob_recovery.active else self.recovery
 
     def step(self, packet, now, focused=True, toggle=False, stop=False):
         if stop:
@@ -61,6 +76,8 @@ class Controller:
             return self.stop("Telemetry stopped updating; controller disarmed")
         if not packet.flags & 1 or packet.flags & 2:
             return self.stop("No usable walking guidance, or game paused; controller disarmed")
+        if self.avoid_mobs and (packet.protocol<4 or not packet.flags&64):
+            return self.stop("Enable Beta > Watch nearby hostile mobs with both updated components")
         if self.vision_enabled or self.jump_enabled:
             if packet.protocol<3 or not packet.context&4:
                 return self.stop("Vision/jump recovery needs updated addon and known ground state")
@@ -77,10 +94,40 @@ class Controller:
             self.recovery.reset()
             self.recovery.vision_mode=self.vision_enabled
             self.recovery.jump_enabled=self.jump_enabled
+            self.recovery.enemy_preference=self.avoid_mobs
+            self.mob_recovery.reset()
+            self.mob_cooldown=0
+            self.mob_seen_token=None
+            self.mob_anchor_distance=None
         if not self.armed:
             return set(), "Ready: use Start, then focus WoW; Escape stops steering"
+        if self.mob_lane is not None:
+            target,problem=self.mob_lane.target(packet,now)
+            if problem=="done":
+                self.finish_mob_scan("Rejoined the yellow route after a small enemy detour",now)
+                return set(),self.mob_status
+            if problem:return self.stop(problem)
+            keys,message=self._steer(target,now,lane=True)
+            return keys,"Small enemy detour: "+message
+        if self.mob_recovery.active:
+            return self._mob_step(packet,now)
         if self.recovery.active:
             return self._recover(packet, now)
+        moved_on=self.mob_anchor_distance is None or self.mob_anchor_route!=packet.route_token or self.mob_anchor_distance-packet.distance>=8
+        new_pack=packet.enemy_token!=self.mob_seen_token
+        look_due=new_pack or (moved_on and now>=self.mob_cooldown+6)
+        observed=bool(packet.flags&8) or not packet.flags&16
+        if self.avoid_mobs and observed and packet.flags&64 and packet.distance>3 and abs(packet.error)<=.12 and now>=self.mob_cooldown and look_due:
+            self.mob_recovery.reset();self.mob_recovery.vision_mode=True
+            self.mob_recovery.start(packet,now)
+            self.mob_seen_token=packet.enemy_token
+            self.mob_anchor_distance=packet.distance;self.mob_anchor_route=packet.route_token
+            self.mob_cooldown=now+6
+            self.mob_status="Checking a small route corridor before nearby enemies"
+            return self._mob_step(packet,now)
+        return self._steer(packet,now)
+
+    def _steer(self,packet,now,lane=False):
         if packet.distance <= .65:
             self.progress_at = None
             self.turn_at = self.turn_error = None
@@ -114,6 +161,8 @@ class Controller:
         if abs(packet.error) <= .12:
             if self.progress_at is None or packet.flags & 4:
                 self.progress_at = now
+            elif lane and now-self.progress_at>2:
+                return self.stop("Small enemy detour blocked; stopped for manual help")
             elif self.unstuck_enabled and now - self.progress_at > 2:
                 if not self.recovery.start(packet, now):
                     return self.stop("Still blocked after two recovery attempts; stopped for manual help")
@@ -137,6 +186,24 @@ class Controller:
         return keys, message
 
 
+    def finish_mob_scan(self,message,now):
+        self.mob_lane=None
+        self.mob_recovery.cancel()
+        self.mob_cooldown=now+6
+        self.mob_status=message
+        self.progress_at=now
+        self.turn_at=self.turn_error=None
+        self.pulse_until=self.observe_until=0
+        self.pulse_keys=set()
+
+    def _mob_step(self,packet,now):
+        keys,message,outcome=self.mob_recovery.step(packet,now)
+        self.mob_status=message
+        if outcome=="failed":return self.stop(message)
+        if outcome=="done":self.finish_mob_scan(message,now)
+        return keys,"Enemy spacing: "+message
+
+
 def function_key(name):
     if name not in {"F" + str(i) for i in range(1, 13)}:
         raise ValueError("Choose a function key from F1 to F12.")
@@ -145,8 +212,8 @@ def function_key(name):
 
 class Session:
     """One start/stop and feedback path shared by menu buttons and console shortcuts."""
-    def __init__(self, backend, unstuck=False, vision=False, jump=False, camera=False):
-        self.backend, self.policy = backend, Controller(unstuck=unstuck or vision or jump,vision=vision,jump=jump)
+    def __init__(self, backend, unstuck=False, vision=False, jump=False, camera=False, avoid_mobs=False):
+        self.backend, self.policy = backend, Controller(unstuck=unstuck or vision or jump,vision=vision,jump=jump,avoid_mobs=avoid_mobs)
         self.camera_confirmed=camera
         self.camera_invalidated=False
         self.start_at = None
@@ -170,8 +237,9 @@ class Session:
                    if packet is not None else "Last packet: none decoded") + "\n"
                 + "Controller: " + ("armed" if self.policy.armed else "disarmed") + "\n"
                 + "Vision: "+self.vision_status+"\n"
+                + "Enemy preference: "+self.policy.mob_status+"\n"
                 + "Recovery: " + ("enabled" if self.policy.unstuck_enabled else "off")
-                + ", attempts=%d/2, phase=%s\n" % (self.policy.recovery.attempts, self.policy.recovery.phase or "idle")
+                + ", attempts=%d/2, phase=%s\n" % (self.policy.recovery.attempts, self.policy.active_recovery.phase or "idle")
                 + "Status: " + self.message)
 
     def stop(self, reason="Stopped"):
@@ -239,19 +307,30 @@ class Session:
             self.vision_ticket=None
             if error:
                 self.vision_status="Local vision: "+error+"; start Ollama and pull qwen2.5vl:3b."
-                if self.policy.recovery.phase=="survey":self.policy.recovery.scene_error="local vision failed; stopped"
+                if self.policy.active_recovery.phase=="survey":self.policy.active_recovery.scene_error="local vision failed; stopped"
             else:
                 self.vision_status=assessment.summary()
-                if self.policy.recovery.phase=="survey":
+                if self.policy.active_recovery.phase=="survey":
                     if not pose or not self.packet or now-captured>10 or pose.route_token!=self.packet.route_token or abs(pose.distance-self.packet.distance)>.3 or abs(pose.error-self.packet.error)>.12:
-                        self.policy.recovery.scene_error="scene estimate is stale or position changed; stopped"
+                        self.policy.active_recovery.scene_error="scene estimate is stale or position changed; stopped"
+                    elif self.policy.mob_recovery.active:
+                        if now-captured>3 or pose.enemy_token!=self.packet.enemy_token:
+                            self.policy.finish_mob_scan("Enemy estimate changed/aged; keeping the yellow route",now)
+                        else:
+                            choice=choose_mob_corridor(assessment,self.packet)
+                            if choice.side is None:self.policy.mob_recovery.scene_error=choice.reason
+                            elif choice.side==0:self.policy.finish_mob_scan(choice.reason,now)
+                            else:
+                                self.policy.mob_recovery.cancel()
+                                self.policy.mob_lane=Lane(choice.side,self.packet,now)
+                                self.policy.mob_status=choice.reason
                     else:self.policy.recovery.provide_scene(assessment,self.packet,now)
             self.preview=False
         self.keys, self.message = self.policy.step(self.packet, now, focused=bool(hwnd), toggle=toggle)
-        if self.policy.recovery.phase=="survey" and self.packet and self.packet.context&64:
+        if self.policy.active_recovery.phase=="survey" and self.packet and self.packet.context&64:
             self.vision_status="Stopped while SPF checks nearby path/cost candidates."
-        if self.policy.recovery.phase=="survey" and self.vision_ticket is None and not (self.packet and self.packet.context&64):
-            if not self.camera_confirmed:self.policy.recovery.scene_error="forward camera not confirmed; stopped"
+        if self.policy.active_recovery.phase=="survey" and self.vision_ticket is None and not (self.packet and self.packet.context&64):
+            if not self.camera_confirmed:self.policy.active_recovery.scene_error="forward camera not confirmed; stopped"
             try:
                 if self.camera_confirmed:self._scan(hwnd,now)
             except Exception as error:self.keys,self.message=self.policy.stop("Vision capture failed: "+str(error))
@@ -474,6 +553,7 @@ class Windows:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="read telemetry and print desired keys without pressing them")
+    parser.add_argument("--avoid-mobs",action="store_true",help="prefer small mapped corridors with lower estimated enemy exposure")
     parser.add_argument("--local-vision", action="store_true", help="local Ollama estimates during recovery; requires --camera-forward")
     parser.add_argument("--jump-recovery", action="store_true", help="try a bounded jump along a grounded, near-level route")
     parser.add_argument("--camera-forward", action="store_true", help="confirm camera faces forward for local vision estimates")
@@ -487,10 +567,10 @@ def main():
         parser.error("Run this companion on the Windows PC running WoW.")
     if args.start_key == args.stop_key:
         parser.error("Start and stop shortcuts must use different keys.")
-    if args.local_vision and not args.camera_forward:
+    if (args.local_vision or args.avoid_mobs) and not args.camera_forward:
         parser.error("Align the camera forward, then confirm with --camera-forward.")
     backend = Windows(args.dry_run)
-    session = Session(backend, unstuck=args.unstuck,vision=args.local_vision,jump=args.jump_recovery,camera=args.camera_forward)
+    session = Session(backend, unstuck=args.unstuck,vision=args.local_vision,jump=args.jump_recovery,camera=args.camera_forward,avoid_mobs=args.avoid_mobs)
     print("Quest Sharing Windows navigation — starts DISARMED.", flush=True)
     if args.no_gui:
         print("Console mode: %s starts/stops; %s or Escape exits. Choose unused WoW keys."

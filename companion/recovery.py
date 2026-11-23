@@ -17,6 +17,7 @@ class Recovery:
         self.vision_mode = False
         self.jump_enabled = False
         self.used_sides = set()
+        self.enemy_preference = False
         self.cancel()
 
     @property
@@ -46,11 +47,11 @@ class Recovery:
     def jump_allowed(self, packet):
         return packet.protocol>=3 and packet.context&4 and packet.context&8 and not packet.context&3 and packet.distance>2
 
-    def provide_scene(self, assessment, packet, now):
+    def provide_scene(self, assessment, packet, now, preferred_side=None):
         if self.phase!="survey":return
-        choices=[(assessment.sides[name][1],side) for name,side,bit in (("left",1,16),("right",-1,32))
-                 if assessment.clear(name) and packet.context&bit and side not in self.used_sides]
-        self.approved_side=max(choices)[1] if choices else None
+        choices=[(-(assessment.enemy_risk(name) if assessment.enemy_risk(name) is not None else 1) if self.enemy_preference else 0,assessment.sides[name][1],side) for name,side,bit in (("left",1,16),("right",-1,32))
+                 if assessment.clear(name) and packet.context&bit and side not in self.used_sides and (preferred_side is None or side==preferred_side)]
+        self.approved_side=max(choices)[2] if choices else None
         if not assessment.camera_forward or packet.protocol<3 or not packet.context&4 or packet.context&3:
             self.scene_error="camera/ground state is uncertain; stopped"
         elif self.jump_enabled and self.jump_allowed(packet) and assessment.jumpable and assessment.sides['center'][0] in ('dry','obstacle') and assessment.sides['center'][1]>=.85:
