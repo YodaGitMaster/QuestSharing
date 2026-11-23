@@ -905,3 +905,12 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Reproduced misleading top-level Setup passed with modelhealthy but Beta probesoff. Minimal reporting patch chosen over movement/wire changes: central current-frame game checks, separate dependency label, preserve last armed-stop snapshot across Diagnostic. Keep all movement/terrain guards; do not claim native stop fixed.
 
 - 2026-11-23 publication: reporting-onlyv0.4.42 source/tag63dab10, distributionb98f1c8; both downloadedassets/source/CRC/latest/notes verified. Seven targeted suites pass. Separate this completed reporting correction from the still-active native few-steps stop investigation.
+
+## 2026-11-23 — Walking tool fixes (user: "try fix them", Q1/Q2 not answered)
+- Q1 default: auto-resume after a transient guidance gap ≤1.5 s. Keys release on the first bad packet; only reason codes 10-17/unknown pause. Codes 1-9 (off, combat, dead, taxi, typing, no API, owner change/route end, SPF blocked, route failure), focus loss, Escape and stale telemetry still disarm at once. Why: a single 100 ms blip disarmed for good (reproduced); safety comes from releasing keys, not from disarming.
+- Q2 default: keep the hard stop for a confident forward water/drop/obstacle with no checked side (`Recovery.hard_stop`). Every other enemy-check failure is soft (keep yellow route), because mob spacing is a preference.
+- Kept the "W never with A/D" invariant from the corner-cutting fix. Speed-up comes from calibrated strides/turns, not walking while turning. Measured: zigzag 25→43%, gentle 38→57%, square 41→59% of run speed, corridor ≤1.00 yd across 27 combos each. Next lever if more speed is needed: measure display latency and release W early (no stop-and-read), still without W+A/D.
+- Abandoned: time-based speed calibration (needed 0.9 s straight holds; never ran on 8 yd segments). Packet sequence clock biases only toward stopping short.
+- Enemy checks need seen hostile nameplates; unknown visibility now warns instead of scanning (vision prompt relies on nameplates anyway).
+- Review follow-up: pause eligibility narrowed to explicit SPF/position codes 10-17 so an older addon keeps the old immediate stop; stuck watchdogs are shifted, never reset, by pauses; a pause inside an enemy lane disarms rather than cutting back unchecked.
+

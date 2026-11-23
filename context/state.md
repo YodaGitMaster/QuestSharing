@@ -1,6 +1,13 @@
 # State
 Last updated: 2026-11-23
 
+## Current handoff — 2026-11-23 — walking tool fixes IMPLEMENTED (uncommitted, unreleased)
+- User said "try fix them" without answering Q1/Q2. Defaults (decisions.md): Q1 auto-resume ≤1.5 s on transient gaps; Q2 confident hazard still hard-stops.
+- Changed: QuestSharing/BetaTelemetry.lua (reason codes 1-17 in context byte on unusable packets; lastX reset across gaps), BetaAvoidance.lua (probes after 3 still samples), companion/navigate.py (pause/resume, reason texts, rest-before-capture, soft enemy-check failures, 8 yd re-check, nameplate warning, calibrated speed/turn strides), recovery.py (kind label, hard_stop), vision.py + setup_support.py (warm-up, keep_alive 30m, model time), menu.py (PAUSED, hide if covering strip), README.txt, tests (windows_navigation +8, mobs +4, setup +2, avoidance +1; 3 expectations updated for intended behaviour).
+- Verified offline: repro R1/R2 fixed, R3 improved; bench zigzag 25→43%, gentle 38→57% (old 23/27 finished), square 41→59%, corridor ≤1.00 yd. 9 navigation suites green; 71 Lua files compile (Lua 5.1 via lupa); companion compiles.
+- Full suite 81/81 files, 3,102 checks pass (/tmp/qs_full2.log). Independent review: 1 important (pauses reset stuck watchdogs) + 3 nits, all fixed with regression tests (see BUGS transient addendum). Native Windows/WoW behaviour UNVERIFIED.
+- 2026-11-23 follow-up: user asked for whole-project suggestions (user story/polish/quality/robustness). Written to `context/walking-improvements-2026-11-23.md` (A1–D4, suggested order B1→A2→B2→A1/A3/A4→B3→C). Nothing implemented.
+- Next: user tests on Windows (update BOTH addon and companion), pastes Copy diagnostic (stop reason + "Steering calibration" + "Model time"). Commit/release only when asked; wire layout unchanged, older companion ignores reason codes.
 
 ## Current handoff — 2026-11-23 — v0.4.42 reporting fix published; movement-stop investigation ACTIVE
 - Latest https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42. Reporting fix publication complete; exact native few-steps stop remains UNKNOWN pending full Copy diagnostic report. Do not claim native stop fixed.

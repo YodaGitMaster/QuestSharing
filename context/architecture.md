@@ -231,14 +231,15 @@ flowchart LR
     Menu[companion/menu.py: Start / Stop / Diagnostic / Copy diagnostic] --> Session[navigate.py: Session]
     Console[Optional console shortcuts] --> Session
     Session --> Countdown[5-second refocus countdown]
-    Countdown --> Policy[Controller: turn / step / observe; focus and live-data guards]
+    Countdown --> Policy[Controller: calibrated turn / stride / observe; 1.5 s pause on transient guidance loss; focus and live-data guards]
     Policy --> Recovery[recovery.py: opt-in missing-progress recovery]
     Recovery --> Windows[Windows keyboard input]
     Policy --> Windows
     Session --> Setup[setup_support.py: SetupChecker diagnosis and repair]
     Setup --> Install[Windows winget Ollama and local model pull]
+    Setup --> Warm[vision.warm_up: load model once, keep_alive 30m]
     Setup --> Countdown[Session: 5 second countdown only after success]
-    Session --> Scout[vision.py: stopped local Ollama scene estimate]
+    Session --> Scout[vision.py: local Ollama scene estimate, captured only after 2 at-rest packets]
     Scout --> Ollama[127.0.0.1 Ollama qwen2.5vl:3b]
     Ollama --> Scout
     Scout --> MobChoice[mobs.py: route/left/right exposure and deviation preference]
@@ -470,6 +471,20 @@ flowchart TD
 
 ## Sequence diagrams
 ```mermaid
+stateDiagram-v2
+    %% navigate.Controller arming states (2026-11-23)
+    [*] --> Disarmed
+    Disarmed --> Steering : Start + 5 s countdown + 2 live packets
+    Steering --> Paused : unusable packet with transient code 10-17 (not during an enemy lane)
+    Paused --> Steering : usable guidance within 1.5 s
+    Paused --> Disarmed : still unusable after 1.5 s
+    Steering --> Disarmed : codes 1-9 / flag 2 / no code (older addon), focus loss, Escape, stale telemetry, stuck watchdog (timers shifted, not reset, by pauses)
+    Steering --> Survey : stuck recovery or enemy check
+    Survey --> Steering : scene result / soft enemy-check failure
+    Survey --> Disarmed : stuck-recovery failure or confident hazard
+```
+
+```mermaid
 sequenceDiagram
     participant Menu as menu.NavigationMenu
     participant Session as navigate.Session
@@ -499,10 +514,15 @@ sequenceDiagram
     participant AI as Local Scout
     Units->>Wire: Hostile NPC observation/encounter token
     Map->>Wire: Checked entry/parallel/rejoin targets + stage/plan
-    Wire->>Controller: v4 pixels
-    Controller->>AI: Stop and look before nearby pack
+    Wire->>Controller: v4 pixels (check only when hostile nameplates seen; re-check after 8 yd progress)
+    Controller->>Controller: Release keys; wait for 2 fresh at-rest packets
+    Controller->>AI: Capture with the at-rest pose
     AI-->>Controller: Relative enemy scores + terrain estimates
-    alt Center gap or marginal improvement
+    alt Stale / slow / error / capture failure
+        Controller->>Controller: Skip check; keep yellow route (soft)
+    else Confident forward hazard, no checked side
+        Controller->>Controller: Hard stop (Recovery.hard_stop)
+    else Center gap or marginal improvement
         Controller->>Controller: Keep yellow route; accept possible engagement
     else Clearly better small checked side
         Controller->>Controller: Follow fixed lane, <=2.75yd cross-track
