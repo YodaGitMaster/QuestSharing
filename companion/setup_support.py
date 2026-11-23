@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import threading
 import time
-from vision import MODEL, check_setup
+from vision import MODEL, check_setup, warm_up
 
 
 class Cancelled(RuntimeError):
@@ -104,9 +104,21 @@ def remediate(cancel, report, check=check_setup, runner=run_command, find=ollama
     return check()
 
 
+def remediate_and_warm(cancel, report, repair=remediate, warm=warm_up):
+    """Healthy setup, then load the model so the first scene check is not slowed by a cold start."""
+    result=repair(cancel, report)
+    if cancel.is_set():raise Cancelled('Setup cancelled')
+    report('Loading the vision model into memory (the first load can take a minute)...')
+    try:loaded=warm()
+    except Exception as error:
+        return result+' Model warm-up failed (%s); the first scene check may be slow.'%error
+    if cancel.is_set():raise Cancelled('Setup cancelled')
+    return result+' '+loaded
+
+
 class SetupChecker:
     """Single cancellable worker; cancelled/stale completions cannot start navigation."""
-    def __init__(self, repair=remediate):
+    def __init__(self, repair=remediate_and_warm):
         self.repair=repair
         self.generation=0
         self.busy=False

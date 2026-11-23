@@ -261,6 +261,37 @@ def test_inference_failure_is_not_misreported_as_missing_model():
  assert 'pull qwen' not in s.vision_status and 'start Ollama' not in s.vision_status
 
 
+
+def test_setup_loads_the_model_once_and_warm_up_failure_is_not_fatal():
+ from setup_support import remediate_and_warm
+ messages=[]
+ result=remediate_and_warm(threading.Event(),messages.append,repair=lambda c,r:'Ollama ready.',warm=lambda:'Vision model loaded in 2.0 s.')
+ assert result=='Ollama ready. Vision model loaded in 2.0 s.' and any('Loading the vision model' in m for m in messages)
+ def broken():raise TimeoutError('timed out')
+ result=remediate_and_warm(threading.Event(),messages.append,repair=lambda c,r:'Ollama ready.',warm=broken)
+ assert 'warm-up failed' in result and 'timed out' in result
+ cancel=threading.Event();cancel.set()
+ try:remediate_and_warm(cancel,messages.append,repair=lambda c,r:'Ollama ready.',warm=lambda:'loaded')
+ except Cancelled:pass
+ else:raise AssertionError('cancelled setup must not report ready')
+
+
+def test_warm_up_request_is_local_and_keeps_the_model_loaded():
+ from vision import warm_up,KEEP_ALIVE
+ class Opener:
+  def open(self,request,timeout):
+   assert request.full_url=='http://127.0.0.1:11434/api/generate' and timeout==180
+   body=json.loads(request.data)
+   assert body=={'model':MODEL,'keep_alive':KEEP_ALIVE,'stream':False},'empty prompt only loads the model'
+   return io.BytesIO(json.dumps({'done':True,'done_reason':'load'}).encode())
+ assert warm_up(Opener()).startswith('Vision model loaded in')
+ class Unfinished:
+  def open(self,request,timeout):return io.BytesIO(json.dumps({'done':False}).encode())
+ try:warm_up(Unfinished())
+ except ValueError:pass
+ else:raise AssertionError('unfinished warm-up accepted')
+
+
 if __name__=='__main__':
  for name,fn in sorted(list(globals().items())):
   if name.startswith('test_'):fn();print('ok',name,flush=True)

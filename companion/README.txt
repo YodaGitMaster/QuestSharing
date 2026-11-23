@@ -41,6 +41,9 @@ Diagnostic and automatic remediation
   Without current WoW feedback, game checks are pending. Copy diagnostic keeps
   the last navigation stop and its packet snapshot even after Diagnostic reruns.
 - A dependency pass does NOT validate actual scene recognition/GPU speed.
+- After a passing check, setup loads the model into memory once (it stays
+  loaded 30 minutes), so the first live scan is not a slow cold start. A failed
+  warm-up is reported but does not block Start. Copy diagnostic shows model time.
 
 AI assistance (optional, experimental)
 Enable AI assistance: obstacles and nearby mobs in the main menu.
@@ -62,6 +65,11 @@ confident visible dry ground and matching nearby SPF path/cost evidence. Water,
 drops, unknown/low-confidence ground or stale/changed pose blocks it. Optional
 jumping uses a short Space+W pulse on grounded/near-level routes and checks landing.
 
+Enemy checks run only when hostile nameplates are visible (enable them with V),
+and again after about 8 yards of real progress or when new enemies appear. The
+character stops, waits until the strip shows it at rest, then captures. A slow,
+failed or outdated check is skipped and the yellow route continues; only a
+confident forward water/drop/obstacle with no checked side corridor stops.
 Mob spacing prefers the yellow route. Center gaps win; unclear, marginal or
 similarly exposed alternatives keep the route. A clearly better mapped side can
 follow a fixed entry/parallel/rejoin corridor about 2.5 yards off the line.
@@ -80,6 +88,13 @@ installer execution and native WoW movement remain unverified on the development
 Mac; begin with a short clear route and a stopped preview.
 
 Troubleshooting
+Every stop names its cause, e.g. "SPF is settling a new route", "a WoW text box
+has keyboard focus" or "the route ended or another guide owns SPF navigation".
+PAUSED = guidance dropped briefly; keys are released and steering resumes if it
+returns within 1.5 seconds (needs the updated addon). Combat, death, flight,
+typing, route end/failure, an enemy side-lane and Escape still stop at once. Steering measures your run speed and turn rate (see
+Copy diagnostic) and finishes each bend with one measured step. The menu hides
+while steering if it could cover the strip; Escape stops and restores it.
 Disarmed = no keys being sent. Waiting for the Beta data strip = no valid feedback
 has been decoded. Keep the upper-left strip uncovered, focus WoW briefly, then
 Diagnostic / Copy diagnostic. Both addon Beta switches, an active owned route and

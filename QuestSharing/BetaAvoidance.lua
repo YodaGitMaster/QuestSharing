@@ -4,6 +4,8 @@ ns.inModule(nil)
 local A = {}
 ns.betaAvoidance = A
 local jobs, generation, result, anchor, due, started = {}, 0, {}, nil, 0, nil
+-- Consecutive still samples: turn/step pauses are too short to need a probe batch.
+local still = 0
 local message = "Enable walking detour probes for local-vision recovery."
 local function finite(n) return type(n)=="number" and n==n and math.abs(n)<math.huge end
 local function now() return GetTime and GetTime() or 0 end
@@ -13,7 +15,7 @@ function A.reset()
     jobs, result, anchor, started = {}, {}, nil, nil
 end
 function A.status() return message end
-function A.pause(reason) if anchor then A.reset() end;message=reason end
+function A.pause(reason) still=0;if anchor then A.reset() end;message=reason end
 local function place(map, continent, x, y)
     if not (C_Map and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return end
     local id, p = C_Map.GetMapPosFromWorldPos(continent, CreateVector2D(x,y), map)
@@ -43,6 +45,7 @@ A.project=place
 A.pathFits=valid
 function A.sample(api, guidance, px,py,continent,tx,ty,token,moved)
     if not ns.db.betaVisionProbes then if anchor then A.reset() end; message="Detour probes off."; return 0 end
+    still = moved and 0 or still+1
     local bits=128
     if not(type(api.WalkPath)=="function" and type(api.NavVersion)=="function") then message="Detour probes need SPF API 2.7+ WalkPath."; return bits end
     local version=api.NavVersion()
@@ -62,7 +65,7 @@ function A.sample(api, guidance, px,py,continent,tx,ty,token,moved)
         message="2D/cost probes: left "..(left and "matched" or "unconfirmed")..", right "..(right and "matched" or "unconfirmed").."; water/drop still visual estimates."
         return bits+(left and 16 or 0)+(right and 32 or 0)
     end
-    if moved or now()<due then return bits end
+    if moved or now()<due or still<3 then return bits end
     if InCombatLockdown and InCombatLockdown() then message="SPF cannot start detour probes in combat."; return bits end
     local dx,dy=tx-px,ty-py
     local d=math.sqrt(dx*dx+dy*dy)

@@ -12,7 +12,12 @@ ShortestPathForever.API.WalkPath=function(owner,a,b,callback,opts)
  Q[#Q+1]={owner=owner,a=a,b=b,callback=callback,water=opts.waterWalking}
  return function() CANCELLED=CANCELLED+1 end
 end
-function SAMPLE(x,token,moved) return NS.betaAvoidance.sample(ShortestPathForever.API,{point={map=1429}},x or 0,0,0,20,0,token or 1,moved) end
+-- Probes start only after three still samples (about 0.3 s at rest); moving samples run once.
+function SAMPLE(x,token,moved)
+ local r
+ for _=1,(moved and 1 or 3) do r=NS.betaAvoidance.sample(ShortestPathForever.API,{point={map=1429}},x or 0,0,0,20,0,token or 1,moved) end
+ return r
+end
 function ANSWER(mode)
  for _,q in ipairs(Q) do
   local a,b=q.a,q.b
@@ -75,6 +80,15 @@ def test_losing_route_ownership_cancels_pending_probe_jobs():
  assert g.eval('CANCELLED')==10
  g=game();g.eval('SAMPLE()');g.run('ShortestPathForever.API.Guidance=function() error("loading") end')
  assert not packet(g).flags&1 and g.eval('CANCELLED')==10
+
+
+
+def test_probes_wait_for_three_still_samples_and_movement_resets_the_count():
+ g=game()
+ call='NS.betaAvoidance.sample(ShortestPathForever.API,{point={map=1429}},0,0,0,20,0,1,%s)'
+ g.eval(call%'false');g.eval(call%'false');assert g.eval('#Q')==0,'short turn/step pause'
+ g.eval(call%'true');g.eval(call%'false');g.eval(call%'false');assert g.eval('#Q')==0,'moving restarts the count'
+ assert g.eval(call%'false')==192 and g.eval('#Q')==10
 
 
 if __name__=='__main__':

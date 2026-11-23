@@ -5,7 +5,9 @@ import math
 class Recovery:
     MAX_ATTEMPTS = 2
 
-    def __init__(self):
+    def __init__(self, kind=None):
+        # kind labels status/stop text; the enemy check is not a stuck-recovery attempt.
+        self.kind = kind
         self.reset()
 
     def cancel(self):
@@ -18,6 +20,7 @@ class Recovery:
         self.jump_enabled = False
         self.used_sides = set()
         self.enemy_preference = False
+        self.hard_stop = False
         self.cancel()
 
     @property
@@ -32,6 +35,7 @@ class Recovery:
         self.phase, self.started = ("survey" if self.vision_mode else "back"), now
         self.route_token=packet.route_token
         self.scene_error=None
+        self.hard_stop=False
         self.approved_side=None
         self.back_started=now
         self.back_seconds=0
@@ -74,7 +78,7 @@ class Recovery:
             self.used_sides.add(self.side)
 
     def step(self, packet, now):
-        label = "Recovery %d/2: " % self.attempts
+        label = self.kind + ": " if self.kind else "Recovery %d/2: " % self.attempts
         if self.vision_mode and packet.route_token!=self.route_token:
             self.cancel()
             return set(),label+"route changed; checking its new direction","done"

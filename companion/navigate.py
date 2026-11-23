@@ -10,6 +10,41 @@ from vision import Scout
 from setup_support import SetupChecker
 from mobs import choose as choose_mob_corridor, Lane
 
+# Addon reason codes, sent in the context byte of packets without usable guidance.
+GUIDANCE_REASONS = {
+    1: "Beta navigation or the controller strip is off",
+    2: "in combat (Beta > Stop movement in combat is on)",
+    3: "the character is dead or a ghost",
+    4: "on a flight path",
+    5: "a WoW text box has keyboard focus",
+    6: "Shortest Path Forever guidance is unavailable",
+    7: "the route ended or another guide owns SPF navigation",
+    8: "SPF paused this route",
+    9: "SPF found no walking route",
+    10: "SPF is previewing a new route",
+    11: "SPF is settling a new route",
+    12: "the current SPF leg is not a measured walk yet",
+    13: "the SPF guidance point is invalid",
+    14: "player position unavailable or on another map",
+    15: "route points could not be placed on this map",
+    16: "player facing unavailable",
+    17: "addon guidance error",
+}
+# Only explicit SPF/position transients may pause; everything else (player/game decisions, older
+# addons that send no reason) stops at once as before.
+TRANSIENT_REASONS = frozenset(range(10, 18))
+GUIDANCE_GRACE = 1.5
+
+
+def guidance_reason(packet):
+    if packet.protocol >= 3 and packet.context in GUIDANCE_REASONS:
+        return GUIDANCE_REASONS[packet.context]
+    return "game paused (combat, death, taxi or typing)" if packet.flags & 2 else "no usable walking guidance"
+
+
+def transient_guidance_loss(packet):
+    return not packet.flags & 2 and packet.protocol >= 3 and packet.context in TRANSIENT_REASONS
+
 
 class Controller:
     """Pure feedback policy, also exercised by the offline movement simulation."""
@@ -18,15 +53,17 @@ class Controller:
         self.vision_enabled = vision or avoid_mobs
         self.jump_enabled = jump
         self.recovery = Recovery()
-        self.mob_recovery=Recovery()
+        self.mob_recovery=Recovery(kind="Enemy check")
         self.mob_lane=None
         self.avoid_mobs=avoid_mobs
         self.mob_cooldown=0
         self.mob_seen_token=None
         self.mob_anchor_distance=None
-        self.mob_anchor_route=None
+        self.mob_progress=0
+        self.mob_last_route=self.mob_last_distance=None
         self.mob_status="Enemy avoidance off"
         self.armed = False
+        self.paused_at = None
         self.sequence = None
         self.changed_at = None
         self.live_frames = 0
@@ -36,17 +73,51 @@ class Controller:
         self.pulse_until = 0
         self.observe_until = 0
         self.pulse_keys = set()
+        self.pulse_started = None
+        self.holding = False
+        self.speed_window = []
+        # Measured from live feedback; None until calibrated, then strides/turns use them.
+        self.walk_speed = None
+        self.turn_rate = None
+        self.turn_sample = None
+
+    def _clear_motion(self):
+        self.turn_at = self.turn_error = None
+        self.pulse_until = self.observe_until = 0
+        self.pulse_keys = set()
+        self.pulse_started = None
+        self.holding = False
+        self.turn_sample = None
 
     def stop(self, reason):
         self.recovery.cancel()
         self.mob_recovery.cancel()
         self.mob_lane=None
         self.armed = False
+        self.paused_at = None
         self.progress_at = None
-        self.turn_at = self.turn_error = None
-        self.pulse_until = self.observe_until = 0
-        self.pulse_keys = set()
+        self._clear_motion()
         return set(), reason
+
+    def _pause(self, now):
+        """Release keys and drop short plans. Route, calibration and the stuck watchdogs survive the pause."""
+        self.paused_at = now
+        self.recovery.cancel()
+        if self.mob_recovery.active:
+            self.mob_status = "Enemy check cancelled by a guidance pause; keeping the yellow route"
+        self.mob_recovery.cancel()
+        watch = self.progress_at, self.turn_at, self.turn_error
+        self._clear_motion()
+        self.progress_at, self.turn_at, self.turn_error = watch
+
+    def _resume(self, now):
+        # Paused time does not count toward the stuck timers, but repeated gaps cannot restart them.
+        paused = now - self.paused_at
+        self.paused_at = None
+        if self.progress_at is not None:
+            self.progress_at += paused
+        if self.turn_at is not None:
+            self.turn_at += paused
 
     @property
     def active_recovery(self):
@@ -77,7 +148,16 @@ class Controller:
         if self.changed_at is None or now - self.changed_at > 0.75:
             return self.stop("Telemetry stopped updating; controller disarmed")
         if not packet.flags & 1 or packet.flags & 2:
-            return self.stop("No usable walking guidance, or game paused; controller disarmed")
+            reason = guidance_reason(packet)
+            if self.armed and transient_guidance_loss(packet) and self.mob_lane is None:
+                if self.paused_at is None:
+                    self._pause(now)
+                if now - self.paused_at <= GUIDANCE_GRACE:
+                    return set(), "Paused: %s; resumes if guidance returns within %.1f s" % (reason, GUIDANCE_GRACE)
+                return self.stop("Guidance lost for over %.1f s: %s; controller disarmed" % (GUIDANCE_GRACE, reason))
+            return self.stop("Stopped: %s; controller disarmed" % reason)
+        if self.paused_at is not None:
+            self._resume(now)
         if self.avoid_mobs and (packet.protocol<4 or not packet.flags&64):
             return self.stop("Enable Beta > Watch nearby hostile mobs with both updated components")
         if self.vision_enabled or self.jump_enabled:
@@ -101,6 +181,8 @@ class Controller:
             self.mob_cooldown=0
             self.mob_seen_token=None
             self.mob_anchor_distance=None
+            self.mob_progress=0
+            self.mob_last_route=self.mob_last_distance=None
         if not self.armed:
             return set(), "Ready: use Start, then focus WoW; Escape stops steering"
         if self.mob_lane is not None:
@@ -115,44 +197,121 @@ class Controller:
             return self._mob_step(packet,now)
         if self.recovery.active:
             return self._recover(packet, now)
-        moved_on=self.mob_anchor_distance is None or self.mob_anchor_route!=packet.route_token or self.mob_anchor_distance-packet.distance>=8
+        # Count real progress along the route; a new bend alone is not a reason to look again.
+        if self.mob_last_route==packet.route_token and self.mob_last_distance is not None:
+            self.mob_progress+=max(0,self.mob_last_distance-packet.distance)
+        self.mob_last_route,self.mob_last_distance=packet.route_token,packet.distance
+        moved_on=self.mob_anchor_distance is None or self.mob_progress>=8
         new_pack=packet.enemy_token!=self.mob_seen_token
         look_due=new_pack or (moved_on and now>=self.mob_cooldown+6)
-        observed=bool(packet.flags&8) or not packet.flags&16
+        # Only seen hostile nameplates trigger a check; unknown visibility gets a game-check warning instead.
+        observed=bool(packet.flags&8)
+        if self.avoid_mobs and packet.flags&64 and not packet.flags&(8|16):
+            self.mob_status="Enemy visibility unknown: enable enemy nameplates with V; no enemy checks"
         if self.avoid_mobs and observed and packet.flags&64 and packet.distance>3 and abs(packet.error)<=.12 and now>=self.mob_cooldown and look_due:
             self.mob_recovery.reset();self.mob_recovery.vision_mode=True
             self.mob_recovery.start(packet,now)
             self.mob_seen_token=packet.enemy_token
-            self.mob_anchor_distance=packet.distance;self.mob_anchor_route=packet.route_token
+            self.mob_anchor_distance=packet.distance
+            self.mob_progress=0
             self.mob_cooldown=now+6
-            self.mob_status="Checking a small route corridor before nearby enemies"
+            self.mob_status="Stopping to check a small route corridor before nearby enemies"
+            self._clear_motion()
             return self._mob_step(packet,now)
         return self._steer(packet,now)
+
+    def _near_zone(self):
+        """Distance at which a moving player stops and finishes the bend in measured strides."""
+        return 4 if self.walk_speed is None else min(4, max(2, self.walk_speed * .45 + 1))
+
+    def _measure_speed(self, packet, now):
+        """Forward speed from a steady aligned W hold. The 10 Hz packet sequence is the clock: a late
+        game timer only overstates speed, which shortens strides (stop short, never past the bend)."""
+        if not self.holding:
+            self.speed_window = []
+            return
+        window = self.speed_window
+        if window and window[-1][1] == packet.sequence:
+            return
+        if not packet.flags & 4 or (window and (packet.distance > window[-1][0] or packet.route_token != window[-1][2])):
+            window.clear()
+            return
+        window.append((packet.distance, packet.sequence, packet.route_token))
+        del window[1:-7]
+        # Skip the first moving packet: its sample interval includes the start of motion.
+        if len(window) >= 4:
+            first, last = window[1], window[-1]
+            speed = (first[0] - last[0]) / (((last[1] - first[1]) % 65536) * .1)
+            if 1 <= speed <= 40:
+                self.walk_speed = speed if self.walk_speed is None else self.walk_speed * .7 + speed * .3
+
+    def _calibrate_turn(self, packet, now):
+        """Turn rate from the heading change one feedback window after a turn pulse was released."""
+        sample = self.turn_sample
+        if sample is None or sample[1] is None or now < self.observe_until:
+            return
+        self.turn_sample = None
+        error, held, token = sample
+        if held < .02 or packet.route_token != token:
+            return
+        change = abs((packet.error - error + math.pi) % math.tau - math.pi)
+        if change < .05:
+            return
+        rate = change / held
+        if .5 <= rate <= 15:
+            self.turn_rate = rate if self.turn_rate is None else (self.turn_rate + rate) / 2
 
     def _steer(self,packet,now,lane=False):
         if packet.distance <= .65:
             self.progress_at = None
             self.turn_at = self.turn_error = None
+            self.holding = False
             return set(), "At the route point; waiting for updated guidance"
+        self._calibrate_turn(packet, now)
+        self._measure_speed(packet, now)
         keys = set()
         if now < self.pulse_until:
             keys = set(self.pulse_keys)
-        elif now >= self.observe_until:
-            if abs(packet.error) > .12:
-                duration = min(.15, max(.025, abs(packet.error) / math.pi * .7))
-                self.pulse_keys = {"A" if packet.error > 0 else "D"}
-            elif packet.distance <= 4:
-                # Near a bend take one short step, then wait for its position feedback.
-                duration = .025
-                self.pulse_keys = {"W"}
-            else:
+        else:
+            if self.pulse_started is not None:
+                # Keys are released now: record how long the turn was actually held.
+                if self.turn_sample is not None and self.turn_sample[1] is None:
+                    self.turn_sample = (self.turn_sample[0], now - self.pulse_started, self.turn_sample[2])
+                self.pulse_started = None
+            if now >= self.observe_until:
                 duration = 0
-                keys = {"W"}
-            if duration:
-                self.pulse_until = now + duration
-                # Allow a fresh 10 Hz sample and up to 200 ms of display/capture delay.
-                self.observe_until = self.pulse_until + .30
-                keys = set(self.pulse_keys)
+                if abs(packet.error) > .12:
+                    self.holding = False
+                    if self.turn_rate is None:
+                        duration = min(.15, max(.025, abs(packet.error) / math.pi * .7))
+                    else:
+                        # Calibrated: one sized turn, minus half a 20 Hz input tick.
+                        duration = min(.6, max(.025, .85 * abs(packet.error) / self.turn_rate - .02))
+                    self.pulse_keys = {"A" if packet.error > 0 else "D"}
+                    self.turn_sample = (packet.error, None, packet.route_token)
+                elif packet.distance <= self._near_zone():
+                    if self.holding:
+                        # Arriving at speed: stop and read the real remaining distance first.
+                        self.holding = False
+                        self.observe_until = now + .30
+                    else:
+                        remaining = packet.distance - .55
+                        if self.walk_speed is None or remaining <= .1:
+                            duration = .025
+                        else:
+                            # One measured stride to just short of the bend instead of many taps.
+                            duration = min(.5, max(.025, .8 * remaining / self.walk_speed))
+                        self.pulse_keys = {"W"}
+                else:
+                    if not self.holding:
+                        self.holding = True
+                    keys = {"W"}
+                if duration:
+                    self.pulse_until = now + duration
+                    self.pulse_started = now
+                    # Allow a fresh 10 Hz sample and up to 200 ms of display/capture delay.
+                    self.observe_until = self.pulse_until + .30
+                    keys = set(self.pulse_keys)
         if abs(packet.error) > .12:
             if self.turn_at is None or self.turn_error is None or abs(packet.error - self.turn_error) > 0.015:
                 self.turn_at, self.turn_error = now, packet.error
@@ -168,6 +327,7 @@ class Controller:
             elif self.unstuck_enabled and now - self.progress_at > 2:
                 if not self.recovery.start(packet, now):
                     return self.stop("Still blocked after two recovery attempts; stopped for manual help")
+                self._clear_motion()
                 return self._recover(packet, now)
             elif now - self.progress_at > 6:
                 return self.stop("No position progress for 6 seconds; stopped, use Start to retry")
@@ -182,9 +342,7 @@ class Controller:
             return self.stop(message)
         if outcome == "done":
             self.progress_at = now
-            self.turn_at = self.turn_error = None
-            self.pulse_until = self.observe_until = 0
-            self.pulse_keys = set()
+            self._clear_motion()
         return keys, message
 
 
@@ -194,14 +352,17 @@ class Controller:
         self.mob_cooldown=now+6
         self.mob_status=message
         self.progress_at=now
-        self.turn_at=self.turn_error=None
-        self.pulse_until=self.observe_until=0
-        self.pulse_keys=set()
+        self._clear_motion()
 
     def _mob_step(self,packet,now):
         keys,message,outcome=self.mob_recovery.step(packet,now)
         self.mob_status=message
-        if outcome=="failed":return self.stop(message)
+        if outcome=="failed":
+            # A confident terrain hazard without a checked side still stops; enemy spacing itself is only a preference.
+            if self.mob_recovery.hard_stop:return self.stop(message)
+            reason=message.split(": ",1)[-1].replace("; stopped","")
+            self.finish_mob_scan("Enemy check skipped (%s); keeping the yellow route"%reason,now)
+            return set(),self.mob_status
         if outcome=="done":self.finish_mob_scan(message,now)
         return keys,"Enemy spacing: "+message
 
@@ -234,15 +395,18 @@ class Session:
         self.setup_then_start=False
         self.setup_status="AI setup not checked. Basic navigation needs no model."
         self.last_navigation_stop="None recorded in this session."
+        self.rest_sequence=None
+        self.rest_count=0
 
     def game_checks(self):
         packet=self.packet
         issues=[]
         if packet is None:
             issues.append("Focus WoW to read current route feedback; enable Beta waypoint navigation and controller strip, then set a waypoint.")
+        elif not packet.flags&1 or packet.flags&2:
+            # The context byte holds a reason code here, not ground/probe bits.
+            issues.append("Walking guidance is unusable: "+guidance_reason(packet)+".")
         else:
-            if not packet.flags&1 or packet.flags&2:
-                issues.append("Walking guidance is unusable/paused; check Beta navigation status in WoW.")
             if self.policy.vision_enabled:
                 if packet.protocol<3:issues.append("Update both addon and companion for AI route feedback.")
                 if not packet.context&4:issues.append("AI ground state unavailable; update the addon and check Beta navigation status in WoW.")
@@ -251,6 +415,8 @@ class Session:
                 if packet.context&2:issues.append("Falling: AI movement requires stable ground.")
             if self.policy.avoid_mobs and (packet.protocol<4 or not packet.flags&64):
                 issues.append("Enable Beta > Watch nearby hostile mobs with updated components; enable enemy nameplates with V.")
+            elif self.policy.avoid_mobs and not packet.flags&(8|16):
+                issues.append("Enemy visibility unknown: enable enemy nameplates with V, or enemy checks are skipped.")
         if self.policy.vision_enabled and not self.camera_confirmed:
             issues.append("Align the camera forward and confirm it before AI Start.")
         return issues
@@ -282,6 +448,9 @@ class Session:
                 + "Enemy preference: "+self.policy.mob_status+"\n"
                 + "Recovery: " + ("enabled" if self.policy.unstuck_enabled else "off")
                 + ", attempts=%d/2, phase=%s\n" % (self.policy.recovery.attempts, self.policy.active_recovery.phase or "idle")
+                + "Steering calibration: speed %s, turn rate %s\n" % (
+                    "%.1f yd/s" % self.policy.walk_speed if self.policy.walk_speed else "not measured",
+                    "%.2f rad/s" % self.policy.turn_rate if self.policy.turn_rate else "not measured")
                 + "Status: " + self.message)
 
     def stop(self, reason="Stopped"):
@@ -323,6 +492,16 @@ class Session:
         if ticket is None:raise RuntimeError("Previous local scan still finishing")
         self.vision_ticket=ticket
         self.vision_status="Analyzing locally with qwen2.5vl:3b; no movement during recovery scan."
+
+    def _at_rest(self, now, survey):
+        """Capture only once two fresh packets show no movement, so the saved pose is where the player stopped."""
+        packet=self.packet
+        if packet is not None and packet.sequence!=self.rest_sequence:
+            self.rest_sequence=packet.sequence
+            self.rest_count=self.rest_count+1 if not packet.flags&4 else 0
+        if self.rest_count>=2:return True
+        if now-survey.started>3:survey.scene_error="the character did not come to rest for the scene capture; stopped"
+        return False
 
     def look_ahead(self):
         self.stop("Stopped for a local scene preview")
@@ -383,7 +562,7 @@ class Session:
         if self.start_at is not None and now >= self.start_at:
             self.start_at = None
             toggle = True
-        if toggle and self.policy.vision_enabled and self.packet and not self.packet.context&128:
+        if toggle and self.policy.vision_enabled and self.packet and self.packet.flags&1 and not self.packet.flags&2 and not self.packet.context&128:
             self.stop("Enable Beta > Probe nearby walking detours for AI assistance, then Start again.")
             return
         if toggle and self.policy.vision_enabled and not self.camera_confirmed:
@@ -398,6 +577,8 @@ class Session:
                 if self.policy.active_recovery.phase=="survey":self.policy.active_recovery.scene_error="local vision inference failed: "+error+"; stopped"
             else:
                 self.vision_status=assessment.summary()
+                seconds=getattr(self.scout,"last_seconds",None)
+                if seconds is not None:self.vision_status+="\nModel time: %.1f s"%seconds
                 if self.policy.active_recovery.phase=="survey":
                     if not pose or not self.packet or now-captured>10 or pose.route_token!=self.packet.route_token or abs(pose.distance-self.packet.distance)>.3 or abs(pose.error-self.packet.error)>.12:
                         self.policy.active_recovery.scene_error="scene estimate is stale or position changed; stopped"
@@ -406,7 +587,9 @@ class Session:
                             self.policy.finish_mob_scan("Enemy estimate changed/aged; keeping the yellow route",now)
                         else:
                             choice=choose_mob_corridor(assessment,self.packet)
-                            if choice.side is None:self.policy.mob_recovery.scene_error=choice.reason
+                            if choice.side is None:
+                                self.policy.mob_recovery.scene_error=choice.reason
+                                self.policy.mob_recovery.hard_stop=True
                             elif choice.side==0:self.policy.finish_mob_scan(choice.reason,now)
                             else:
                                 self.policy.mob_recovery.cancel()
@@ -417,19 +600,30 @@ class Session:
         was_armed=self.policy.armed
         was_active=was_armed or toggle
         keys,message=self.policy.step(self.packet, now, focused=bool(hwnd), toggle=toggle)
+        if self.vision_ticket is not None and not self.preview and self.policy.active_recovery.phase!="survey":
+            # Survey skipped, paused or stopped: drop its pending scan so the next survey can capture.
+            self.scout.cancel()
+            self.vision_ticket=None
         self.keys=keys
         if was_armed and not self.policy.armed:self.record_navigation_stop(message)
         # Keep a diagnostic/stop instruction readable across idle feedback polls.
         if was_active or self.start_at is not None:self.message=message
-        if self.policy.active_recovery.phase=="survey" and self.packet and self.packet.context&64:
+        survey=self.policy.active_recovery
+        if survey.phase=="survey" and self.packet and self.packet.context&64:
             self.vision_status="Stopped while SPF checks nearby path/cost candidates."
-        if self.policy.active_recovery.phase=="survey" and self.vision_ticket is None and not (self.packet and self.packet.context&64):
-            if not self.camera_confirmed:self.policy.active_recovery.scene_error="forward camera not confirmed; stopped"
-            try:
-                if self.camera_confirmed:self._scan(hwnd,now)
-            except Exception as error:
-                self.record_navigation_stop("Vision capture failed: "+str(error))
-                self.keys,self.message=self.policy.stop("Vision capture failed: "+str(error))
+        if survey.phase=="survey" and self.vision_ticket is None and not survey.scene_error:
+            if self._at_rest(now,survey) and not (self.packet and self.packet.context&64) and not self.scout.busy:
+                if not self.camera_confirmed:survey.scene_error="forward camera not confirmed; stopped"
+                else:
+                    try:self._scan(hwnd,now)
+                    except Exception as error:
+                        if survey is self.policy.mob_recovery:
+                            survey.scene_error="vision capture failed: %s; stopped"%error
+                        else:
+                            self.record_navigation_stop("Vision capture failed: "+str(error))
+                            self.keys,self.message=self.policy.stop("Vision capture failed: "+str(error))
+        else:
+            self.rest_sequence,self.rest_count=None,0
         if self.start_at is not None:
             self.keys = set()
             self.message = "Starting in %d seconds: click back into WoW." % max(1, math.ceil(self.start_at - now))
@@ -451,6 +645,7 @@ class Windows:
         self.kernel = ct.WinDLL("kernel32", use_last_error=True)
         self.held, self.dry_run, self.old_keys = set(), dry_run, set()
         self.strip_hint, self.capture_geometry = None, None
+        self.last_strip = None
         self.capture_status = "No game image captured yet; focus WoW briefly, then copy diagnostics."
 
         class Mouse(ct.Structure):
@@ -622,6 +817,8 @@ class Windows:
             if packet is None:
                 self.capture_status = "No valid strip in top-left %dx%d; update both downloads and keep the squares uncovered." % (image.width, image.height)
             else:
+                # Screen position of the last decoded strip, so the menu can step out of its way.
+                self.last_strip = (hint, self.capture_geometry)
                 self.capture_status = "Strip v%d found at (%d,%d), %.2f-pixel cells, capture %dx%d." % (
                     packet.protocol, hint.x, hint.y, hint.size, image.width, image.height)
             return packet

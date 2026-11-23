@@ -137,7 +137,8 @@ class NavigationMenu:
         running=self.session.policy.armed
         waiting=self.session.start_at is not None
         checking=self.session.setup_pending
-        self.mode.set(('DRY RUN — ' if self.dry_run else '')+('SETUP' if checking else 'STARTING' if waiting else 'STEERING' if running else 'STOPPED'))
+        paused=running and self.session.policy.paused_at is not None
+        self.mode.set(('DRY RUN — ' if self.dry_run else '')+('SETUP' if checking else 'STARTING' if waiting else 'PAUSED' if paused else 'STEERING' if running else 'STOPPED'))
         self.status.set(self.session.message)
         packet=self.session.packet
         if packet is not None and packet.flags&1:
@@ -148,7 +149,7 @@ class NavigationMenu:
             self.camera.set(False);self.session.camera_invalidated=False
         self.vision_status.set(self.session.vision_status);self.setup_status.set(self.session.setup_status)
         busy=running or waiting or checking or self.scan_after_id is not None or self.session.vision_ticket is not None
-        if waiting and self.session.policy.vision_enabled and not self.hidden_for_scan:
+        if (waiting or running) and not self.hidden_for_scan and ((waiting and self.session.policy.vision_enabled) or self.covers_strip()):
             self.hidden_for_scan=True;self.hide()
         if self.hidden_for_scan and not busy:
             self.hidden_for_scan=False;self.root.deiconify()
@@ -159,6 +160,19 @@ class NavigationMenu:
             text=self.session.diagnostics()
             if self.diagnostic_text.get('1.0','end-1c')!=text:
                 self.diagnostic_text.configure(state='normal');self.diagnostic_text.delete('1.0','end');self.diagnostic_text.insert('1.0',text);self.diagnostic_text.configure(state='disabled')
+
+    def covers_strip(self):
+        """True when this always-on-top menu may hide the colored strip the companion reads from the screen."""
+        if self.session.focused and self.session.packet is None:return True
+        last=getattr(self.session.backend,'last_strip',None)
+        if not last or last[1] is None:return False
+        hint,geometry=last
+        cells={4:59,3:35,2:30}.get(hint.protocol,5)
+        left,top=geometry[0]+hint.x,geometry[1]+hint.y
+        right,bottom=left+cells*hint.size,top+hint.height
+        try:x,y,w,h=self.root.winfo_rootx(),self.root.winfo_rooty(),self.root.winfo_width(),self.root.winfo_height()
+        except tk.TclError:return False
+        return x<right and left<x+w and y<bottom and top<y+h
 
     def copy_diagnostics(self):
         self.root.clipboard_clear();self.root.clipboard_append(self.session.diagnostics())

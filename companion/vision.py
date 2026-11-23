@@ -5,6 +5,7 @@ import math
 import queue
 import struct
 import threading
+import time
 import urllib.request
 import urllib.error
 import zlib
@@ -12,6 +13,8 @@ from dataclasses import dataclass, field
 
 MODEL = "qwen2.5vl:3b"
 ENDPOINT = "http://127.0.0.1:11434/api/chat"
+# Keep the model in memory between occasional scans; a cold load can take longer than a scan.
+KEEP_ALIVE = "30m"
 TERRAINS = {"dry", "obstacle", "water", "drop", "unknown"}
 SCHEMA = {"type":"object", "additionalProperties":False, "required":["camera_forward","left","center","right","jumpable","notes"], "properties":{
     "camera_forward":{"type":"boolean"}, "jumpable":{"type":"boolean"}, "notes":{"type":"string"},
@@ -120,8 +123,21 @@ def check_setup(opener=None):
     return 'Ollama running; '+MODEL+' installed with vision support. Scene accuracy is not tested.'
 
 
+def warm_up(opener=None, timeout=180):
+    """Load the model into memory once (empty prompt), so the first live scene check is not a cold start."""
+    opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    body={'model':MODEL,'keep_alive':KEEP_ALIVE,'stream':False}
+    request=urllib.request.Request("http://127.0.0.1:11434/api/generate",json.dumps(body).encode(),{'Content-Type':'application/json'})
+    started=time.monotonic()
+    with opener.open(request,timeout=timeout) as response:raw=response.read(1024*1024+1)
+    if len(raw)>1024*1024:raise ValueError('Model warm-up response too large')
+    value=json.loads(raw)
+    if not isinstance(value,dict) or value.get('done') is not True:raise ValueError('Model warm-up did not finish')
+    return 'Vision model loaded in %.1f s.'%(time.monotonic()-started)
+
+
 def analyze(image, opener=None):
-    body={'model':MODEL,'stream':False,'format':SCHEMA,'options':{'temperature':0},
+    body={'model':MODEL,'stream':False,'format':SCHEMA,'options':{'temperature':0},'keep_alive':KEEP_ALIVE,
           'messages':[{'role':'user','content':PROMPT,'images':[base64.b64encode(png(image)).decode('ascii')]}]}
     request=urllib.request.Request(ENDPOINT,json.dumps(body).encode(),{'Content-Type':'application/json'})
     opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
@@ -137,6 +153,7 @@ class Scout:
     """One daemon request; generation invalidation prevents a late result restarting movement."""
     def __init__(self, analyzer=analyze):
         self.analyzer,self.generation,self.busy,self.results=analyzer,0,False,queue.Queue()
+        self.last_seconds=None
 
     def cancel(self):self.generation+=1
 
@@ -145,8 +162,10 @@ class Scout:
         self.generation+=1;ticket=self.generation;self.busy=True
         def work():
             result,error=None,None
+            started=time.monotonic()
             try:result=self.analyzer(image)
             except Exception as exc:error=str(exc)
+            if ticket==self.generation:self.last_seconds=time.monotonic()-started
             self.results.put((ticket,now,packet,result,error))
         threading.Thread(target=work,daemon=True).start()
         return ticket
