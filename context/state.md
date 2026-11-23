@@ -1,7 +1,13 @@
 # State
 Last updated: 2026-11-23
 
-## Release v0.4.44 — IN PROGRESS
+## Release v0.4.44 — PUBLISHED AND VERIFIED
+- Latest stable: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.44; no publication work remains. QuestSharing source tag `5783862af7ed2fdda75c0bd69faf0120d56f78e1`; README-only main `c7b448a59677acc5eee9ecaeb8c129ceefdc3919`. Upstream cutpdf v0.4.44 tag `5958d9894a6905e33d93a2e5481e2cdaa88edc57` and cutpdf/main remain unchanged. Runtime files equal upstream; release adds packaging/test/docs corrections.
+- All 82 suites / 3,117 checks pass (full run plus corrected 46-check package-suite rerun), 71 source Lua5.1 and 8 companion Python compilations. Companion clean extracted-ZIP import passes; original missing tuning.py failure reproduced first.
+- Downloaded addon: 11 folders / 57 files / 294,061 bytes / SHA256 `9e20ba31217e1d22e59cb5886598bb30f72698cfd95b4544a51a31b5dab225be`; companion: 11 files / 37,792 bytes / SHA256 `cfd7a09840ae3a042368734a175e91ceb76dcc778abb1967c4b18677e8f6d02e`. Both match tested builds/tagged source and CRC; notes/latest metadata verified.
+- Next: user removes old single QuestSharing folder and installs all provided folders plus updated companion; native WoW load order, Windows movement and model recognition remain unverified. Seven upstream release exclusions preserved. Source/release `/tmp/questsharing-release-0.4.44`; distribution `/tmp/questsharing-distribution-0.4.44`.
+
+## Prior candidate — v0.4.44
 - User explicitly requests release of cutpdf tag v0.4.44 at 5958d9894a6905e33d93a2e5481e2cdaa88edc57, distinct from cutpdf/main. Isolated release/distribution worktrees /tmp/questsharing-release-0.4.44 and /tmp/questsharing-distribution-0.4.44. Preserve original upstream tag; QuestSharing release includes a packaging fix for omitted tuning.py, clean-install regression and the intended seven-tool ZIP exclusion assertion. All 82 suites / 3,117 checks pass (full run plus 46-check package-suite rerun), 71 Lua 5.1 and 8 Python compilations pass. Addon 11 folders / 57 files / 294,061 bytes / SHA256 `9e20ba31217e1d22e59cb5886598bb30f72698cfd95b4544a51a31b5dab225be`; companion 11 files / 37,792 bytes / SHA256 `cfd7a09840ae3a042368734a175e91ceb76dcc778abb1967c4b18677e8f6d02e`. Both source-byte/CRC checks pass; publication/download verification next. Native Windows/WoW remains unverified.
 
 ## Prior handoff — companion Tuning window + falling debounce + portrait picture (uncommitted)

@@ -652,3 +652,4 @@
 - Local git tags stop at 0.4.22, so `build_release.py` (policy on) refuses 0.4.42; pre-existing, not caused by the split.
 
 - 2026-11-23 v0.4.44: initial full 82 suites / 3,117 checks found only stale all-tools ZIP assertion; exact selected/excluded-folder test now passes on complete 46-check rerun. Clean extracted-companion regression passes with tuning.py packaged; all71 Lua /8 Python compile. Runtime source identical to upstream 5958d98.
+- 2026-11-23: Published https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.44; source tag5783862 and distributionc7b448a verified remotely. Both assets source/CRC/byte verified. Exact upstream v44 runtime retained; required tuning.py packaging repair covered by isolated import.
