@@ -1,6 +1,14 @@
 # State
 Last updated: 2026-11-23
 
+## Current handoff — 2026-11-23 — MODULAR ADDONS implemented (uncommitted, unreleased, branch modular-addons)
+- User: "make the addon modular, each tool part in a separate file, load each singly inside settings addons". Chosen: one addon per tool, AddOns list is the only on/off place, also split Bag cleanup + Spell ranks. See decisions.md D18 (supersedes D17).
+- Layout: core `QuestSharing/` (13 files + Bindings.xml) + 17 tool folders `QuestSharing_<Tool>/` (Sharing, Markers, Tracker, Automation, Items, Cleanup, Bags, Combat, Guide, Maps, Dungeons, Rewards, Fishing, SpellRanks, Finder, Quick, Beta), each with its own .toc (`## Dependencies: QuestSharing`, no SavedVariables). 90 files in the zip.
+- Changed: all moved with `git mv`; tool files use `QuestSharingNS`; Modules.lua rewritten (moduleOn = addon loaded, moduleState, isOurAddon, forgetModuleSwitches); Core.lua (QuestSharingNS, whenLoaded, key binding names, guards); Settings.lua (Tools page = load status, row guards `ns.settingTool`); Diagnostics, MinimapButton, Bindings.xml guarded; `ns.maskOverlaps` and `ns.itemInfo` moved to core; build_release.py multi-folder; tools/build_*.py paths + header; README, CHANGELOG (Unreleased), architecture.md.
+- Tests: harness loads addons in game order with private tables, `Game(tools=[...])`; new test_modules.py (17 tests: core alone, each tool alone, every all-but-one, gating). Baseline before work: 81/81 files pass.
+- NOT done / unverified: native WoW load order and AddOns-list behaviour; version NOT bumped (all .toc still 0.4.42); nothing committed or released. Beta wire format and companion unchanged.
+- Next: user copies ALL folders (delete old QuestSharing folder first), turns tools on/off in the AddOns list + /reload, checks `/qs doctor` "tool addons: N of 17 loaded". Commit/bump/release only when asked.
+
 ## Current handoff — 2026-11-23 — walking tool fixes IMPLEMENTED (uncommitted, unreleased)
 - User said "try fix them" without answering Q1/Q2. Defaults (decisions.md): Q1 auto-resume ≤1.5 s on transient gaps; Q2 confident hazard still hard-stops.
 - Changed: QuestSharing/BetaTelemetry.lua (reason codes 1-17 in context byte on unusable packets; lastX reset across gaps), BetaAvoidance.lua (probes after 3 still samples), companion/navigate.py (pause/resume, reason texts, rest-before-capture, soft enemy-check failures, 8 yd re-check, nameplate warning, calibrated speed/turn strides), recovery.py (kind label, hard_stop), vision.py + setup_support.py (warm-up, keep_alive 30m, model time), menu.py (PAUSED, hide if covering strip), README.txt, tests (windows_navigation +8, mobs +4, setup +2, avoidance +1; 3 expectations updated for intended behaviour).

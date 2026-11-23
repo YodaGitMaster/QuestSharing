@@ -5,7 +5,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from harness import Game  # noqa: E402
+from harness import Game, SOURCE  # noqa: E402
 
 STYLES = ("modern", "classic")
 REFUSE_CHAT = """
@@ -412,9 +412,8 @@ NEVER_TEXT = ["WorldMapFrame:Show", "ShowUIPanel(WorldMapFrame", "ShowUIPanel, W
 
 def test_the_addon_never_calls_what_makes_the_game_refuse_it():
     """Not even through pcall(name, ...): the bare name may not appear in the code (comments aside)."""
-    root = pathlib.Path(__file__).resolve().parent.parent / "QuestSharing"
     found = []
-    for f in sorted(root.glob("*.lua")):
+    for f in sorted(SOURCE.values()):                           # every shipped .lua file, core and tool addons
         for n, line in enumerate(f.read_text().splitlines(), 1):
             code = line.split("--", 1)[0]                       # comments may name them
             for bad in NEVER:
@@ -431,8 +430,7 @@ def test_every_file_compiles_under_lua_5_1():
     from lupa.lua51 import LuaRuntime
     lua = LuaRuntime()
     check = lua.eval("function(s, n) local f, err = loadstring(s, n); return err end")
-    root = pathlib.Path(__file__).resolve().parent.parent / "QuestSharing"
-    errors = [check(f.read_text(), f.name) for f in sorted(root.glob("*.lua"))]
+    errors = [check(f.read_text(), f.name) for f in sorted(SOURCE.values())]
     assert [e for e in errors if e] == []
 
 

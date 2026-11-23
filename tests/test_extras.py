@@ -300,18 +300,21 @@ def test_the_minimap_tooltip(style):
 # ---- release zip -------------------------------------------------------------------------------------------------------
 def test_the_release_zip_is_ready_to_install():
     import build_release, tempfile
+    from harness import TOOL_ADDONS, toc_files
     out = pathlib.Path(tempfile.mkdtemp())                      # never write into the real dist/ (it holds published zips)
     ver, zpath, names, skipped, data = build_release.build(out=out, policy=False)
     assert ver == VERSION and zpath.name == f"QuestSharing-{VERSION}.zip"
     with zipfile.ZipFile(zpath) as z:
         inside = set(z.namelist())
-    assert all(n.startswith("QuestSharing/") for n in inside), "one folder to drop into AddOns"
-    toc = (pathlib.Path(__file__).resolve().parent.parent / "QuestSharing" / "QuestSharing.toc").read_text().splitlines()
-    for f in [l.strip() for l in toc if l.strip() and not l.startswith("#")]:
-        assert f"QuestSharing/{f}" in inside, f
-    assert "QuestSharing/Bindings.xml" in inside and "QuestSharing/QuestSharing.toc" in inside
+    folders = {n.split("/")[0] for n in inside}
+    assert folders == {"QuestSharing", *TOOL_ADDONS}, "the core and one folder per tool, side by side, to drop into AddOns"
+    for addon in ["QuestSharing", *TOOL_ADDONS]:
+        assert f"{addon}/{addon}.toc" in inside, addon
+        for f in toc_files(addon):
+            assert f"{addon}/{f}" in inside, (addon, f)
+    assert "QuestSharing/Bindings.xml" in inside
     assert not any("test" in n or n.endswith(".py") for n in inside), "no tests in the install package"
-    assert inside == {f"QuestSharing/{n}" for n in names}, "exactly the allowlisted files, nothing else"
+    assert inside == set(names), "exactly the allowlisted files, nothing else"
     try:
         build_release.build(out=out, policy=False)
         assert False, "an existing zip of the same version must not be replaced without --force"
@@ -319,6 +322,50 @@ def test_the_release_zip_is_ready_to_install():
         assert "already exists" in str(e)
     notes = (zpath.parent / "RELEASE_NOTES.md").read_text()
     assert notes.strip().startswith("- ") and "## " not in notes, "only this version's section, as a list"
+
+
+def _fake_addons(tmp, tools):
+    """a core folder plus tool folders, each with a .toc and one file; tools = {name: toc extra lines}"""
+    (tmp / "QuestSharing").mkdir()
+    (tmp / "QuestSharing" / "QuestSharing.toc").write_text("## Interface: 1\n## Version: 0.4.22\n\nCore.lua\n")
+    (tmp / "QuestSharing" / "Core.lua").write_text("-- core\n")
+    for name, extra in tools.items():
+        (tmp / name).mkdir()
+        (tmp / name / (name + ".toc")).write_text("## Interface: 1\n## Version: 0.4.22\n" + extra + "\nTool.lua\n")
+        (tmp / name / "Tool.lua").write_text("-- tool\n")
+
+
+def _plan_in(tmp):
+    import build_release
+    saved = build_release.ROOT, build_release.ADDON
+    build_release.ROOT, build_release.ADDON = tmp, tmp / "QuestSharing"
+    try:
+        return build_release.plan()
+    except SystemExit as e:
+        return str(e)
+    finally:
+        build_release.ROOT, build_release.ADDON = saved
+
+
+def test_the_build_refuses_a_broken_set_of_addon_folders():
+    import tempfile
+    ok = {"QuestSharing_A": "## Dependencies: QuestSharing"}
+    tmp = pathlib.Path(tempfile.mkdtemp()); _fake_addons(tmp, ok)
+    names, skipped = _plan_in(tmp)
+    assert names == ["QuestSharing/Core.lua", "QuestSharing/QuestSharing.toc", "QuestSharing_A/QuestSharing_A.toc", "QuestSharing_A/Tool.lua"]
+    tmp = pathlib.Path(tempfile.mkdtemp()); _fake_addons(tmp, {"QuestSharing_A": ""})
+    assert "must say '## Dependencies: QuestSharing'" in _plan_in(tmp)
+    tmp = pathlib.Path(tempfile.mkdtemp()); _fake_addons(tmp, ok)
+    (tmp / "QuestSharing_A" / "QuestSharing_A.toc").write_text("## Interface: 1\n## Version: 0.4.21\n## Dependencies: QuestSharing\n\nTool.lua\n")
+    assert "is version 0.4.21, the core is 0.4.22" in _plan_in(tmp)
+    tmp = pathlib.Path(tempfile.mkdtemp()); _fake_addons(tmp, ok); (tmp / "QuestSharing_A" / "QuestSharing_A.toc").unlink()
+    assert "has no QuestSharing_A.toc" in _plan_in(tmp)
+    tmp = pathlib.Path(tempfile.mkdtemp()); _fake_addons(tmp, ok); (tmp / "QuestSharing_A" / "Stray.lua").write_text("x")
+    assert "QuestSharing_A/Stray.lua is not in QuestSharing_A.toc" in _plan_in(tmp)
+    tmp = pathlib.Path(tempfile.mkdtemp()); _fake_addons(tmp, {"QuestSharing_A": "## Dependencies: QuestSharing", "QuestSharing_B": "## Dependencies: QuestSharing"})
+    assert "Tool.lua is listed by both QuestSharing_A and QuestSharing_B" in _plan_in(tmp)
+    tmp = pathlib.Path(tempfile.mkdtemp()); _fake_addons(tmp, {"QuestSharing_A": "## Dependencies: QuestSharing\n## SavedVariables: X"})
+    assert "declares saved variables" in _plan_in(tmp)
 
 
 # ---- progressive versions ----------------------------------------------------------------------------------------------
@@ -363,8 +410,7 @@ def test_the_real_changelog_is_newest_first():
 def test_bump_moves_the_unreleased_notes_into_the_next_version():
     import build_release, tempfile
     tmp = pathlib.Path(tempfile.mkdtemp())
-    (tmp / "QuestSharing").mkdir()
-    (tmp / "QuestSharing" / "QuestSharing.toc").write_text("## Interface: 1\n## Version: 0.4.22\nCore.lua\n")
+    _fake_addons(tmp, {"QuestSharing_A": "## Dependencies: QuestSharing"})
     (tmp / "CHANGELOG.md").write_text("# Changelog\n\n## Unreleased\n- new thing\n\n## 0.4.22\n- old\n\n## 0.4.21\n- older\n")
     saved = build_release.ROOT, build_release.ADDON, build_release.git_tags
     build_release.ROOT, build_release.ADDON = tmp, tmp / "QuestSharing"
@@ -372,6 +418,7 @@ def test_bump_moves_the_unreleased_notes_into_the_next_version():
         build_release.git_tags = lambda: ["0.4.21", "0.4.22"]
         assert build_release.bump() == ("0.4.22", "0.4.23")
         assert "## Version: 0.4.23" in (tmp / "QuestSharing" / "QuestSharing.toc").read_text()
+        assert "## Version: 0.4.23" in (tmp / "QuestSharing_A" / "QuestSharing_A.toc").read_text(), "every addon gets the version"
         log = (tmp / "CHANGELOG.md").read_text()
         assert log.index("## Unreleased") < log.index("## 0.4.23") < log.index("- new thing") < log.index("## 0.4.22")
         assert build_release.notes("0.4.23") == "- new thing\n"

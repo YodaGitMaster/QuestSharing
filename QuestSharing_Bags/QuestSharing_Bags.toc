@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Quest Sharing: Bags
+## Notes: Quest marks in bags, bookmarks, selling gray items and arranging the bags. Part of Quest Sharing; needs the Quest Sharing addon.
+## Author: YodaGitMaster
+## Version: 0.4.42
+## Dependencies: QuestSharing
+
+Bags.lua
+BagTools.lua

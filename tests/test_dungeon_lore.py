@@ -9,10 +9,11 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
+from harness import source  # noqa: E402
 from test_dungeon_quests import game
 
 STYLES = ("modern", "classic")
-LORE = ROOT / "QuestSharing" / "DungeonLore.lua"
+LORE = source("DungeonLore.lua")
 CACHE = pathlib.Path("/tmp/ejdata")
 
 spec = importlib.util.spec_from_file_location("build_dungeon_lore", ROOT / "tools" / "build_dungeon_lore.py")

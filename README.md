@@ -475,19 +475,18 @@ its page and section, works right there, and a click on the gold page line opens
 until another switch is on is greyed and says which switch (for example *Wait before arranging automatically* needs
 *Arrange my bags automatically*).
 
-After the addon has loaded, open **Settings > Tools** (or type `/qs tools`) to turn off a tool or one of its
-features without disabling Quest Sharing. For example, turn off quest item buttons without turning off item source
-tips, or turn off spell ranks and keep fishing spots. Your choices are saved automatically and the individual switches
-use the same settings as the feature pages. **Addon version** at the top shows the version WoW has loaded.
-Use **Reload** on the Tools page to fully apply a tool change if it
-leaves a button or game hook behind, or if a tool needs to install a hook again when switched on.
+Every tool is its own addon, so you turn **whole tools** on and off in the game's **AddOns** list (see
+[Modular addon](#modular-addon-one-addon-per-tool)). Open **Settings > Tools** (or type `/qs tools`) to see which tool
+addons are loaded and to switch individual features of a loaded tool, for example quest item buttons without item source
+tips. Your choices are saved automatically and the individual switches use the same settings as the feature pages.
+**Addon version** at the top shows the version WoW has loaded. Click **Reload** after changing the AddOns list.
 
 The categories are grouped by topic:
 
 | Group | Category | What you can change |
 |---|---|---|
 | **Basics** | **General** | Turn the addon on/off, show its minimap button, choose how progress messages are sent, sound |
-| | **Tools** | Switch whole tools or individual features on or off; reload the interface to fully apply tool changes |
+| | **Tools** | Which tool addons are loaded (turn them on or off in the AddOns list), and the switches of their individual features |
 | **Questing** | **Quest markers** | **Show ! above quest enemies**, turn on the enemy health bars those marks need, follow the nearest quest with a waypoint |
 | | **Quest list** | Hide the game's tracker or automatically fill it with nearby quests; choose how many and how long to pause after your own edits |
 | | **Accept & turn in** | Automatically accept quest offers and turn in ready quests; each has its own switch |
@@ -851,12 +850,14 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42), unzip `QuestSharing-<version>.zip` and drop the
-`QuestSharing` folder into `Interface\AddOns`. Or:
-1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
-   the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.
-2. Start the game; on the character screen click **AddOns** and make sure **Quest Sharing** is ticked
-   (tick **Load out of date AddOns** if the game says it is out of date).
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+(`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
+[Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
+1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the
+   `QuestSharing_<Tool>` folders you want into the game's `Interface\AddOns` folder, so you have
+   `...\AddOns\QuestSharing\QuestSharing.toc`, `...\AddOns\QuestSharing_Bags\QuestSharing_Bags.toc` and so on.
+2. Start the game; on the character screen click **AddOns** and make sure **Quest Sharing** and the tools you want
+   (**Quest Sharing: Bags**, ...) are ticked (tick **Load out of date AddOns** if the game says it is out of date).
 3. Optional: install **Questie** too. Quest Sharing only reads its quest database (where quests start, which
    quests come first) for the Quest guide and "Tell them where to get it", and on clients where the game cannot say which creatures your
    quests need, it adds their names (only when Questie's language is the game's: names on screen are in the game's
@@ -871,6 +872,48 @@ Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check
 4. Optional: install [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) for walkable guidance from the Quest guide. Quest Sharing still works without it.
 5. In game type `/qs probe`. It tells you what your game client supports. **If something looks wrong,
    open an issue at https://github.com/YodaGitMaster/QuestSharing/issues and paste that output.**
+
+## Modular addon: one addon per tool
+Quest Sharing is a **core addon plus one addon per tool**. Each tool is a folder with its own `.toc`, so it has its own line
+in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only what you want. Each tool depends on the core.
+
+| Folder | Tool | Needs |
+|---|---|---|
+| `QuestSharing` | **Core**: settings window, saved settings, minimap button, `/qs` commands, key binding names, diagnostics, shared helpers and data | - |
+| `QuestSharing_Sharing` | Quest sharing & party window, progress messages, party map pins, quest invitation, party friends | - |
+| `QuestSharing_Markers` | The ! above quest enemies, object highlights, the ping key | - |
+| `QuestSharing_Tracker` | Quest list helper: nearest quests, the waypoint, hiding the game's tracker | - |
+| `QuestSharing_Automation` | Accept & turn in | - |
+| `QuestSharing_Items` | Quest item buttons and key, item source and gathering tips | - |
+| `QuestSharing_Cleanup` | Bag cleanup | - |
+| `QuestSharing_Bags` | Bag marks, bookmarks, selling gray items, arranging the bags | - |
+| `QuestSharing_Combat` | Fight tools: chat lock, tank aggro on nameplates | - |
+| `QuestSharing_Guide` | The quest route guide, its learned pace, shared camps | - |
+| `QuestSharing_Maps` | World map tools: zone levels, travel links, your trainers, vendor search | - |
+| `QuestSharing_Dungeons` | Dungeon journal and instance loot | - |
+| `QuestSharing_Rewards` | Quest reward browser | - |
+| `QuestSharing_Fishing` | Saved fishing spots | - |
+| `QuestSharing_SpellRanks` | Update spells to the highest rank you know | - |
+| `QuestSharing_Finder` | Party finder and item level | - |
+| `QuestSharing_Quick` | Quick chat ring and its key | - |
+| `QuestSharing_Beta` | Experimental waypoint navigation and the Windows companion data strip | Shortest Path Forever |
+
+- **The core is required.** Without a tool, its settings rows are greyed (they say *Needs the "Quest Sharing: &lt;tool&gt;"
+  addon*), its buttons and `/qs` commands say how to turn it on, and nothing else is affected: any combination of tools works.
+- **Turn tools on or off in the game's AddOns list** (character screen or Game menu > AddOns), then **/reload**. The
+  game cannot unload an addon in play, so the Tools page shows what is loaded rather than offering switches.
+- **To go without a tool for good**, delete its folder. Your saved settings stay in the core (`QuestSharingDB`), so
+  adding the tool back later keeps your choices.
+- **Updating:** replace all folders together; every addon carries the same version number, and `/qs doctor` shows
+  how many of the tool addons are loaded.
+- **Updating from an older single-folder version:** delete the old `QuestSharing` folder first, then copy all the new
+  folders (leftover old `.lua` files would be ignored, but they are clutter). Tools you had switched off in Settings > Tools
+  are named once in chat; turn them off in the AddOns list now. The old `module_<tool>` switches are removed from your
+  saved settings; all other settings and saved data are kept.
+- A few shared helpers live in the core so that tools do not need each other: the Questie reader, optional-tool controls,
+  the equipment window used by Rewards and Dungeons, the journal theme, travel data and the settings window itself. The few
+  tool-to-tool links are optional: for example the Dungeon journal's right-click quest menu comes from *Quest sharing*, and
+  the Quick chat ring's ping slot from *Quest markers*; the missing one is simply left out.
 
 ## Commands (`/qs` or `/questsharing`)
 | Command | What it does |
@@ -1010,6 +1053,7 @@ computer's audio can also take the sound device away from the game.
 ```
 pip install lupa
 python tests/test_questsharing.py     # 68 tests: sharing, replies, announcements, tracker clicks, commands
+python tests/test_modules.py          # 17 tests: one addon per tool; the core alone, each tool alone and every "all but one" load in game order without errors
 python tests/test_features.py         # 96 tests: sync, completion, the Party quests grid, quest-log markers
 python tests/test_triggers.py         # 34 tests: when it shares (once per join / new member / new quest), no nagging
 python tests/test_tracker.py          # 29 tests: the tracker follows you (distance and zone modes)
@@ -1063,46 +1107,51 @@ The fragment contains eight illustrative Westfall steps exported from the actual
 mini mode, lock and waypoint preview; it is not the live game or the character's real quest log.
 
 ## Files
+The addon is a core folder plus one folder per tool (see [Modular addon](#modular-addon-one-addon-per-tool)); each file
+below lives in the folder named in its path. Every tool file starts with `local ADDON, ns = "QuestSharing", QuestSharingNS`,
+the core's namespace (`Core.lua` sets that global), and `ns.inModule("<tool>")`, which also marks the tool as loaded.
+
 | File | Purpose |
 |---|---|
+| `QuestSharing/Modules.lua`, `QuestSharing_<Tool>/QuestSharing_<Tool>.toc` | the list of tools, which are loaded, and one `.toc` per tool addon (`## Dependencies: QuestSharing`) |
 | `QuestSharing/Compat.lua` | the only place that knows classic vs modern APIs |
 | `QuestSharing/Core.lua` | settings, timers, events, chat queue, `/qs` commands |
-| `QuestSharing/Share.lua` | party detection, the push queue, reading the game's replies, announcing quests in common |
-| `QuestSharing/Sync.lua` | addon-to-addon protocol: hello, full quest list, updates (see the header of the file) |
-| `QuestSharing/Progress.lua` | notices finished quests, announces them, sends changes to synced players |
-| `QuestSharing/Panel.lua` | the "Party quests" grid (nearest 5 quests x party members) and the quest-log markers |
-| `QuestSharing/Track.lua` | keeps the quest tracker on the quests nearest to you (distance or zone mode); can hide the game's tracker |
-| `QuestSharing/Highlight.lua` | quest icons over creatures on their nameplates, and the game-settings helper |
+| `QuestSharing_Sharing/Share.lua` | party detection, the push queue, reading the game's replies, announcing quests in common |
+| `QuestSharing_Sharing/Sync.lua` | addon-to-addon protocol: hello, full quest list, updates (see the header of the file) |
+| `QuestSharing_Sharing/Progress.lua` | notices finished quests, announces them, sends changes to synced players |
+| `QuestSharing_Sharing/Panel.lua` | the "Party quests" grid (nearest 5 quests x party members) and the quest-log markers |
+| `QuestSharing_Tracker/Track.lua` | keeps the quest tracker on the quests nearest to you (distance or zone mode); can hide the game's tracker |
+| `QuestSharing_Markers/Highlight.lua` | quest icons over creatures on their nameplates, and the game-settings helper |
 | `QuestSharing/Diagnostics.lua` | the error log, `/qs doctor` and the copyable report window |
 | `QuestSharing/MinimapButton.lua` | the minimap button |
 | `build_release.py`, `CHANGELOG.md` | builds `dist/QuestSharing-<version>.zip` from the .toc allowlist (plus `Bindings.xml`) and verifies it; versions must progress one step from the last `vX.Y.Z` tag (`--bump` starts the next release, `--check` writes nothing, `--force` rebuilds a tagged version) |
-| `QuestSharing/Quick.lua`, `QuestSharing/Bindings.xml` | the quick chat ring, its placeholders, the message commands and the key binding |
-| `QuestSharing/Friends.lua` | (beta) adds party members to your friends list, with safeguards |
-| `QuestSharing/ItemLevel.lua` | item levels of other players: inspect nearby, remember 14 days, ask/share with Quest Sharing users |
-| `QuestSharing/LFGFinderUI.lua` | the party finder picker (roles, classes per role, lowest item level, Find) |
-| `QuestSharing/LFGInvite.lua` | party finder: one click searches, solo players with the chosen roles are invited |
-| `QuestSharing/QuestItems.lua` | usable quest items: icons next to the quests in the tracker and the item key |
-| `QuestSharing/Bags.lua` | quest items marked in the bags: gold for quests of this zone, blue for quests elsewhere |
-| `QuestSharing/QuestCleanup.lua` | on-demand leftover quest item review and confirmed per-stack bag deletion |
-| `QuestSharing/Ping.lua` | the ping key: Attack ping on the nearest quest creature, "look here" on quest objects, anti-spam |
-| `QuestSharing/Menu.lua` | the right-click menu of the Party quests window |
+| `QuestSharing_Quick/Quick.lua`, `QuestSharing/Bindings.xml` | the quick chat ring, its placeholders, the message commands and the key binding |
+| `QuestSharing_Sharing/Friends.lua` | (beta) adds party members to your friends list, with safeguards |
+| `QuestSharing_Finder/ItemLevel.lua` | item levels of other players: inspect nearby, remember 14 days, ask/share with Quest Sharing users |
+| `QuestSharing_Finder/LFGFinderUI.lua` | the party finder picker (roles, classes per role, lowest item level, Find) |
+| `QuestSharing_Finder/LFGInvite.lua` | party finder: one click searches, solo players with the chosen roles are invited |
+| `QuestSharing_Items/QuestItems.lua` | usable quest items: icons next to the quests in the tracker and the item key |
+| `QuestSharing_Bags/Bags.lua` | quest items marked in the bags: gold for quests of this zone, blue for quests elsewhere |
+| `QuestSharing_Cleanup/QuestCleanup.lua` | on-demand leftover quest item review and confirmed per-stack bag deletion |
+| `QuestSharing_Markers/Ping.lua` | the ping key: Attack ping on the nearest quest creature, "look here" on quest objects, anti-spam |
+| `QuestSharing_Sharing/Menu.lua` | the right-click menu of the Party quests window |
 | `QuestSharing/Questie.lua` | reads Questie's quest database (when installed): where a quest starts, which quests come first, where objectives are done and quests turned in |
-| `QuestSharing/Fishing.lua` | optional world-map water markers, saved water editor and AnglerAtlas zone summaries |
-| `QuestSharing/Rewards.lua` | optional QuestieDB equipment rewards, filters, item comparisons and quest routes |
+| `QuestSharing_Fishing/Fishing.lua` | optional world-map water markers, saved water editor and AnglerAtlas zone summaries |
+| `QuestSharing_Rewards/Rewards.lua` | optional QuestieDB equipment rewards, filters, item comparisons and quest routes |
 | `QuestSharing/EquipmentUI.lua` | one equipment window, shared item type/slot/level/stat filters, item cards and inline details |
-| `QuestSharing/SpellRanks.lua` | opt-in highest learned spell ranks on existing normal action-bar buttons |
+| `QuestSharing_SpellRanks/SpellRanks.lua` | opt-in highest learned spell ranks on existing normal action-bar buttons |
 | `QuestSharing/TravelData.lua` | typed-in dungeon entrances, boat/zeppelin/tram stops and routes, and flight-master towns per faction |
-| `QuestSharing/TrainerIndex.lua` | one background scan of QuestieDB for class/profession trainers, and which of them are yours |
-| `QuestSharing/CampMap.lua` | the Quest guide's shared camps: world-map circles (blue = 2+ quests) and the camps table |
-| `QuestSharing/TravelMap.lua` | world-map pins for dungeons and transports, hover lines and the closest town per faction |
-| `QuestSharing/ZoneLevels.lua` | native outdoor-zone questing ranges, click-through map badges and hover panel |
+| `QuestSharing_Maps/TrainerIndex.lua` | one background scan of QuestieDB for class/profession trainers, and which of them are yours |
+| `QuestSharing_Guide/CampMap.lua` | the Quest guide's shared camps: world-map circles (blue = 2+ quests) and the camps table |
+| `QuestSharing_Maps/TravelMap.lua` | world-map pins for dungeons and transports, hover lines and the closest town per faction |
+| `QuestSharing_Maps/ZoneLevels.lua` | native outdoor-zone questing ranges, click-through map badges and hover panel |
 | `QuestSharing/OptionalUI.lua` | shared controls for the optional tools |
-| `QuestSharing/Adventure.lua` | role-play quest invitation preview and chat preparation in a chosen channel |
-| `QuestSharing/Loot.lua` | searchable instance loot, encounter sources, AtlasLoot adapter and partial QuestieDB fallback |
-| `QuestSharing/Marker.lua` | positions on the world map, a pin where a teammate found the items |
-| `QuestSharing/Team.lua` | "picked up a quest someone has - let's do it together?" (once per quest, not for shared ones) |
-| `QuestSharing/QuestAutomation.lua` | optional quest acceptance and safe quest turn-ins |
+| `QuestSharing_Sharing/Adventure.lua` | role-play quest invitation preview and chat preparation in a chosen channel |
+| `QuestSharing_Dungeons/Loot.lua` | searchable instance loot, encounter sources, AtlasLoot adapter and partial QuestieDB fallback |
+| `QuestSharing_Sharing/Marker.lua` | positions on the world map, a pin where a teammate found the items |
+| `QuestSharing_Sharing/Team.lua` | "picked up a quest someone has - let's do it together?" (once per quest, not for shared ones) |
+| `QuestSharing_Automation/QuestAutomation.lua` | optional quest acceptance and safe quest turn-ins |
 | `QuestSharing/Style.lua` | one classic WoW menu look for every window (opaque stone inside the gold dialog border, red panel buttons, recessed edit boxes, check boxes, chat colours) and the good-news sound |
 | `QuestSharing/Settings.lua` | the sidebar settings window (plain explanations, direct choices, scrolling, key capture) with the message editor, and the options entry |
-| `QuestSharing/Status.lua` | the status message, tracker / link hooks, `/qs probe` |
+| `QuestSharing_Sharing/Status.lua` | the status message, tracker / link hooks, `/qs probe` |
 | `tests/` | the Lua 5.1 test harness with a WoW API mock, and the two test files |

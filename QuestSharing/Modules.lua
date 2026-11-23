@@ -1,169 +1,161 @@
--- Modules.lua: tools the player can switch off in Settings > Tools.
--- A switched-off module keeps its code loaded (the game cannot unload Lua), but:
---   * its event handlers and timers do not run (Core.lua ns.on / ns.after check ns.moduleOn),
---   * its /qs commands and its open/command/toggle/refresh entry points say it is off,
---   * its settings rows are dimmed with "Has no effect until ... is on".
--- Hooks on game frames are installed from those event handlers, so after a /reload an off module installs nothing.
--- Each module file says which module it belongs to with ns.inModule("<id>") right after its first line;
--- files without it (Compat, Core, Style, Settings, shared UI and data) are the always-on core.
+-- Modules.lua: every tool is its own addon, so the player turns tools on and off in the game's AddOns list.
+--   core   QuestSharing/            settings, saved data, shared helpers and UI (this folder)
+--   tools  QuestSharing_<Tool>/     one folder per entry of ns.MODULES; its .toc says "## Dependencies: QuestSharing"
+-- A tool file reaches the core namespace through the global QuestSharingNS (Core.lua) and says which tool it belongs
+-- to with ns.inModule("<id>") right after its first lines; that also marks the tool as loaded. While a tool is not
+-- loaded:
+--   * its /qs commands say how to turn it on (ns.commandAllowed),
+--   * its Settings rows are dimmed and their buttons and status lines only say so (Settings.lua),
+--   * the core, the minimap button, Diagnostics and the key bindings skip it.
+-- Files without a tag (Compat, Core, Style, Settings, shared UI and data) are the always-loaded core.
 local ADDON, ns = ...
 
--- id, the Settings label, what it covers, the ns tables / ns functions that are its entry points, its /qs commands
+-- id, the AddOns list folder, its title (the AddOns list shows "Quest Sharing: <title>"), what it covers,
+-- the switches the Tools page links to, its /qs commands
 ns.MODULES = {
-    { id = "sharing", title = "Quest sharing & party window",
+    { id = "sharing", addon = "QuestSharing_Sharing", title = "Quest sharing & party window",
       switches = { "auto", "shareNew", "chat", "announce", "pickup", "sync", "markers", "panel", "click", "link", "friends", "mapPins", "teamWaypoint" },
       desc = "Share quests with your party, the Party quests window, party progress messages, party map pins, quest invitations and party friends.",
-      apis = { "adventure" }, fns = { "shareClick", "addPartyFriends", "refreshMapPins" },
-      commands = { "share", "stop", "friends", "panel", "adventure" } },
-    { id = "markers", title = "Quest markers & pings",
+      commands = { "share", "stop", "friends", "panel", "adventure", "probe" } },
+    { id = "markers", addon = "QuestSharing_Markers", title = "Quest markers & pings",
       switches = { "markMobs", "highlightCVars", "ping", "pingObjects" },
       desc = "The ! above quest enemies, object highlights and the ping key.",
-      apis = { "ping" }, fns = { "highlightCommand", "setPingKey" },
       commands = { "highlight", "ping", "pingkey" } },
-    { id = "tracker", title = "Quest list helper",
+    { id = "tracker", addon = "QuestSharing_Tracker", title = "Quest list helper",
       switches = { "near", "nearPin", "hideTracker" },
       desc = "Tracks your nearest quests automatically, the nearest-quest waypoint and hiding the game's quest list.",
-      fns = { "nearCommand", "applyTrackerHidden" }, commands = { "near" } },
-    { id = "automation", title = "Accept & turn in",
+      commands = { "near" } },
+    { id = "automation", addon = "QuestSharing_Automation", title = "Accept & turn in",
       switches = { "autoAcceptQuests", "autoCompleteQuests" },
       desc = "Accepts quest offers and finishes safe turn-ins for you (each still has its own switch)." },
-    { id = "items", title = "Quest items & item tips",
+    { id = "items", addon = "QuestSharing_Items", title = "Quest items & item tips",
       switches = { "questItems", "itemSources" },
-      desc = "Quest item buttons and key, bag cleanup, and item source and gathering tips.",
-      apis = { "itemSources", "gatherSources" }, fns = { "refreshQuestItems", "setItemKey" },
+      desc = "Quest item buttons and key, and item source and gathering tips.",
       commands = { "itemkey", "gather" } },
-    { id = "cleanup", parent = "items", title = "Bag cleanup",
+    { id = "cleanup", addon = "QuestSharing_Cleanup", title = "Bag cleanup",
       desc = "Review leftover quest items before deleting them.",
-      apis = { "questCleanup" }, commands = { "cleanup" },
-      onChange = function(on) if not on then ns.questCleanup.close() end end },
-    { id = "bags", title = "Bags",
+      commands = { "cleanup" } },
+    { id = "bags", addon = "QuestSharing_Bags", title = "Bags",
       switches = { "bagMarks", "bagBookmarks", "autoSellGray", "autoSortBags" },
       desc = "Quest marks in bags, bookmarks, selling gray items and arranging the bags.",
-      apis = { "bagTools" }, fns = { "refreshBagMarks" }, commands = { "sort", "bookmarks" } },
-    { id = "combat", title = "Fight tools",
+      commands = { "sort", "bookmarks" } },
+    { id = "combat", addon = "QuestSharing_Combat", title = "Fight tools",
       switches = { "chatLock", "aggroPlates" },
-      desc = "The chat box lock during fights and the tank aggro numbers on nameplates.",
-      apis = { "chatLock", "aggro" } },
-    { id = "guide", title = "Quest guide",
+      desc = "The chat box lock during fights and the tank aggro numbers on nameplates." },
+    { id = "guide", addon = "QuestSharing_Guide", title = "Quest guide",
       switches = { "questPlanner", "campMap" },
       desc = "The quest route guide, its learned pace and the shared camps on the map.",
-      apis = { "questPlanner", "questGuidance", "campMap" }, commands = { "plan" } },
-    { id = "maps", title = "World map tools",
+      commands = { "plan" } },
+    { id = "maps", addon = "QuestSharing_Maps", title = "World map tools",
       switches = { "zoneLevels", "travelMap", "myTrainers", "vendorSearch" },
       desc = "Zone levels, dungeon entrances and travel links, your trainers and the vendor search on the world map.",
-      apis = { "vendorMap", "travelMap", "zoneLevels", "trainerIndex" }, commands = { "map" } },
-    { id = "dungeons", title = "Dungeon journal & loot",
+      commands = { "map" } },
+    { id = "dungeons", addon = "QuestSharing_Dungeons", title = "Dungeon journal & loot",
       desc = "Dungeon quests, bosses, maps, the get-them-all route and the instance loot search.",
-      apis = { "dungeonQuests", "loot", "dungeonRoute", "bossPortraitResolver" },
       commands = { "dungeons", "dungeonquests", "loot", "bossdump" } },
-    { id = "rewards", title = "Quest reward browser",
-      desc = "The catalogue of quest reward equipment.", apis = { "rewards" }, commands = { "rewards" } },
-    { id = "professions", title = "Fishing & spell ranks",
+    { id = "rewards", addon = "QuestSharing_Rewards", title = "Quest reward browser",
+      desc = "The catalogue of quest reward equipment.", commands = { "rewards" } },
+    { id = "professions", addon = "QuestSharing_Fishing", title = "Fishing",
       switches = { "fishingMap" },
-      desc = "Saved fishing spots and upgrading spells on your action bars to learned ranks.",
-      apis = { "fishing" }, commands = { "fishing" } },
-    { id = "spellRanks", parent = "professions", title = "Spell ranks",
+      desc = "Saved fishing spots on the world map.",
+      commands = { "fishing" } },
+    { id = "spellRanks", addon = "QuestSharing_SpellRanks", title = "Spell ranks",
       switches = { "autoSpellRanks" },
-      desc = "Update spells on your action bars to the highest rank you know.",
-      apis = { "spellRanks" },
-      onChange = function(on) if on then ns.spellRanks.settingChanged() end end },
-    { id = "finder", title = "Party finder & item level",
+      desc = "Update spells on your action bars to the highest rank you know." },
+    { id = "finder", addon = "QuestSharing_Finder", title = "Party finder & item level",
       switches = { "lfgWatch", "ilvlInspect", "ilvlShare" },
       desc = "Inviting players from the game's party finder and remembering item levels.",
-      apis = { "lfgInvite", "lfgFinder", "itemLevel" }, commands = { "lfg", "finder", "ilvl" } },
-    { id = "quick", title = "Quick chat ring",
+      commands = { "lfg", "finder", "ilvl" } },
+    { id = "quick", addon = "QuestSharing_Quick", title = "Quick chat ring",
       switches = { "quick" },
-      desc = "The quick chat ring and its key.", apis = { "quick" }, fns = { "quickCommand", "setQuickKey" },
-      commands = { "quick", "key" } },
+      desc = "The quick chat ring and its key.", commands = { "quick", "key" } },
+    { id = "beta", addon = "QuestSharing_Beta", title = "Beta waypoint navigation",
+      switches = { "betaWaypointNavigation", "betaControlTelemetry" },
+      desc = "Experimental: walking routes to your map waypoint and the data strip for the separate Windows companion." },
 }
 
--- settings rows / tabs that belong to one module (Settings.lua dims them while it is off)
+-- settings rows / tabs that belong to one tool (Settings.lua dims them while it is not loaded)
 ns.MODULE_TABS = { objectives = "markers", actions = "markers", tracker = "tracker", dialogs = "automation",
                    items = "items", bags = "bags", sharing = "sharing", party = "sharing", finder = "finder",
-                   quick = "quick", maps = "maps", guide = "guide" }
+                   quick = "quick", maps = "maps", guide = "guide", beta = "beta" }
 ns.MODULE_KEYS = { chatLock = "combat", chatLockNotice = "combat", aggroPlates = "combat",
                    bagMarks = "bags", itemSources = "items", vendorSearch = "maps", fishingMap = "professions",
                    autoSpellRanks = "spellRanks", mapPins = "sharing", teamWaypoint = "sharing",
                    routeAllFlights = "dungeons", nearPin = "tracker" }
 
-ns.moduleById, ns.moduleCommand = {}, {}
+local loaded = {}
+ns.moduleById, ns.moduleByAddon, ns.moduleCommand = {}, {}, {}
 for _, m in ipairs(ns.MODULES) do
-    m.key = "module_" .. m.id
     ns.moduleById[m.id] = m
+    ns.moduleByAddon[m.addon] = m
     for _, c in ipairs(m.commands or {}) do ns.moduleCommand[c] = m.id end
-    ns.defaults[m.key] = true          -- every tool is on by default
-    if ns.db[m.key] == nil then ns.db[m.key] = true end
 end
 
--- the module the file being loaded (or the handler / timer running now) belongs to; nil = core
-function ns.inModule(id) ns.currentModule = id end
+-- the tool the file being loaded (or the handler / timer running now) belongs to; nil = core.
+-- A tool file calling this is the proof that its addon is loaded.
+function ns.inModule(id)
+    ns.currentModule = id
+    if id then loaded[id] = true end
+end
 
--- unknown ids and the core (nil) are always on
+-- is this tool's addon loaded? unknown ids and the core (nil) always are
 function ns.moduleOn(id)
-    local m = id and ns.moduleById[id]
-    return not m or (ns.db[m.key] ~= false and ns.moduleOn(m.parent))
+    return not (id and ns.moduleById[id]) or loaded[id] == true
+end
+
+-- "loaded", "off" (installed, not loaded: off in the AddOns list or needs /reload) or "missing" (folder not installed)
+function ns.moduleState(id)
+    local m = ns.moduleById[id]
+    if not m or loaded[id] then return "loaded" end
+    local info = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
+    if info then
+        local ok, _, _, _, _, reason = pcall(info, m.addon)
+        if ok and reason == "MISSING" then return "missing" end
+    end
+    return "off"
 end
 
 function ns.moduleOffText(id)
     local m = ns.moduleById[id]
-    if m and m.parent and not ns.moduleOn(m.parent) then m = ns.moduleById[m.parent] end
-    return string.format("%s is switched off (Settings > Tools). Switch it on there; some changes need /reload.", m and m.title or tostring(id))
+    if not m then return tostring(id) .. " is not loaded." end
+    if ns.moduleState(id) == "missing" then
+        return string.format("%s is not installed: copy the %s folder into Interface\\AddOns, then restart the game.", m.title, m.addon)
+    end
+    return string.format("%s is not loaded. Turn on \"Quest Sharing: %s\" in the game's AddOns list, then /reload.", m.title, m.title)
 end
 
--- /qs <cmd>: false (and a message) when the command belongs to a module that is off
+-- Is this addon name ours: the core or one of its tool addons? (The game names the addon whose code made a call, e.g.
+-- "QuestSharing_Sharing" in ADDON_ACTION_BLOCKED.)
+function ns.isOurAddon(name)
+    return name == ADDON or (type(name) == "string" and string.sub(name, 1, #ADDON + 1) == ADDON .. "_"
+        and ns.moduleByAddon[name] ~= nil)
+end
+
+-- /qs <cmd>: false (and a message) when the command belongs to a tool that is not loaded
 function ns.commandAllowed(cmd)
     local id = ns.moduleCommand[cmd]
     if id and not ns.moduleOn(id) then ns.print(ns.moduleOffText(id)); return false end
     return true
 end
 
--- Entry points of an off module: what the player asked for says it is off; background refreshes do nothing.
-local LOUD = { open = true, toggle = true, command = true, show = true }
-local QUIET = { refresh = true, settingChanged = true, applySettings = true, masterChanged = true }
-local function gate(id, fn, loud)
-    return function(...)
-        if not ns.moduleOn(id) then
-            if loud then ns.print(ns.moduleOffText(id)) end
-            return nil
-        end
-        return fn(...)
-    end
-end
-local wrapped = false
-function ns.wrapModuleEntryPoints()
-    if wrapped then return end
-    wrapped = true
+-- Before tools were addons, the Tools page of the settings saved one switch per tool (module_<id>). Those switches are gone: say once
+-- which tools were off and where to turn them off now, then forget the old values.
+function ns.forgetModuleSwitches()
+    local d, wasOff = ns.db, {}
     for _, m in ipairs(ns.MODULES) do
-        for _, name in ipairs(m.apis or {}) do
-            local t = ns[name]
-            if type(t) == "table" then
-                for fname in pairs(LOUD) do if type(t[fname]) == "function" then t[fname] = gate(m.id, t[fname], true) end end
-                for fname in pairs(QUIET) do if type(t[fname]) == "function" then t[fname] = gate(m.id, t[fname], false) end end
-            end
-        end
-        for _, name in ipairs(m.fns or {}) do
-            if type(ns[name]) == "function" then ns[name] = gate(m.id, ns[name], name ~= "refreshBagMarks"
-                and name ~= "refreshQuestItems" and name ~= "applyTrackerHidden" and name ~= "refreshMapPins") end
-        end
+        if d["module_" .. m.id] == false then wasOff[#wasOff + 1] = m end
     end
-end
-
--- Settings > Tools: one switch per module. Off takes effect at once for events and commands;
--- what the module already drew or hooked goes away with /reload.
-function ns.moduleChanged(key, value)
-    for _, m in ipairs(ns.MODULES) do
-        if m.key == key then
-            for _, tool in ipairs(ns.MODULES) do
-                if tool.onChange and (tool == m or tool.parent == m.id) then tool.onChange(ns.moduleOn(tool.id)) end
-            end
-            if m.parent and not ns.moduleOn(m.parent) and value then
-                ns.print(ns.moduleOffText(m.parent))
-            else
-                local reload = m.parent and "" or " Use Reload in Tools (or type /reload) to apply it fully."
-                ns.print(string.format("%s %s.%s", m.title, value and "switched on" or "switched off", reload))
-            end
-            return true
-        end
+    for k in pairs(d) do
+        if type(k) == "string" and string.sub(k, 1, 7) == "module_" then d[k] = nil end
     end
-    return false
+    if #wasOff == 0 then return end
+    ns.after(8, function()                  -- the tool addons load after our ADDON_LOADED: check them later
+        local off = {}
+        for _, m in ipairs(wasOff) do
+            if loaded[m.id] then off[#off + 1] = "\"Quest Sharing: " .. m.title .. "\"" end
+        end
+        if #off == 0 then return end
+        ns.print("Tools are now separate addons. You had switched off " .. table.concat(off, ", ") ..
+            ": turn them off in the game's AddOns list (the Tools page of the settings no longer has these switches).")
+    end)
 end

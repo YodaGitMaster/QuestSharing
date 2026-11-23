@@ -7,11 +7,12 @@ import subprocess
 import sys
 import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import source  # noqa: E402
 from test_loot import game
 
 STYLES = ("modern", "classic")
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-LUA = ROOT / "QuestSharing" / "DungeonBossData.lua"
+LUA = source("DungeonBossData.lua")
 GEN = ROOT / "tools" / "build_boss_data.py"
 DISPLAYS = pathlib.Path("/tmp/ejdata/f_CreatureDisplayInfo.csv")
 BOSSES = pathlib.Path("/tmp/bossdata/bosses.json")

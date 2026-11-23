@@ -2,6 +2,7 @@
 import pathlib
 import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import source  # noqa: E402
 from test_dungeon_quests import game
 from test_loot import click
 
@@ -54,7 +55,7 @@ def test_card_art_table_covers_every_dungeon_with_the_crop(style):
     assert g.eval("(NS.journalTheme.cardArt('Ruins of Lordaeron'))") == 7963782
     assert g.eval("(NS.journalTheme.cardArt(99999))") is None
     for name in ("JournalTheme.lua", "DungeonHomeUI.lua"):   # client art only, never the other addon's media
-        assert "ForeverDungeonJournal" not in (pathlib.Path(__file__).resolve().parent.parent / "QuestSharing" / name).read_text()
+        assert "ForeverDungeonJournal" not in (source(name)).read_text()
 
 
 def test_card_art_is_checked_where_the_client_can_tell(style):

@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Quest Sharing: Dungeon journal & loot
+## Notes: Dungeon quests, bosses, maps, the get-them-all route and the instance loot search. Part of Quest Sharing; needs the Quest Sharing addon.
+## Author: YodaGitMaster
+## Version: 0.4.42
+## Dependencies: QuestSharing
+
+JournalItems.lua
+Loot.lua
+DungeonQuestData.lua
+DungeonLore.lua
+DungeonBossData.lua
+BossPortraitResolver.lua
+DungeonRoute.lua
+DungeonQuests.lua
+DungeonHomeUI.lua
+DungeonBossesUI.lua
+DungeonMapUI.lua
+DungeonRouteUI.lua

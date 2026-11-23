@@ -3,6 +3,7 @@ Route page (summary, numbered steps, pins, flight-path check box, Refresh)."""
 import pathlib
 import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import source  # noqa: E402
 from test_dungeon_quests import game, plain
 from test_loot import click
 
@@ -293,9 +294,8 @@ def test_route_page_says_when_the_planner_failed(style):
 def test_lua_files_compile(style):
     from lupa.lua51 import LuaRuntime
     lua=LuaRuntime()
-    root=pathlib.Path(__file__).resolve().parent.parent/"QuestSharing"
     for name in ("DungeonMapUI.lua","DungeonRouteUI.lua"):
-        ok,err=lua.eval("function(c,n) local f,e=loadstring(c,n);return f~=nil,e end")((root/name).read_text(),name)
+        ok,err=lua.eval("function(c,n) local f,e=loadstring(c,n);return f~=nil,e end")(source(name).read_text(),name)
         assert ok, err
 
 

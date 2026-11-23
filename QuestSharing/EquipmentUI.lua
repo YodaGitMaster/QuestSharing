@@ -13,6 +13,31 @@ local function font(text,size,r,g,b)
     if r and text.SetTextColor then text:SetTextColor(r,g,b) end
 end
 E.font=font -- shared with the Dungeon quests details panel
+
+-- Native item metadata (name, quality, slot, class / subclass), shared by the quest rewards and instance loot tools.
+local function get(kind, id, key) return ns.questie.get(kind, id, key) end
+local SLOT = { INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_CLOAK = "Back",
+    INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest", INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands", INVTYPE_WAIST = "Waist",
+    INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet", INVTYPE_FINGER = "Finger", INVTYPE_TRINKET = "Trinket",
+    INVTYPE_WEAPON = "Weapon", INVTYPE_2HWEAPON = "Weapon", INVTYPE_WEAPONMAINHAND = "Weapon",
+    INVTYPE_WEAPONOFFHAND = "Offhand", INVTYPE_SHIELD = "Offhand", INVTYPE_HOLDABLE = "Offhand",
+    INVTYPE_RANGED = "Ranged", INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged", INVTYPE_RELIC = "Ranged" }
+
+function ns.itemInfo(id)
+    local fn = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not fn then return nil end
+    local ok, name, link, quality, level, required, _, _, _, loc, texture, _, kind, sub = pcall(fn, id)
+    if not ok or not name then return nil end
+    local dbKind = tonumber((get("item", id, "class")))
+    kind = tonumber(kind) or dbKind
+    sub = tonumber(sub)
+    if sub == nil and (dbKind == 2 or dbKind == 4) then sub = tonumber((get("item", id, "subClass"))) end
+    if (not kind or kind == 0) and SLOT[loc] then
+        kind = (SLOT[loc] == "Weapon" or (SLOT[loc] == "Ranged" and loc ~= "INVTYPE_RELIC")) and 2 or 4
+    end
+    return { name = name, link = link, quality = quality, level = level, required = required, slot = SLOT[loc], texture = texture, kind = kind, sub = sub }
+end
+
 function E.text(parent,value,x,y,width)
     local text=U.text(parent,value,x,y,width)
     font(text,12,0.91,0.84,0.67)
@@ -463,7 +488,9 @@ local function build()
     if host.plate then host.plate:SetWidth(430) end
     for i, key in ipairs({ "quests", "dungeons", "dungeonQuests" }) do
         tabs[key] = E.button(host, tabNames[key], 184, function()
-            if key == "quests" then ns.rewards.open() elseif key == "dungeons" then ns.loot.open() else ns.dungeonQuests.open() end
+            -- each page is a separate tool addon (Rewards, Dungeons): one that is not loaded says how to turn it on
+            local api = (key == "quests" and ns.rewards) or (key == "dungeons" and ns.loot) or (key == "dungeonQuests" and ns.dungeonQuests)
+            if api then api.open() else ns.print(ns.moduleOffText(key == "quests" and "rewards" or "dungeons")) end
         end)
         tabs[key]:SetPoint("TOPLEFT", host, "TOPLEFT", 24 + (i-1)*194, -40)
     end

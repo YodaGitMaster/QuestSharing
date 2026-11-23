@@ -1,12 +1,20 @@
 <Bindings>
+    <!-- The functions come from the tool addons QuestSharing_Quick and QuestSharing_Finder; a key does nothing
+         (but says how to turn the tool on) while its tool is not loaded. -->
     <Binding name="QUESTSHARING_QUICKCHAT" header="QUESTSHARING" runOnUp="true">
-        if keystate == "down" then
+        if not QuestSharing_QuickDown then
+            if keystate == "down" and QuestSharingNS then QuestSharingNS.print(QuestSharingNS.moduleOffText("quick")) end
+        elseif keystate == "down" then
             QuestSharing_QuickDown()
         else
             QuestSharing_QuickUp()
         end
     </Binding>
     <Binding name="QUESTSHARING_LFGSCAN" header="QUESTSHARING">
-        QuestSharing_LFGScan()
+        if QuestSharing_LFGScan then
+            QuestSharing_LFGScan()
+        elseif QuestSharingNS then
+            QuestSharingNS.print(QuestSharingNS.moduleOffText("finder"))
+        end
     </Binding>
 </Bindings>

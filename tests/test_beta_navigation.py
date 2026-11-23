@@ -160,10 +160,11 @@ def test_missing_or_bad_waypoint_api_and_zero_coordinates():
 
 
 def test_saved_opt_in_and_independence_from_other_modules():
+    from harness import TOOL_ADDONS
     g = Game("classic", SETUP + '''
         PIN_AT(.1,.2)
-        QuestSharingDB={betaWaypointNavigation=true,module_maps=false,module_guide=false}
-    ''', fresh=True)
+        QuestSharingDB={betaWaypointNavigation=true}
+    ''', fresh=True, tools=[a for a in TOOL_ADDONS if a not in ("QuestSharing_Maps", "QuestSharing_Guide")])   # Beta needs neither
     g.start()
     assert g.eval("#CALLS") == 1
     g.fire("PLAYER_ENTERING_WORLD")

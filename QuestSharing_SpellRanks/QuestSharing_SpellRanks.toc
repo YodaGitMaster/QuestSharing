@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Quest Sharing: Spell ranks
+## Notes: Update spells on your action bars to the highest rank you know. Part of Quest Sharing; needs the Quest Sharing addon.
+## Author: YodaGitMaster
+## Version: 0.4.42
+## Dependencies: QuestSharing
+
+SpellRanks.lua

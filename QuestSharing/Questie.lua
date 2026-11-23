@@ -409,16 +409,27 @@ function Q.me()
         faction = (group == "Alliance" and "A") or (group == "Horde" and "H") or nil }
 end
 
+-- Do race / class masks a and b share a bit? Arithmetic rather than bit.band: Forever race masks include bits above
+-- the 32-bit range. Here in the core (not in the Rewards tool) so quest checks work without that tool's addon.
+function ns.maskOverlaps(a, b)
+    a, b = tonumber(a) or 0, tonumber(b) or 0
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then return true end
+        a, b = math.floor(a / 2), math.floor(b / 2)
+    end
+    return false
+end
+
 -- scope = { raceMask, classMask, level, slack, noMax }: a nil member is not checked. Returns nil (keep) or why it is skipped:
 -- "character" (other race, faction or class), "level" (needs more than level + slack), "overlevel" (past its maximum).
 function Q.questGate(id, scope)
     if scope.raceMask then
         local races = tonumber((field("quest", id, "requiredRaces"))) or 0
-        if races > 0 and not ns.rewards.overlaps(races, scope.raceMask) then return "character" end
+        if races > 0 and not ns.maskOverlaps(races, scope.raceMask) then return "character" end
     end
     if scope.classMask then
         local classes = tonumber((field("quest", id, "requiredClasses"))) or 0
-        if classes > 0 and not ns.rewards.overlaps(classes, scope.classMask) then return "character" end
+        if classes > 0 and not ns.maskOverlaps(classes, scope.classMask) then return "character" end
     end
     if scope.level then
         if (tonumber((field("quest", id, "requiredLevel"))) or 0) > scope.level + (scope.slack or 0) then return "level" end
@@ -690,7 +701,7 @@ function Q.futureCharacterGate(id, skipReputation)
         local required = tonumber((field("quest",id,key))) or 0
         if required > 0 then
             if not masks[key] then return "unknown", "Character restriction cannot be verified" end
-            if not ns.rewards.overlaps(required, masks[key]) then
+            if not ns.maskOverlaps(required, masks[key]) then
                 return "blocked", key=="requiredClasses" and "Wrong class for this quest" or "Wrong race or faction for this quest"
             end
         end

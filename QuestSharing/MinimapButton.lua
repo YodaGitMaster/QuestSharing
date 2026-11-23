@@ -60,12 +60,16 @@ local function newButton(name, texture)
     return b
 end
 
--- one shortcut: a title, a line of help, and what a click does (looked up at click time, the modules load later)
-local function shortcut(slot, name, texture, title, help, run)
+-- one shortcut: a title, a line of help, what a click does (looked up at click time, the tool addons load later)
+-- and the tool it opens (Modules.lua: a tool that is not loaded says how to turn it on)
+local function shortcut(slot, name, texture, title, help, run, tool)
     local b = newButton(name, texture)
     if not b then return nil end
     b.slot = slot
-    b:SetScript("OnClick", function() if not run() then ns.print(title .. " is not available") end end)
+    b:SetScript("OnClick", function()
+        if tool and not ns.moduleOn(tool) then ns.print(ns.moduleOffText(tool))
+        elseif not run() then ns.print(title .. " is not available") end
+    end)
     b:SetScript("OnEnter", function(self)
         if GameTooltip then
             pcall(function()
@@ -84,17 +88,17 @@ local function buildShortcuts()
     if #shortcuts > 0 then return end
     shortcut(1, "QuestSharingGuideButton", "Interface\\Icons\\INV_Misc_Map_01", "Quest guide",
         "Click: open the Quest guide (route for this zone).",
-        function() local P = ns.questPlanner; if P and P.open then P.open(); return true end end)
+        function() local P = ns.questPlanner; if P and P.open then P.open(); return true end end, "guide")
     shortcut(2, "QuestSharingDungeonButton", "Interface\\Icons\\INV_Misc_Key_03", "Dungeon quests",
         "Click: browse dungeon quests, pickups and chains.",
-        function() local D = ns.dungeonQuests; if D and D.open then D.open(); return true end end)
+        function() local D = ns.dungeonQuests; if D and D.open then D.open(); return true end end, "dungeons")
     -- party finder: left click opens the picker (roles, classes, Find), right click the settings
     local f = shortcut(3, "QuestSharingFinderButton", "Interface\\Icons\\INV_Misc_Spyglass_03", "Party finder",
         "", function() return true end)
     if f then
         f:SetScript("OnClick", function(_, which)
             local L = ns.lfgInvite
-            if not L then return ns.print("Party finder is not available") end
+            if not L then return ns.print(ns.moduleOffText("finder")) end
             if which == "RightButton" then
                 ns.toggleSettings(true, "finder")
             elseif ns.lfgFinder then ns.lfgFinder.toggle() else L.scan() end
@@ -120,7 +124,8 @@ local function build()
     b.slot = 0
     b:SetScript("OnClick", function(_, which)
         if which == "RightButton" then
-            if ns.db.panel and ns.closePanel then ns.closePanel() else ns.setSetting("panel", not ns.db.panel) end
+            if not ns.moduleOn("sharing") then ns.print(ns.moduleOffText("sharing"))      -- the Party quests window's tool
+            elseif ns.db.panel and ns.closePanel then ns.closePanel() else ns.setSetting("panel", not ns.db.panel) end
         else ns.toggleSettings() end
     end)
     b:SetScript("OnEnter", function(self)
@@ -154,9 +159,12 @@ function ns.minimapLines()
         else
             lines[#lines + 1] = S.GREY .. "Not in a party|r"
         end
-        lines[#lines + 1] = "Tracker: " .. (d.near and (S.GREEN .. "follows you|r") or (S.GREY .. "off|r"))
-        local key = ns.quickKeyName and ns.quickKeyName()
-        lines[#lines + 1] = "Quick chat key: " .. (key and (S.GOLD .. key .. "|r") or (S.RED .. "not set|r - Settings > Quick chat"))
+        lines[#lines + 1] = "Tracker: " .. ((not ns.moduleOn("tracker") and (S.GREY .. "not loaded|r"))
+            or (d.near and (S.GREEN .. "follows you|r")) or (S.GREY .. "off|r"))
+        if ns.moduleOn("quick") then
+            local key = ns.quickKeyName and ns.quickKeyName()
+            lines[#lines + 1] = "Quick chat key: " .. (key and (S.GOLD .. key .. "|r") or (S.RED .. "not set|r - Settings > Quick chat"))
+        end
         local errors = d.errors and #d.errors or 0
         if errors > 0 then lines[#lines + 1] = S.RED .. errors .. (errors == 1 and " problem" or " problems") .. " recorded|r - /qs errors" end
     end

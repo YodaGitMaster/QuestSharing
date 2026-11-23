@@ -4,6 +4,7 @@ import pathlib
 import re
 import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import source  # noqa: E402
 from test_optional import game as rewards_game
 from test_loot import game as loot_game, click
 from test_dungeon_quests import game as dungeon_game, HOVER_DATA, hover, tooltip, chain_text, plain, filters, rows_by_id, border_on
@@ -237,10 +238,10 @@ def test_quest_rewards_has_no_switch_of_its_own(style):
 
 # ---- UX-64 / UX-74: Bag cleanup names QuestieDB and the backpack ---------------------------------------------
 def test_bag_cleanup_names_questiedb_like_the_settings_card():
-    text = (ROOT / "QuestSharing" / "QuestCleanup.lua").read_text()
+    text = source("QuestCleanup.lua").read_text()
     assert "Questie data is required" not in text and "missing from Questie." not in text
     assert "QuestieDB is required" in text and '"Backpack"' in text
-    bags = (ROOT / "QuestSharing" / "Bags.lua").read_text()
+    bags = source("Bags.lua").read_text()
     assert 'r.here and "in this zone"' in bags
 
 
@@ -304,7 +305,7 @@ def test_spell_rank_messages_use_plain_words(style):
     g.eval("NS.spellRanks.update")(True)
     out = "\n".join(g.printed())
     assert "could not read your cursor" in out and "The client" not in out, out
-    text = (ROOT / "QuestSharing" / "SpellRanks.lua").read_text()
+    text = source("SpellRanks.lua").read_text()
     assert "spell-book/action-bar APIs" not in text and "has any client errors" not in text
     assert "spell ranks paused until /reload" in text
 

@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Quest Sharing: World map tools
+## Notes: Zone levels, dungeon entrances and travel links, your trainers and the vendor search on the world map. Part of Quest Sharing; needs the Quest Sharing addon.
+## Author: YodaGitMaster
+## Version: 0.4.42
+## Dependencies: QuestSharing
+
+VendorMap.lua
+TrainerIndex.lua
+TravelMap.lua
+ZoneLevels.lua

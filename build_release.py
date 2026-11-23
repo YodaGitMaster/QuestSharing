@@ -7,16 +7,25 @@
                                        start the next release: raise ## Version in the .toc and turn the CHANGELOG's
                                        "## Unreleased" notes into that version's section (default: patch)
 
-What ships (nothing else can get in):
-  * every file listed in QuestSharing/QuestSharing.toc,
-  * QuestSharing.toc itself,
-  * Bindings.xml (the game loads it by name, so the .toc does not list it).
-Everything else in the QuestSharing/ folder (.DS_Store, notes, scratch files, sub-folders) is skipped and reported.
-Everything outside QuestSharing/ (tests, tools, context, docs, dist) is never looked at.
+The addon is modular: a core folder plus one folder per tool, each a separate addon in the game's AddOns list.
+  QuestSharing/            the core (settings, saved data, shared helpers)
+  QuestSharing_<Tool>/     one tool; its .toc says "## Dependencies: QuestSharing". Delete a folder (or leave it
+                           switched off in the AddOns list) to go without that tool.
+The zip holds all of these folders side by side, ready to drop into Interface/AddOns.
+
+What ships (nothing else can get in), per addon folder:
+  * every file listed in its <Folder>.toc,
+  * the .toc itself,
+  * Bindings.xml of the core (the game loads it by name, so the .toc does not list it).
+Everything else in those folders (.DS_Store, notes, scratch files, sub-folders) is skipped and reported.
+Everything outside them (tests, tools, context, docs, dist) is never looked at.
 
 The build stops when:
-  * the .toc lists a file that is missing, listed twice, or spelled with different capitals than on disk,
-  * a .lua/.xml file sits in the folder that the game would never load (not in the .toc),
+  * a .toc lists a file that is missing, listed twice, or spelled with different capitals than on disk,
+  * a .lua/.xml file sits in an addon folder that the game would never load (not in its .toc),
+  * a QuestSharing_* folder has no .toc, or a tool's .toc does not depend on QuestSharing, or its
+    Version / Interface differs from the core's (the AddOns list would show a mixed-up set),
+  * the same file name is listed by two addons (they would share one name in tracebacks and tests),
   * CHANGELOG.md has no section for the .toc version,
   * the version does not progress by exactly one step from the last release (git tag vX.Y.Z): the next one is
     X.Y.(Z+1), X.(Y+1).0 or (X+1).0.0; a version that already has a tag, one that skips ahead or goes back, a
@@ -36,16 +45,36 @@ import subprocess
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent
-ADDON = ROOT / "QuestSharing"
-TOP = "QuestSharing"                          # the one folder inside the zip: what goes into Interface/AddOns
-TOC = "QuestSharing.toc"
-LOADED_BY_NAME = ("Bindings.xml",)            # shipped although the .toc does not list them
+ADDON = ROOT / "QuestSharing"                 # the core addon folder
+TOP = "QuestSharing"                          # its name: the core's folder inside the zip, what goes into Interface/AddOns
+TOC = "QuestSharing.toc"                      # the core's .toc (the version is read from it)
+LOADED_BY_NAME = ("Bindings.xml",)            # shipped with the core although its .toc does not list them
+
+
+def addon_dirs():
+    """The core first, then every QuestSharing_<Tool> folder next to it (sorted); a folder without a .toc is a
+    mistake, found by plan()."""
+    tools = sorted(p for p in ROOT.glob(TOP + "_*") if p.is_dir())
+    return [ADDON] + tools
+
+
+def toc_of(folder):
+    return folder / (folder.name + ".toc")
 CODE_SUFFIXES = (".lua", ".xml")              # a file like this that is not shipped is a mistake, not clutter
 STAMP = (2000, 1, 1, 0, 0, 0)                 # fixed so builds are reproducible
 
 
-def toc_text():
-    return (ADDON / TOC).read_text()
+def toc_text(folder=None):
+    return (toc_of(folder) if folder else ADDON / TOC).read_text()
+
+
+def toc_header(text, field):
+    m = re.search(r"^## %s:\s*(.*)$" % re.escape(field), text, re.M)
+    return m.group(1).strip() if m else None
+
+
+def toc_listed(text):
+    return [l.strip() for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
 
 
 def version():
@@ -165,8 +194,10 @@ def bump(kind="patch"):
         raise SystemExit("CHANGELOG.md has nothing under '## Unreleased' to release")
     a, b, c = cur
     new = fmt({"patch": (a, b, c + 1), "minor": (a, b + 1, 0), "major": (a + 1, 0, 0)}[kind])
-    toc = ADDON / TOC
-    toc.write_text(re.sub(r"^(## Version:\s*)\S+", lambda m: m.group(1) + new, toc.read_text(), count=1, flags=re.M))
+    for folder in addon_dirs():                       # the core and every tool addon carry the same version
+        toc = toc_of(folder)
+        if toc.is_file():
+            toc.write_text(re.sub(r"^(## Version:\s*)\S+", lambda m: m.group(1) + new, toc.read_text(), count=1, flags=re.M))
     log = ROOT / "CHANGELOG.md"
     log.write_text(re.sub(r"^## Unreleased[ \t]*$", "## Unreleased\n\n## " + new, log.read_text(), count=1, flags=re.M))
     problems = version_problems(new, tags, changelog_titles(), dist_versions())
@@ -181,62 +212,85 @@ def unreleased_lines():
 
 
 def plan():
-    """Return (shipped names in zip order, skipped names). Raises SystemExit on any inconsistency."""
-    listed = [l.strip() for l in toc_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
-    on_disk = {p.name for p in ADDON.iterdir()}
-    problems = []
-    seen = set()
-    for f in listed:
-        if f in seen:
-            problems.append(f"listed twice in the .toc: {f}")
-        seen.add(f)
-        if f not in on_disk:
-            near = [n for n in on_disk if n.lower() == f.lower()]
-            problems.append(f"the .toc lists {f}, which is missing" + (f" (the folder has {near[0]}: wrong capitals)" if near else ""))
-        elif not (ADDON / f).is_file():
-            problems.append(f"the .toc lists {f}, which is not a file")
-    shipped = set(listed) | {TOC} | {n for n in LOADED_BY_NAME if n in on_disk}
-    orphans = sorted(n for n in on_disk - shipped if n.endswith(CODE_SUFFIXES) and (ADDON / n).is_file())
-    for n in orphans:
-        problems.append(f"{n} is in the folder but not in the .toc: the game would never load it (add it or delete it)")
+    """Return (shipped paths 'Folder/name' in zip order, skipped paths). Raises SystemExit on any inconsistency."""
+    problems, shipped, skipped, owner = [], set(), [], {}
+    core_toc = toc_text()
+    core_version, core_interface = toc_header(core_toc, "Version"), toc_header(core_toc, "Interface")
+    for folder in addon_dirs():
+        name = folder.name
+        if not toc_of(folder).is_file():
+            problems.append(f"{name}/ has no {name}.toc: the game would not see it as an addon (add one or delete the folder)")
+            continue
+        text = toc_text(folder)
+        listed = toc_listed(text)
+        on_disk = {p.name for p in folder.iterdir()}
+        seen = set()
+        for f in listed:
+            if f in seen:
+                problems.append(f"{name}.toc lists {f} twice")
+            seen.add(f)
+            if f in owner and owner[f] != name:
+                problems.append(f"{f} is listed by both {owner[f]} and {name}")
+            owner[f] = name
+            if f not in on_disk:
+                near = [n for n in on_disk if n.lower() == f.lower()]
+                problems.append(f"{name}.toc lists {f}, which is missing" + (f" ({name}/ has {near[0]}: wrong capitals)" if near else ""))
+            elif not (folder / f).is_file():
+                problems.append(f"{name}.toc lists {f}, which is not a file")
+        mine = set(listed) | {name + ".toc"} | ({n for n in LOADED_BY_NAME if n in on_disk} if folder == ADDON else set())
+        for n in sorted(on_disk - mine):
+            if n.endswith(CODE_SUFFIXES) and (folder / n).is_file():
+                problems.append(f"{name}/{n} is not in {name}.toc: the game would never load it (add it or delete it)")
+        if folder != ADDON:
+            deps = [d.strip() for d in (toc_header(text, "Dependencies") or toc_header(text, "RequiredDeps") or "").split(",")]
+            if deps != [TOP]:
+                problems.append(f"{name}.toc must say '## Dependencies: {TOP}' (it says {deps})")
+            if toc_header(text, "Version") != core_version:
+                problems.append(f"{name}.toc is version {toc_header(text, 'Version')}, the core is {core_version}")
+            if toc_header(text, "Interface") != core_interface:
+                problems.append(f"{name}.toc has Interface {toc_header(text, 'Interface')}, the core has {core_interface}")
+            if toc_header(text, "SavedVariables"):
+                problems.append(f"{name}.toc declares saved variables: the settings live in the core")
+        shipped |= {f"{name}/{n}" for n in mine if n in on_disk or n == name + ".toc"}
+        skipped += [f"{name}/{n}" for n in sorted(on_disk - mine)]
     if problems:
         raise SystemExit("cannot build:\n  - " + "\n  - ".join(problems))
-    skipped = sorted(on_disk - shipped)
-    return sorted(shipped), skipped
+    return sorted(shipped), sorted(skipped)
 
 
 def write_zip(target, names):
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:
-            info = zipfile.ZipInfo(f"{TOP}/{n}", STAMP)
+            info = zipfile.ZipInfo(n, STAMP)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            z.writestr(info, (ADDON / n).read_bytes())
+            z.writestr(info, (ROOT / n).read_bytes())
 
 
 def verify(source, names):
-    """Open the finished zip again; it must hold exactly the planned files, unchanged, under one folder."""
+    """Open the finished zip again; it must hold exactly the planned files, unchanged, in the addon folders."""
+    folders = {f.name for f in addon_dirs()}
     with zipfile.ZipFile(source) as z:
         bad = z.testzip()
         if bad:
             raise SystemExit(f"verify failed: corrupt member {bad}")
         got = z.namelist()
-        want = [f"{TOP}/{n}" for n in names]
         if len(got) != len(set(got)):
             raise SystemExit("verify failed: duplicate entries in the zip")
-        if sorted(got) != sorted(want):
-            extra, lost = sorted(set(got) - set(want)), sorted(set(want) - set(got))
+        if sorted(got) != sorted(names):
+            extra, lost = sorted(set(got) - set(names)), sorted(set(names) - set(got))
             raise SystemExit(f"verify failed: unexpected {extra}, missing {lost}")
         for n in got:
-            if n.startswith("/") or ".." in n.split("/") or not n.startswith(TOP + "/"):
+            if n.startswith("/") or ".." in n.split("/") or n.split("/")[0] not in folders or n.count("/") != 1:
                 raise SystemExit(f"verify failed: bad path {n}")
         for n in names:
-            if z.read(f"{TOP}/{n}") != (ADDON / n).read_bytes():
+            if z.read(n) != (ROOT / n).read_bytes():
                 raise SystemExit(f"verify failed: {n} in the zip differs from the source")
-        listed = [l.strip() for l in z.read(f"{TOP}/{TOC}").decode().splitlines() if l.strip() and not l.startswith("#")]
-        lost = [f for f in listed if f"{TOP}/{f}" not in got]
-        if lost:
-            raise SystemExit(f"verify failed: the zip's .toc lists files it does not contain: {lost}")
+        for folder in folders:
+            listed = toc_listed(z.read(f"{folder}/{folder}.toc").decode())
+            lost = [f for f in listed if f"{folder}/{f}" not in got]
+            if lost:
+                raise SystemExit(f"verify failed: the zip's {folder}.toc lists files it does not contain: {lost}")
 
 
 def build(check=False, force=False, out=None, policy=True):
@@ -281,8 +335,9 @@ if __name__ == "__main__":
         raise SystemExit(0)
     ver, zpath, names, skipped, data = build(check=args.check, force=args.force)
     verb = "checked (nothing written)" if args.check else "built " + zpath.relative_to(ROOT).as_posix()
-    print(f"{verb}: version {ver}, {len(names)} files, {len(data) // 1024} KB, sha256 {hashlib.sha256(data).hexdigest()}")
-    print(f"skipped in {TOP}/: {', '.join(skipped) if skipped else 'nothing'}")
+    folders = sorted({n.split("/")[0] for n in names})
+    print(f"{verb}: version {ver}, {len(folders)} addon folders, {len(names)} files, {len(data) // 1024} KB, sha256 {hashlib.sha256(data).hexdigest()}")
+    print(f"skipped in the addon folders: {', '.join(skipped) if skipped else 'nothing'}")
     n = unreleased_lines()
     if n:
         print(f"warning: CHANGELOG.md has {n} lines under '## Unreleased'; the zip ships the current code but "

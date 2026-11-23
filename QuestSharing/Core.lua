@@ -2,6 +2,15 @@
 local ADDON, ns = ...
 local C = ns.compat
 
+-- Every tool is its own addon (the QuestSharing_<Tool> folders, see Modules.lua). WoW gives each addon its own
+-- private table, so the tool addons reach this namespace through this one global.
+QuestSharingNS = ns
+ns.hooks = ns.hooks or {}       -- game frames we hooked (Diagnostics reads it even when no tool is loaded)
+-- Key Bindings names for Bindings.xml (also in this folder); the keys say so while their tool is not loaded
+BINDING_HEADER_QUESTSHARING = "Quest Sharing"
+BINDING_NAME_QUESTSHARING_QUICKCHAT = "Quick chat wheel (hold, point, release or click)"
+BINDING_NAME_QUESTSHARING_LFGSCAN = "Party finder: search and invite"
+
 ns.defaults = {
     dbVersion = 3,
     enabled = true,     -- master switch
@@ -269,7 +278,7 @@ frame:SetScript("OnUpdate", function(_, dt)
         local t = timers[i]
         if t and now >= t.at then
             table.remove(timers, i)
-            if not ns.moduleOn or ns.moduleOn(t.mod) then       -- a switched-off module's timers are dropped
+            if not ns.moduleOn or ns.moduleOn(t.mod) then       -- only a loaded tool's timers (Modules.lua)
                 local run = { from = t.from }
                 ns.running = run
                 ns.currentModule = t.mod
@@ -308,7 +317,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     local outerMod = eventDepth > 0 and ns.currentModule or nil   -- at the top no stale tag from the last loaded file
     eventDepth = eventDepth + 1
     for _, h in ipairs(list) do
-        if not ns.moduleOn or ns.moduleOn(h.mod) then              -- a switched-off module hears nothing
+        if not ns.moduleOn or ns.moduleOn(h.mod) then              -- only a loaded tool's handlers (Modules.lua)
             ns.currentModule = h.mod
             local fn = h.fn
             local ok, err = xpcall(function() return fn(event, unpack(args, 1, n)) end, withStack)
@@ -324,6 +333,25 @@ frame:SetScript("OnEvent", function(_, event, ...)
     end
 end)
 
+-- Code that needs the saved settings: it runs at our ADDON_LOADED, and at once when a tool addon loads after it
+-- (WoW loads the tool addons after this one, often after our ADDON_LOADED has already fired).
+local onLoad = {}
+local function runLoaded(h)
+    ns.currentModule = h.mod
+    local ok, err = xpcall(h.fn, withStack)
+    ns.currentModule = nil
+    if not ok then logFailure("ADDON_LOADED", err) end
+end
+function ns.whenLoaded(fn)
+    local h = { fn = fn, mod = ns.currentModule }
+    onLoad[#onLoad + 1] = h
+    if ns.loaded then
+        local mod = ns.currentModule
+        runLoaded(h)
+        ns.currentModule = mod          -- still loading that tool's files
+    end
+end
+
 ns.on("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     ns.newInstall = (QuestSharingDB == nil) or (next(QuestSharingDB) == nil)
@@ -334,7 +362,9 @@ ns.on("ADDON_LOADED", function(_, name)
     QuestSharingDB.dbVersion = ns.defaults.dbVersion
     QuestSharingDB.itemButton, QuestSharingDB.itemButtonPos = nil, nil     -- the on-screen item button was removed
     ns.db = QuestSharingDB
-    if ns.wrapModuleEntryPoints then ns.wrapModuleEntryPoints() end   -- every file is loaded now
+    ns.loaded = true
+    if ns.forgetModuleSwitches then ns.forgetModuleSwitches() end
+    for _, h in ipairs(onLoad) do runLoaded(h) end
     if ns.refreshSettings then ns.refreshSettings() end
 end)
 
@@ -442,13 +472,12 @@ function ns.setSetting(key, value)
     local d = ns.db
     if key == "debug" and not value then ns.log("setting", "debug = false (the log stops here)") end
     ns.log("setting", tostring(key) .. " = " .. tostring(value))
-    if key == "near" then
+    if key == "near" and ns.setNear then
         ns.setNear(value)                         -- saves / restores the tracker list itself
     else
         d[key] = value
         if (key == "betaWaypointNavigation" or key == "enabled") and ns.betaNavigation then ns.betaNavigation.settingChanged() end
         if (key == "betaControlTelemetry" or key == "betaWaypointNavigation" or key == "enabled") and ns.betaTelemetry then ns.betaTelemetry.settingChanged() end
-        if ns.moduleChanged and ns.moduleChanged(key, value) and ns.refreshSettings then ns.refreshSettings() end
         if key == "debug" and value and ns.logSession then ns.logSession("debug log on") end
         if PARTY_CHAT[key] and value and d.mode ~= "send" then ns.print(sendNote(key)) end
         if (key == "fishingMap" or key == "enabled") and ns.fishing then ns.fishing.refresh() end
@@ -480,7 +509,7 @@ function ns.setSetting(key, value)
             end
             ns.blockedFeatures.chat = nil
         end
-        if key == "enabled" and not value then ns.stopShare("switched off") end
+        if key == "enabled" and not value and ns.stopShare then ns.stopShare("switched off") end
         if key == "markers" and ns.refreshQuestLog then ns.refreshQuestLog() end
         if (key == "panel" or key == "panelCombat" or key == "panelSolo") and ns.syncPanelVisibility then ns.syncPanelVisibility() end
         if key == "panelScale" and ns.applyPanelScale then ns.applyPanelScale() end
@@ -536,7 +565,7 @@ local help = {
     "/qs plan all|xp|budget <minutes>|selected <quest IDs or names>  what the route aims for: complete zone, quest XP/hour, time limit, chosen quests",
     "/qs plan range|unrestricted   only green and yellow quests, or every level  |  /qs plan why|options|debug   report, Quest guide settings, full details",
     "/qs settings         open the settings window (click a line to switch it on or off)",
-    "/qs tools            turn addon tools and individual features on or off",
+    "/qs tools            which tool addons are loaded (turn them on or off in the AddOns list) and their switches",
     "/qs status           the main switches in one line  |  /qs help   this list",
     "/qs map              the world map switches and where they are in the settings",
     "/qs share            share your quests in this area with the party now",

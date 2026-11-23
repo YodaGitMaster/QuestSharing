@@ -73,7 +73,7 @@ end
 
 ns.settingTabs = {
     { id = "general", group = "Basics", title = "General", intro = "Start here: turn the addon on, show its minimap button and choose how messages are sent." },
-    { id = "tools", title = "Tools", intro = "Switch off a whole tool or just one feature. Use Reload if an old button or game hook stays active." },
+    { id = "tools", title = "Tools", intro = "Each tool is its own addon: turn whole tools on or off in the game's AddOns list. Here you see which are loaded, with shortcuts to their switches." },
     { id = "objectives", group = "Questing", title = "Quest markers", intro = "Add ! above quest enemies and help find your next quest objective." },
     { id = "tracker", title = "Quest list", intro = "Choose which quests appear in the game's quest list on the right of your screen." },
     { id = "dialogs", title = "Accept & turn in", intro = "Let the addon accept quest offers or finish ready quests when you talk to an NPC." },
@@ -468,15 +468,15 @@ ns.settingRows = {
     { tab = "browser", kind = "header", label = "Quests, gear and dungeons" },
     { tab = "browser", kind = "action", label = "Find quest rewards for your class", title = "Quest rewards", button = "Browse rewards",
       desc = "Find quest equipment for your class, level and faction, then see how to start each quest.",
-      note = "Requires QuestieDB. Hover over equipment to compare it with yours.",
+      note = "Requires QuestieDB. Hover over equipment to compare it with yours.", module = "rewards",
       action = function() ns.rewards.open() end },
     { tab = "browser", kind = "action", label = "Search instance loot and who drops it", title = "Instance drops", button = "Browse drops",
       desc = "Search equipment by item, boss or dungeon and see who drops it.",
-      note = "AtlasLoot provides full encounter tables; QuestieDB is a partial fallback.",
+      note = "AtlasLoot provides full encounter tables; QuestieDB is a partial fallback.", module = "dungeons",
       action = function() ns.loot.open() end },
     { tab = "browser", kind = "action", label = "Find quests by dungeon", title = "Dungeon quests", button = "Dungeon quests",
       desc = "Find quests for a dungeon, including outside pickups, prerequisites and follow-ups.",
-      note = "Requires QuestieDB. Filter by faction, class and level.",
+      note = "Requires QuestieDB. Filter by faction, class and level.", module = "dungeons",
       action = function() ns.dungeonQuests.open() end },
     { tab = "browser", kind = "bool", key = "routeAllFlights", label = "Dungeon route: assume I know all flight paths", title = "Dungeon route",
       desc = "The Get them all route in Dungeon quests normally uses only the flight paths you have learned. Turn on to plan as if you knew them all.",
@@ -521,29 +521,7 @@ ns.settingRows = {
 
 }
 
--- Party finder: one switch per role and class (the finder window's class buttons, saved in ns.db.lfgClassOff)
-do
-    local L, at = ns.lfgInvite, nil
-    for i, row in ipairs(ns.settingRows) do if row.which == "lfg" then at = i end end
-    if L and L.ROLE_CLASSES and at then
-        local ROLES = { { "healer", "healers" }, { "tank", "tanks" }, { "dps", "damage dealers" } }
-        local function className(c)
-            local n = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[c]
-            return n or (string.sub(c, 1, 1) .. string.lower(string.sub(c, 2)))
-        end
-        local add = { { tab = "finder", kind = "header", label = "Classes to invite" } }
-        for _, r in ipairs(ROLES) do
-            local role, plural = r[1], r[2]
-            for _, c in ipairs(L.ROLE_CLASSES[role] or {}) do
-                add[#add + 1] = { tab = "finder", kind = "bool", label = "Invite " .. className(c) .. " " .. plural, lfgRole = role, lfgClass = c, needs = ({ healer = "lfgHealer", tank = "lfgTank", dps = "lfgDps" })[role],
-                    desc = "Turn off to skip " .. className(c) .. " players signed up as " .. ({ healer = "healer", tank = "tank", dps = "damage dealer" })[role] .. ".",
-                    get = function() return L.classAllowed(role, c) end,
-                    set = function(on) L.setClass(role, c, on); if ns.lfgFinder and ns.lfgFinder.refresh then ns.lfgFinder.refresh() end end }
-            end
-        end
-        for k, row in ipairs(add) do table.insert(ns.settingRows, at + k, row) end
-    end
-end
+-- Party finder: one switch per role and class: added by the Party finder tool itself (LFGInvite.lua), which loads later.
 
 -- Tools shows shortcuts to switches on other pages, not separate saved values.
 do
@@ -555,12 +533,16 @@ do
         info = function() return ns.version ~= "?" and ns.version or "Unknown" end,
         desc = "The version of Quest Sharing that WoW has loaded." }
     rows[#rows + 1] = { tab = "tools", kind = "action", label = "Apply tool changes", button = "Reload",
-        keywords = "module reload", desc = "Reloads the interface so tools you switched off are fully gone and tools you switched on start.",
+        keywords = "module reload addon addons list",
+        desc = "Each tool is its own addon. Turn tools on or off in the game's AddOns list (Game menu > AddOns, or AddOns on the character screen), then click Reload.",
         action = function() if ReloadUI then ReloadUI() end end }
+    local STATE = { loaded = "Loaded", off = "Not loaded: off in the AddOns list (or turned on there without a reload yet)",
+                    missing = "Not installed: its folder is missing from Interface\\AddOns" }
     for _, m in ipairs(ns.MODULES or {}) do
-        if not m.parent then rows[#rows + 1] = { tab = "tools", kind = "header", label = m.title } end
-        rows[#rows + 1] = { tab = "tools", kind = "bool", key = m.key, keywords = "module tool " .. m.id,
-            label = m.parent and m.title or ("Enable " .. m.title), module = m.parent, desc = m.desc }
+        rows[#rows + 1] = { tab = "tools", kind = "header", label = m.title }
+        rows[#rows + 1] = { tab = "tools", kind = "info", label = "Quest Sharing: " .. m.title, keywords = "module tool addon " .. m.id .. " " .. m.addon,
+            info = function() return STATE[ns.moduleState(m.id)] end,
+            desc = m.desc .. " Folder: " .. m.addon .. "." }
         for _, key in ipairs(m.switches or {}) do
             local row = assert(switches[key], "Missing tool switch: " .. key)
             rows[#rows + 1] = { tab = "tools", kind = "bool", sourceKey = key, module = m.id,
@@ -572,6 +554,25 @@ end
 
 for _, row in ipairs(ns.settingRows) do
     row.card = row.card == true or ((row.tab == "optional" or row.tab == "browser" or row.title ~= nil) and row.kind ~= "header")
+end
+
+-- the tool (Modules.lua) a row belongs to, nil = core
+local function rowTool(row)
+    return row.module or (row.key and ns.MODULE_KEYS and ns.MODULE_KEYS[row.key])
+        or (row.sourceKey and ns.MODULE_KEYS and ns.MODULE_KEYS[row.sourceKey]) or (ns.MODULE_TABS and ns.MODULE_TABS[row.tab])
+end
+ns.settingTool = rowTool
+-- Every tool is its own addon and loads after this file. A row of a tool that is not loaded stays visible (dimmed, see
+-- needsOff) but its button / custom switch only says how to turn the tool on, and its status line says it is not loaded.
+for _, row in ipairs(ns.settingRows) do
+    local id = rowTool(row)
+    if id and ns.moduleById and ns.moduleById[id] then
+        local action, info, get, set = row.action, row.info, row.get, row.set
+        if action then row.action = function(...) if ns.moduleOn(id) then return action(...) end ns.print(ns.moduleOffText(id)) end end
+        if info then row.info = function(...) if ns.moduleOn(id) then return info(...) end return "Not loaded" end end
+        if get then row.get = function(...) if ns.moduleOn(id) then return get(...) end return false end end
+        if set then row.set = function(...) if ns.moduleOn(id) then return set(...) end ns.print(ns.moduleOffText(id)) end end
+    end
 end
 
 local function limit(v) if type(v) == "function" then return v() end return v end
@@ -800,7 +801,12 @@ local function stopCapture()
     if capture then capture:EnableKeyboard(false); capture:Hide() end
 end
 
+-- the tool (Modules.lua) each key belongs to: a key of a tool that is not loaded cannot be set
+local KEY_TOOL = { ping = "markers", item = "items", lfg = "finder", quick = "quick" }
+
 function ns.captureKey(which)
+    local tool = KEY_TOOL[which or "quick"]
+    if tool and not ns.moduleOn(tool) then return ns.print(ns.moduleOffText(tool)) end
     if InCombatLockdown and InCombatLockdown() then return ns.print("key bindings cannot be changed in combat") end
     W.captureFor = which
     if not capture then
@@ -1009,7 +1015,7 @@ local function buildEditor(parent)
     ed.routeButtons = {}
     local TITLES = { auto = "Auto", nearby = "Nearby", say = "/s Say", yell = "/y Yell", party = "/p Party", whisper = "/w Whisper" }
     local rx = 56
-    for _, r in ipairs(ns.QUICK_ROUTES) do
+    for _, r in ipairs(ns.QUICK_ROUTES or {}) do          -- nil while the Quick chat tool is not loaded (editor hidden)
         local btn = clickable(f, 80, 16, function() ns.editorRoute(r) end)
         btn:SetPoint("TOPLEFT", f, "TOPLEFT", rx, -378)
         local t = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1026,12 +1032,12 @@ end
 
 -- tabs and rows ---------------------------------------------------------------------------------------------------------
 -- the switch a row depends on (row.needs = a setting key): its label, and whether it is off now
+-- (a row of a tool that is not loaded: the tool's title, and true)
 local function needsOff(row)
-    local mod = row.module or (row.key and ns.MODULE_KEYS and ns.MODULE_KEYS[row.key]) or (ns.MODULE_TABS and ns.MODULE_TABS[row.tab])
+    local mod = rowTool(row)
     if mod and ns.moduleOn and not ns.moduleOn(mod) then
         local owner = ns.moduleById[mod]
-        if owner.parent and not ns.moduleOn(owner.parent) then owner = ns.moduleById[owner.parent] end
-        return owner.title
+        return owner and owner.title or tostring(mod), true
     end
     if not row.needs or ns.db[row.needs] then return nil end
     for _, r in ipairs(ns.settingRows) do if r.key == row.needs and r.kind == "bool" then return r.label end end
@@ -1041,8 +1047,9 @@ ns.settingNeedsOff = needsOff
 local function description(row)
     local help = row.help and row.help[ns.db[row.key]]
     local text = help or row.desc or ""
-    local need = needsOff(row)
-    if need then text = text .. " |cffff8040Has no effect until \"" .. need .. "\" is on.|r"
+    local need, tool = needsOff(row)
+    if tool then text = text .. " |cffff8040Needs the \"Quest Sharing: " .. need .. "\" addon: turn it on in the game's AddOns list, then reload.|r"
+    elseif need then text = text .. " |cffff8040Has no effect until \"" .. need .. "\" is on.|r"
     elseif row.inactiveNote and row.inactive and row.inactive(ns.db) then text = text .. " |cffff8040" .. row.inactiveNote .. "|r" end
     return text
 end
@@ -1252,7 +1259,7 @@ function ns.refreshSettings()
         W.intro:SetText(HELP .. (found > 0 and (found .. (found == 1 and " setting matches" or " settings match") .. ". Click a gold page line to open that page, or a category on the left to leave the search.")
             or "Nothing matches. Try one word, such as bags, key, map, party, chat or sound.") .. "|r")
     end
-    if W.tab == "quick" and not searching then
+    if W.tab == "quick" and not searching and ns.moduleOn("quick") then      -- the editor needs the Quick chat tool
         ed.frame:ClearAllPoints()
         ed.frame:SetPoint("TOPLEFT", W.rowBody, "TOPLEFT", 0, -(y + 12))
         ed.frame:Show()

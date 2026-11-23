@@ -3,7 +3,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from harness import Game  # noqa: E402
+from harness import Game, SOURCE  # noqa: E402
 
 STYLES = ("modern", "classic")
 BOOLS = ["enabled", "auto", "shareNew", "click", "link", "sync", "markers", "panel", "panelSolo", "near", "mapPins", "teamWaypoint", "quickSend"]
@@ -834,9 +834,8 @@ def test_every_settings_path_in_the_code_names_a_real_page(style):
     import re
     g = fresh(style)
     titles = {g.eval("NS.settingTabs[%d].title" % i) for i in range(1, int(g.eval("#NS.settingTabs")) + 1)}
-    root = pathlib.Path(__file__).resolve().parent.parent / "QuestSharing"
     bad = []
-    for f in root.glob("*.lua"):
+    for f in SOURCE.values():                       # every shipped .lua file, core and tool addons
         for m in re.finditer(r"Settings > ([A-Z][A-Za-z&' ]+?)(?= >|[.,:)\"]| \(|$| Show| for| first| changed)", f.read_text(), re.M):
             name = m.group(1).strip()
             if name not in titles:

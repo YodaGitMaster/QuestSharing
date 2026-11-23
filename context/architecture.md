@@ -47,25 +47,46 @@ cutpdf/
 │   ├── ux-review-verdicts-2026-11-19.json            # Verifier verdicts per UX id (confirmed/partly/refuted + fix notes) used by the ux-fix builders
 │   └── walkable-routing-research.md                  # Terrain-routing feasibility, provider sources and proposed integration (not implemented)
 ├── questidea.txt                                     # User-provided predictive quest optimizer design requirements
-├── QuestSharing/ # WoW addon runtime and client manifests
-│   ├── Adventure.lua # Player-triggered quest invitations: a direct chat question, plus an optional role-play editor.
-│   ├── Aggro.lua # Aggro.lua: for tanks (aggroPlates). While you fight, every enemy nameplate shows your share of its aggro as a
-│   ├── BagTools.lua # BagTools.lua: three small helpers for your bags, each with its own switch in Settings > Bags.
-│   ├── Bags.lua # Bags.lua: quest items marked in your bags, so you only carry what this zone needs.
-│   ├── BetaPath.lua # Strict full-walk cursor; one-yard bend advancement, independent of arrow
-│   ├── BetaAvoidance.lua # Bounded public-API local detour/cost probes and cancellation
-│   ├── BetaThreat.lua # Hostile NPC observations without protected nameplate measurements
-│   ├── BetaMobPath.lua # Short public-API offset/parallel/rejoin corridors for enemy preference
-│   ├── BetaTelemetry.lua # Opt-in 472x8 v4 palette/CRC16 strip with live SPF steering feedback for Windows companion
-│   ├── BetaNavigation.lua # BetaNavigation.lua: opt-in walking guidance to the game's user waypoint.
-│   ├── Bindings.xml # Player-configurable addon key bindings
-│   ├── BossPortraitResolver.lua # Finds a boss's creature display ID in the game client: one hidden PlayerModel (1x1, alpha 0, on UIParent, made
-│   ├── CampMap.lua # Shared camps: the Quest guide's planned kill and collect objectives, grouped into its 100-yard camps.
-│   ├── ChatLock.lua # ChatLock.lua: while you are in a fight the chat box cannot be opened (chatLock). A box that is already open is
+├── QuestSharing/ # Core addon: settings window, saved settings, shared helpers/data, /qs commands (always loaded)
+│   ├── Bindings.xml # Key bindings; keys say how to turn on Quick/Finder when those tools are not loaded
 │   ├── Compat.lua # Compat.lua: one place that knows the differences between the classic and the modern quest APIs.
 │   ├── Core.lua # Core.lua: settings, timers, events, chat helpers and the /qs commands.
 │   ├── DataWork.lua # Cooperative guide/map database work: one small shared slice, and nothing polls when idle.
 │   ├── Diagnostics.lua # Diagnostics.lua: /qs log, /qs errors and /qs doctor open one complete copyable diagnostic snapshot.
+│   ├── EquipmentUI.lua # One explorer shared by quest rewards, dungeon drops and dungeon quests.
+│   ├── JournalTheme.lua # Dungeon Journal look: palette and small builders. Client textures only (paths or FileDataIDs), no bundled medi
+│   ├── MinimapButton.lua # MinimapButton.lua: a small button on the minimap.
+│   ├── Modules.lua # Tool registry (ns.MODULES), which tool addons are loaded, ns.inModule/moduleOn/moduleState, /qs command gating
+│   ├── OptionalUI.lua # Small shared controls for the optional tools; no dependency on client-specific dropdown templates.
+│   ├── Questie.lua # Questie.lua: if the Questie addon is installed, its quest database tells us where a quest starts and which que
+│   ├── QuestSharing.toc # Client metadata, optional dependencies and runtime load order
+│   ├── Settings.lua # Settings.lua: plain-language settings grouped by the thing the player wants to change.
+│   ├── Style.lua # Style.lua: one classic WoW menu look for every window of the addon (settings, Party quests, reports).
+│   └── TravelData.lua # Static world data for the map overlay (TravelMap.lua): dungeon entrances, boat / zeppelin / tram links and the
+├── QuestSharing_Automation/ # Tool addon "Quest Sharing: Accept & turn in" (## Dependencies: QuestSharing)
+│   ├── QuestAutomation.lua # Optional quest dialog actions. Calls happen only in response to the game's own quest events.
+│   └── QuestSharing_Automation.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Bags/ # Tool addon "Quest Sharing: Bags" (## Dependencies: QuestSharing)
+│   ├── Bags.lua # Bags.lua: quest items marked in your bags, so you only carry what this zone needs.
+│   ├── BagTools.lua # BagTools.lua: three small helpers for your bags, each with its own switch in Settings > Bags.
+│   └── QuestSharing_Bags.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Beta/ # Tool addon "Quest Sharing: Beta waypoint navigation" (## Dependencies: QuestSharing)
+│   ├── BetaAvoidance.lua # Bounded public-API local detour/cost probes and cancellation
+│   ├── BetaMobPath.lua # Short public-API offset/parallel/rejoin corridors for enemy preference
+│   ├── BetaNavigation.lua # BetaNavigation.lua: opt-in walking guidance to the game's user waypoint.
+│   ├── BetaPath.lua # Strict full-walk cursor; one-yard bend advancement, independent of arrow
+│   ├── BetaTelemetry.lua # Opt-in 472x8 v4 palette/CRC16 strip with live SPF steering feedback for Windows companion
+│   ├── BetaThreat.lua # Hostile NPC observations without protected nameplate measurements
+│   └── QuestSharing_Beta.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Cleanup/ # Tool addon "Quest Sharing: Bag cleanup" (## Dependencies: QuestSharing)
+│   ├── QuestCleanup.lua # On-demand bag cleanup. Absence from the quest log is a review candidate, never proof an item is useless.
+│   └── QuestSharing_Cleanup.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Combat/ # Tool addon "Quest Sharing: Fight tools" (## Dependencies: QuestSharing)
+│   ├── Aggro.lua # Aggro.lua: for tanks (aggroPlates). While you fight, every enemy nameplate shows your share of its aggro as a
+│   ├── ChatLock.lua # ChatLock.lua: while you are in a fight the chat box cannot be opened (chatLock). A box that is already open is
+│   └── QuestSharing_Combat.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Dungeons/ # Tool addon "Quest Sharing: Dungeon journal & loot" (## Dependencies: QuestSharing)
+│   ├── BossPortraitResolver.lua # Finds a boss's creature display ID in the game client: one hidden PlayerModel (1x1, alpha 0, on UIParent, made
 │   ├── DungeonBossData.lua # Official boss list per dungeon, in fight order (Blizzard DungeonEncounter, WoW Forever client 1.60.1.70959).
 │   ├── DungeonBossesUI.lua # Dungeon Journal look: the "Bosses & drops" page of one dungeon (data from ns.loot.bossesOf).
 │   ├── DungeonHomeUI.lua # Dungeon Journal look: the home page. A search box, Alliance/Horde crest filters and a full-width 2-column grid
@@ -75,52 +96,65 @@ cutpdf/
 │   ├── DungeonQuests.lua # Explicit-open quest catalogue. Dungeon association follows quest locations, not reward equipment or pickup zon
 │   ├── DungeonRoute.lua # "Get them all": the shortest route to pick up every open quest of one dungeon, across zones and continents.
 │   ├── DungeonRouteUI.lua # Dungeon Journal look: the Route page ("get them all"): summary, notes, numbered steps with icons and times
-│   ├── EquipmentUI.lua # One explorer shared by quest rewards, dungeon drops and dungeon quests.
-│   ├── Fishing.lua # Water-specific notes belong to the user. AnglerAtlas is read at runtime for a separate zone overview;
-│   ├── Friends.lua # Friends.lua (BETA): add the people you group with to your friends list.
-│   ├── GatherSources.lua # Gathering items (hides, leather, cloth, meat, herbs, ore...): hover one in your bags or bank to see
-│   ├── Highlight.lua # Highlight.lua: make quest objectives easier to find.
-│   ├── ItemLevel.lua # ItemLevel.lua: the average item level of players, as far as the game lets an addon know it.
-│   ├── ItemSources.lua # Small, optional QuestieDB hints on item tooltips: vendor categories and known mining nodes.
 │   ├── JournalItems.lua # Item buttons and item tooltips for the Dungeon Journal look: full game tooltip on hover, Shift compares,
-│   ├── JournalTheme.lua # Dungeon Journal look: palette and small builders. Client textures only (paths or FileDataIDs), no bundled medi
+│   ├── Loot.lua # On-demand instance loot search. AtlasLoot supplies encounter tables; QuestieDB is a labelled partial fallback.
+│   └── QuestSharing_Dungeons.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Finder/ # Tool addon "Quest Sharing: Party finder & item level" (## Dependencies: QuestSharing)
+│   ├── ItemLevel.lua # ItemLevel.lua: the average item level of players, as far as the game lets an addon know it.
 │   ├── LFGFinderUI.lua # LFGFinderUI.lua: the small picker the minimap spyglass opens.
 │   ├── LFGInvite.lua # LFGInvite.lua: find players who list themselves in the game's party finder and invite the roles you want.
-│   ├── Loot.lua # On-demand instance loot search. AtlasLoot supplies encounter tables; QuestieDB is a labelled partial fallback.
-│   ├── Marker.lua # Marker.lua: showing each other where you are.
-│   ├── Menu.lua # Menu.lua: the small menu a right click on a quest in the Party quests window opens.
-│   ├── MinimapButton.lua # MinimapButton.lua: a small button on the minimap.
-│   ├── Modules.lua # Modules.lua: tools the player can switch off in Settings > Tools.
-│   ├── OptionalUI.lua # Small shared controls for the optional tools; no dependency on client-specific dropdown templates.
-│   ├── Panel.lua # Panel.lua: shows which party members share your quests.
-│   ├── Ping.lua # Ping.lua: one key (or a click on the ring) pings the nearest creature one of your quests needs with the game's
-│   ├── Progress.lua # Progress.lua: notices when the objectives of one of your quests are all done, tells the party
-│   ├── QuestAutomation.lua # Optional quest dialog actions. Calls happen only in response to the game's own quest events.
+│   └── QuestSharing_Finder.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Fishing/ # Tool addon "Quest Sharing: Fishing" (## Dependencies: QuestSharing)
+│   ├── Fishing.lua # Water-specific notes belong to the user. AnglerAtlas is read at runtime for a separate zone overview;
+│   └── QuestSharing_Fishing.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Guide/ # Tool addon "Quest Sharing: Quest guide" (## Dependencies: QuestSharing)
+│   ├── CampMap.lua # Shared camps: the Quest guide's planned kill and collect objectives, grouped into its 100-yard camps.
 │   ├── QuestCalibration.lua # QuestCalibration.lua: learns how long the player really takes per kill and per quest giver visit, so the quest
-│   ├── QuestCleanup.lua # On-demand bag cleanup. Absence from the quest log is a review candidate, never proof an item is useless.
 │   ├── QuestGuidance.lua # Read-only guidance for the current quest-plan step; no database reads or terrain search.
-│   ├── QuestItems.lua # QuestItems.lua: quest items you can USE (a torch to light, a flare to throw...).
 │   ├── QuestOptimizer.lua # Predictive, bounded search over one zone's atomic actions. Coordinates and costs describe
 │   ├── QuestPlanner.lua # QuestPlanner.lua: a prerequisite-aware, zone-local quest plan. Questie supplies facts; the player chooses the
 │   ├── QuestPlannerPath.lua # Optional bridge to Shortest Path Forever, used only for the Follow arrow. The quest guide plans with
-│   ├── QuestSharing.toc # Client metadata, optional dependencies and runtime load order
-│   ├── Questie.lua # Questie.lua: if the Questie addon is installed, its quest database tells us where a quest starts and which que
-│   ├── Quick.lua # Quick.lua: a quick-chat wheel.
-│   ├── Rewards.lua # A local, on-demand catalogue of quest reward equipment. QuestieDB owns reward links and quest restrictions;
-│   ├── Settings.lua # Settings.lua: plain-language settings grouped by the thing the player wants to change.
-│   ├── Share.lua # Share.lua: notice a new party, push the quests of the area one by one, read the game's replies
-│   ├── SkinningData.lua # AUTO GENERATED by tools/build_skinning_data.py - do not edit.
-│   ├── SpellRanks.lua # Upgrade placed player spells to learned ranks; never use the player's occupied cursor.
-│   ├── Status.lua # Status.lua: what to say about a quest you click in the tracker, and the hooks that notice the click.
-│   ├── Style.lua # Style.lua: one classic WoW menu look for every window of the addon (settings, Party quests, reports).
-│   ├── Sync.lua # Sync.lua: party members who also run Quest Sharing tell each other exactly which quests they have
-│   ├── Team.lua # Team.lua: "Picked up [Wolves Among Us] - Anna has it too. Want to do it together?"
-│   ├── Track.lua # Track.lua: keeps the quest tracker (the list on the right) filled with the quests closest to you.
+│   └── QuestSharing_Guide.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Items/ # Tool addon "Quest Sharing: Quest items & item tips" (## Dependencies: QuestSharing)
+│   ├── GatherSources.lua # Gathering items (hides, leather, cloth, meat, herbs, ore...): hover one in your bags or bank to see
+│   ├── ItemSources.lua # Small, optional QuestieDB hints on item tooltips: vendor categories and known mining nodes.
+│   ├── QuestItems.lua # QuestItems.lua: quest items you can USE (a torch to light, a flare to throw...).
+│   ├── QuestSharing_Items.toc # Addon metadata; lists this tool's files and depends on the core
+│   └── SkinningData.lua # AUTO GENERATED by tools/build_skinning_data.py - do not edit.
+├── QuestSharing_Maps/ # Tool addon "Quest Sharing: World map tools" (## Dependencies: QuestSharing)
+│   ├── QuestSharing_Maps.toc # Addon metadata; lists this tool's files and depends on the core
 │   ├── TrainerIndex.lua # Finds every class and profession trainer in QuestieDB once (a low-priority background job that runs only while
-│   ├── TravelData.lua # Static world data for the map overlay (TravelMap.lua): dungeon entrances, boat / zeppelin / tram links and the
 │   ├── TravelMap.lua # World map overlay: every dungeon entrance, the boat / zeppelin / tram links, and (on hover) the lines between
 │   ├── VendorMap.lua # Optional QuestieDB vendor lookup on Blizzard's existing world map. Only reads QuestieDB and draws addon-owned
 │   └── ZoneLevels.lua # Read-only map information: own click-through labels, never Blizzard map pins or map navigation.
+├── QuestSharing_Markers/ # Tool addon "Quest Sharing: Quest markers & pings" (## Dependencies: QuestSharing)
+│   ├── Highlight.lua # Highlight.lua: make quest objectives easier to find.
+│   ├── Ping.lua # Ping.lua: one key (or a click on the ring) pings the nearest creature one of your quests needs with the game's
+│   └── QuestSharing_Markers.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_Quick/ # Tool addon "Quest Sharing: Quick chat ring" (## Dependencies: QuestSharing)
+│   ├── QuestSharing_Quick.toc # Addon metadata; lists this tool's files and depends on the core
+│   └── Quick.lua # Quick.lua: a quick-chat wheel.
+├── QuestSharing_Rewards/ # Tool addon "Quest Sharing: Quest reward browser" (## Dependencies: QuestSharing)
+│   ├── QuestSharing_Rewards.toc # Addon metadata; lists this tool's files and depends on the core
+│   └── Rewards.lua # A local, on-demand catalogue of quest reward equipment. QuestieDB owns reward links and quest restrictions;
+├── QuestSharing_Sharing/ # Tool addon "Quest Sharing: Quest sharing & party window" (## Dependencies: QuestSharing)
+│   ├── Adventure.lua # Player-triggered quest invitations: a direct chat question, plus an optional role-play editor.
+│   ├── Friends.lua # Friends.lua (BETA): add the people you group with to your friends list.
+│   ├── Marker.lua # Marker.lua: showing each other where you are.
+│   ├── Menu.lua # Menu.lua: the small menu a right click on a quest in the Party quests window opens.
+│   ├── Panel.lua # Panel.lua: shows which party members share your quests.
+│   ├── Progress.lua # Progress.lua: notices when the objectives of one of your quests are all done, tells the party
+│   ├── QuestSharing_Sharing.toc # Addon metadata; lists this tool's files and depends on the core
+│   ├── Share.lua # Share.lua: notice a new party, push the quests of the area one by one, read the game's replies
+│   ├── Status.lua # Status.lua: what to say about a quest you click in the tracker, and the hooks that notice the click.
+│   ├── Sync.lua # Sync.lua: party members who also run Quest Sharing tell each other exactly which quests they have
+│   └── Team.lua # Team.lua: "Picked up [Wolves Among Us] - Anna has it too. Want to do it together?"
+├── QuestSharing_SpellRanks/ # Tool addon "Quest Sharing: Spell ranks" (## Dependencies: QuestSharing)
+│   ├── QuestSharing_SpellRanks.toc # Addon metadata; lists this tool's files and depends on the core
+│   └── SpellRanks.lua # Upgrade placed player spells to learned ranks; never use the player's occupied cursor.
+├── QuestSharing_Tracker/ # Tool addon "Quest Sharing: Quest list helper" (## Dependencies: QuestSharing)
+│   ├── QuestSharing_Tracker.toc # Addon metadata; lists this tool's files and depends on the core
+│   └── Track.lua # Track.lua: keeps the quest tracker (the list on the right) filled with the quests closest to you.
 ├── README.md                                         # User documentation
 ├── tests/ # Lua 5.1 mock-client regression suites
 │   ├── data/ # Generated real-data test fixtures
@@ -225,6 +259,20 @@ cutpdf/
 <!-- /bpmn:file-tree -->
 
 ## Flowchart
+
+### Addon modules: core + one addon per tool (2026-11-23, Modules.lua)
+```mermaid
+flowchart LR
+    AddOns[Game AddOns list: player ticks tools] --> Core[QuestSharing core: Core, Modules, Settings, Diagnostics, MinimapButton, Questie, EquipmentUI, shared data]
+    Core -->|sets global QuestSharingNS| NS((ns table))
+    Core -->|Dependencies: QuestSharing| Tools[17 QuestSharing_Tool addons]
+    Tools -->|local ADDON, ns = QuestSharing, QuestSharingNS| NS
+    Tools -->|ns.inModule id marks tool loaded| Reg[ns.moduleOn / moduleState]
+    Reg --> Gate[Gates: /qs commands, Settings rows and buttons, minimap shortcuts, Bindings.xml, Diagnostics lines]
+    Core --> DB[(QuestSharingDB saved variables: core only)]
+    Tools -->|ns.whenLoaded| DB
+    Core -.->|optional tool-to-tool links guarded with if ns.x| Tools
+```
 
 ```mermaid
 flowchart LR
@@ -470,6 +518,23 @@ flowchart TD
 ```
 
 ## Sequence diagrams
+
+### Addon load order with separate tool addons (2026-11-23)
+```mermaid
+sequenceDiagram
+    participant WoW
+    participant Core as QuestSharing (core)
+    participant Tool as QuestSharing_Tool (each, alphabetical)
+    WoW->>Core: run files (Compat, Core sets QuestSharingNS, Modules, ..., Settings)
+    WoW->>Core: SavedVariables loaded, ADDON_LOADED(QuestSharing)
+    Core->>Core: ns.db = QuestSharingDB, ns.loaded = true, forgetModuleSwitches, run whenLoaded list
+    WoW->>Tool: run files (ns = QuestSharingNS, ns.inModule marks tool loaded)
+    Tool->>Core: ns.on / ns.after / ns.whenLoaded (runs at once, ns.loaded is true)
+    WoW->>Tool: ADDON_LOADED(QuestSharing_Tool)
+    WoW->>Core: PLAYER_LOGIN, PLAYER_ENTERING_WORLD (handlers of loaded tools run)
+    Note over Core,Tool: Tool absent: ns.moduleOn false; commands, rows, buttons, keys say how to turn it on
+```
+
 ```mermaid
 stateDiagram-v2
     %% navigate.Controller arming states (2026-11-23)

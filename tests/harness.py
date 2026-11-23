@@ -5,10 +5,55 @@ import re
 
 from lupa.lua51 import LuaRuntime
 
-ADDON_DIR = pathlib.Path(__file__).resolve().parent.parent / "QuestSharing"
-# the load order is read from the .toc, exactly as the game does it
-FILES = [line.strip() for line in (ADDON_DIR / "QuestSharing.toc").read_text().splitlines()
-         if line.strip().endswith(".lua")]
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ADDON_DIR = ROOT / "QuestSharing"                 # the core addon
+
+
+def toc_files(addon):
+    """The .lua files an addon folder's .toc lists, in its order (exactly as the game reads it)."""
+    return [line.strip() for line in (ROOT / addon / (addon + ".toc")).read_text().splitlines()
+            if line.strip().endswith(".lua") and not line.startswith("#")]
+
+
+def toc_deps(addon):
+    m = re.search(r"^## (?:Dependencies|RequiredDeps):\s*(.+)$", (ROOT / addon / (addon + ".toc")).read_text(), re.M)
+    return [d.strip() for d in m.group(1).split(",")] if m else []
+
+
+# Every tool is its own addon: a QuestSharing_<Tool> folder with its own .toc that depends on the core.
+TOOL_ADDONS = sorted((p.name for p in ROOT.glob("QuestSharing_*") if (p / (p.name + ".toc")).is_file()), key=str.lower)
+
+
+def load_order(tools=None):
+    """The game's order: dependencies first, otherwise the AddOns list's alphabetical order. tools = the tool addons
+    turned on (None = all of them); the core always loads."""
+    on = ["QuestSharing"] + [a for a in TOOL_ADDONS if tools is None or a in tools]
+    done = []
+
+    def visit(a):
+        if a in done:
+            return
+        for d in toc_deps(a):
+            assert d in on, "%s needs %s, which is not loaded" % (a, d)
+            visit(d)
+        done.append(a)
+    for a in on:
+        visit(a)
+    return done
+
+
+FILES = [f for a in load_order() for f in toc_files(a)]           # every shipped .lua file, in load order
+SOURCE = {f: ROOT / a / f for a in load_order() for f in toc_files(a)}
+
+
+def source(name):
+    """The path of a shipped file by its name, whichever addon folder holds it (Bindings.xml and .toc too)."""
+    if name in SOURCE:
+        return SOURCE[name]
+    for a in ["QuestSharing"] + TOOL_ADDONS:
+        if (ROOT / a / name).exists():
+            return ROOT / a / name
+    raise FileNotFoundError(name)
 
 MOCK = r'''
 NOW = 1000
@@ -634,13 +679,13 @@ OPEN_101 = "local q = BYID(101); q.complete = false; q.objectives[1].finished = 
 
 
 # the addon's version, from its .toc (so a new version needs no test changes)
-VERSION = re.search(r"^## Version:\s*(\S+)", (pathlib.Path(__file__).resolve().parent.parent / "QuestSharing" / "QuestSharing.toc").read_text(), re.M).group(1)
+VERSION = re.search(r"^## Version:\s*(\S+)", (ADDON_DIR / "QuestSharing.toc").read_text(), re.M).group(1)
 
 
 class Game:
     """One Lua world with the mock API and the real addon loaded into it."""
 
-    def __init__(self, style="modern", pre="", fresh=False):
+    def __init__(self, style="modern", pre="", fresh=False, tools=None):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute('ADDON_VERSION = "%s"' % VERSION)
         self.lua.execute(MOCK)
@@ -652,14 +697,24 @@ class Game:
         if pre:
             self.lua.execute(pre)
         self.style, self.fresh = style, fresh
-        self.load()
+        self.load(tools)
 
-    def load(self):
+    def load(self, tools=None):
+        """Loads the core and the tool addons (tools = folder names, None = all) as the game does: each addon's
+        files get its folder name and that addon's own private table (the tools reach the core through QuestSharingNS)."""
         self.lua.execute("NS = {}")
-        loader = self.lua.eval("function(name, code) local f = assert(loadstring(code, name)); f('QuestSharing', NS) end")
-        for name in FILES:
-            loader(name, (ADDON_DIR / name).read_text())
+        self.loaded_addons = []
+        for addon in load_order(tools):
+            self.load_addon(addon)
         self.lua.execute("NS.pick = function(list) return list[1] end")        # no randomness in tests
+
+    def load_addon(self, addon):
+        loader = self.lua.eval("function(addon, name, code, private) local f = assert(loadstring(code, name)); "
+                               "f(addon, private) end")
+        private = self.lua.eval("NS") if addon == "QuestSharing" else self.lua.table()
+        for name in toc_files(addon):
+            loader(addon, name, (ROOT / addon / name).read_text(), private)
+        self.loaded_addons.append(addon)
 
     # -- helpers -----------------------------------------------------------------------------
     def run(self, code):

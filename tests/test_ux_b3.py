@@ -8,7 +8,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from harness import Game  # noqa: E402
+from harness import Game, source  # noqa: E402
 
 STYLES = ("modern", "classic")
 
@@ -142,7 +142,7 @@ def test_share_button_reads_stop_while_a_round_runs_and_stops_it(style):
 
 
 def test_both_busy_messages_are_the_same_sentence():
-    src = (pathlib.Path(__file__).resolve().parent.parent / "QuestSharing" / "Share.lua").read_text()
+    src = source("Share.lua").read_text()
     assert "already sharing (/qs stop to cancel)" not in src
 
 
@@ -189,13 +189,13 @@ def test_invitation_length_messages_say_letters(style):
 
 
 def test_party_finder_log_says_item_level():
-    src = (pathlib.Path(__file__).resolve().parent.parent / "QuestSharing" / "LFGInvite.lua").read_text()
+    src = source("LFGInvite.lua").read_text()
     assert '", ilvl "' not in src and '", item level " .. tostring(level or "unknown")' in src
 
 
 # ---- UX-62: one name for the Party quests window ----------------------------------------------------------------------
 def test_panel_failure_message_names_the_party_quests_window():
-    src = (pathlib.Path(__file__).resolve().parent.parent / "QuestSharing" / "Panel.lua").read_text()
+    src = source("Panel.lua").read_text()
     assert "this client cannot show the Party quests window" in src and "does not allow the panel" not in src
 
 

@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Quest Sharing: Quest items & item tips
+## Notes: Quest item buttons and key, and item source and gathering tips. Part of Quest Sharing; needs the Quest Sharing addon.
+## Author: YodaGitMaster
+## Version: 0.4.42
+## Dependencies: QuestSharing
+
+QuestItems.lua
+ItemSources.lua
+SkinningData.lua
+GatherSources.lua

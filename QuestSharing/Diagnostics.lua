@@ -89,7 +89,7 @@ end
 -- When the game blocks something we tried ("Interface action failed because of an AddOn") it fires these events
 -- with the name of the protected function. Writing it down tells us exactly what was blocked.
 local function blocked(event, addon, fn)
-    if addon ~= ADDON then ns.blockedStack = nil; return end
+    if not ns.isOurAddon(addon) then ns.blockedStack = nil; return end      -- the core or one of its tool addons
     local realFn, oursAt, detail = blockReport(event)
     local name = tostring(fn)
     if realFn and (fn == nil or fn == "UNKNOWN()" or fn == "UNKNOWN") then name = realFn .. "()" end
@@ -404,8 +404,18 @@ function ns.doctorLines()
     out[#out + 1] = string.format("Quest Sharing %s | game interface %s | %s quest API | %d quests (%d in %s)", version(),
         tostring(iface), C.modern and "modern" or "classic", #entries, inZone, C.zone())
     out[#out + 1] = "[OK] = works here, [--] = not available on this client (the note says what still works)"
-    add(QuestLogPushQuest ~= nil and ns.patternCount() > 0,
-        "share quests: push call " .. (QuestLogPushQuest and "yes" or "NO") .. ", " .. ns.patternCount() .. " reply messages recognised")
+    -- every tool is its own addon (Modules.lua): which ones are loaded decides which lines below apply
+    local off = {}
+    for _, m in ipairs(ns.MODULES or {}) do
+        if not ns.moduleOn(m.id) then off[#off + 1] = m.title .. " (" .. ns.moduleState(m.id) .. ")" end
+    end
+    add(#off == 0, string.format("tool addons: %d of %d loaded", #(ns.MODULES or {}) - #off, #(ns.MODULES or {})) ..
+        (#off > 0 and (" - not loaded: " .. table.concat(off, ", ") .. "; turn them on in the AddOns list") or ""))
+    local function tool(id) return ns.moduleOn(id) end
+    if tool("sharing") then
+        add(QuestLogPushQuest ~= nil and ns.patternCount() > 0,
+            "share quests: push call " .. (QuestLogPushQuest and "yes" or "NO") .. ", " .. ns.patternCount() .. " reply messages recognised")
+    end
     add(C.modern and (C_QuestLog.IsUnitOnQuest ~= nil) or (IsUnitOnQuest ~= nil), "ask the game who has a quest (otherwise the replies decide)")
     add(ns.prefixRegistered == true, "sync with other Quest Sharing users (addon message prefix registered)")
     add(ns.hooks.tracker or ns.hooks.watchframe,
@@ -414,12 +424,20 @@ function ns.doctorLines()
     add(ns.hooks.insertlink, "shift-click a quest link into the chat box")
     add(ns.hooks.qlClassic or ns.hooks.qlModern, "quest log markers (classic " .. (ns.hooks.qlClassic and "yes" or "no") .. ", modern " .. (ns.hooks.qlModern and "yes" or "no")
         .. ")" .. ((ns.hooks.qlClassic or ns.hooks.qlModern) and "" or " - the panel still works"))
-    add(C.canWatch(), "tracker follows you: " .. ns.nearMode() .. " mode" .. (C.hasDistance() and "" or " (this client cannot measure distance)"))
-    add(C.canMarkMobs(), "quest icons above creatures that are part of your quests" ..
-        (C.canMarkMobs() and (ns.enemyNameplatesOn() and "" or " - BUT enemy nameplates are off: /qs highlight cvars on") or ""))
-    add(ns.canPin(), "pin the nearest quest in the world (the game's waypoint marker)" ..
-        ((ns.canPin() and not C.hasDistance()) and " - needs quest distances, which this client lacks" or ""))
-    add(C.canAddFriend(), "friends (beta): add call " .. (C.canAddFriend() and "yes" or "NO") .. ", " .. ns.friendPatternCount() .. " reply messages recognised")
+    if tool("tracker") then
+        add(C.canWatch(), "tracker follows you: " .. ns.nearMode() .. " mode" .. (C.hasDistance() and "" or " (this client cannot measure distance)"))
+    end
+    if tool("markers") then
+        add(C.canMarkMobs(), "quest icons above creatures that are part of your quests" ..
+            (C.canMarkMobs() and (ns.enemyNameplatesOn() and "" or " - BUT enemy nameplates are off: /qs highlight cvars on") or ""))
+    end
+    if tool("tracker") then
+        add(ns.canPin(), "pin the nearest quest in the world (the game's waypoint marker)" ..
+            ((ns.canPin() and not C.hasDistance()) and " - needs quest distances, which this client lacks" or ""))
+    end
+    if tool("sharing") then
+        add(C.canAddFriend(), "friends (beta): add call " .. (C.canAddFriend() and "yes" or "NO") .. ", " .. ns.friendPatternCount() .. " reply messages recognised")
+    end
     local key = GetBindingKey and GetBindingKey("QUESTSHARING_QUICKCHAT")
     add(key ~= nil, "quick chat wheel: key " .. tostring(key or "not set - type /qs key V"))
     add(C.canInvite(), "invite a player from the wheel")
@@ -650,7 +668,10 @@ function ns.memoryLines()
     end
     if type(collectgarbage) == "function" then pcall(collectgarbage) end
     pcall(UpdateAddOnMemoryUsage)
-    for _, name in ipairs({ ADDON, "Questie", "QuestieDB", "Questie-DB", "!Questie" }) do
+    local names = { ADDON }
+    for _, m in ipairs(ns.MODULES or {}) do if ns.moduleOn(m.id) then names[#names + 1] = m.addon end end   -- tool addons
+    for _, n in ipairs({ "Questie", "QuestieDB", "Questie-DB", "!Questie" }) do names[#names + 1] = n end
+    for _, name in ipairs(names) do
         local ok, use = pcall(GetAddOnMemoryUsage, name)
         if ok and type(use) == "number" and use > 0 then out[#out + 1] = name .. ": " .. kb(use) end
     end

@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Modular addon: every tool is now its own addon.** Quest Sharing is a core (`QuestSharing`) plus 17 tool addons (`QuestSharing_Sharing`, `_Markers`, `_Tracker`, `_Automation`, `_Items`, `_Cleanup`, `_Bags`, `_Combat`, `_Guide`, `_Maps`, `_Dungeons`, `_Rewards`, `_Fishing`, `_SpellRanks`, `_Finder`, `_Quick`, `_Beta`). Each has its own line in the game's AddOns list (**Quest Sharing: <tool>**) and depends on the core, so you load only what you want; the zip holds all the folders, drop them into `Interface\AddOns`.
+- **Beta waypoint navigation is now its own addon** (`QuestSharing_Beta`) instead of part of the core, like every other tool.
+- A tool that is not loaded leaves nothing broken: its settings rows are greyed and say which addon to turn on, its buttons, `/qs` commands, minimap shortcuts and key bindings say how to turn it on, and the rest keeps working. The core alone, each tool alone and every "all but one" combination load in the game's order without errors (new tests).
+- **Settings > Tools** now shows which tool addons are loaded; whole tools are turned on and off in the AddOns list (the game cannot unload an addon in play). The old per-tool switches are removed from your saved settings; tools you had switched off are named once in chat. Individual feature switches, and all your other settings, are unchanged.
+- `/qs doctor` reports how many tool addons are loaded and skips checks of tools that are absent; `/qs memory` lists the loaded tool addons. The Windows companion and the in-game wire format are unchanged.
+- `build_release.py` packs the core and all tool folders, and refuses a tool whose `.toc` does not depend on `QuestSharing`, differs in version, declares saved variables, or lists a file the core also lists.
 
 ## 0.4.42
 - Fixed a misleading diagnostic result: an installed Ollama/model no longer produces a generic **Setup passed** while game requirements are missing. Reports separate **AI dependency check** from **Game checks**, including Beta detour probes, mob observation, ground-state feedback and camera confirmation. No current game feedback is explicitly pending.

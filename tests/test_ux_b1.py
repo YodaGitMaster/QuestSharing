@@ -5,7 +5,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from harness import Game, VERSION  # noqa: E402
+from harness import Game, VERSION, source  # noqa: E402
 
 STYLES = ("modern", "classic")
 
@@ -378,7 +378,7 @@ def test_ux57_finder_toggles_use_the_same_on_colour_and_find_tip(style):
     g.eval("NS.lfgFinder.toggle")(True)
     W = g.eval("NS.lfgFinder._window()")
     assert W.super.label.text[:10] == W.whisper.label.text[:10], (W.super.label.text, W.whisper.label.text)
-    src = (pathlib.Path(__file__).resolve().parent.parent / "QuestSharing" / "LFGFinderUI.lua").read_text()
+    src = source("LFGFinderUI.lua").read_text()
     assert "Search your listing's dungeon and invite players for the open roles" in src
     assert "invite the best match" not in src
 
@@ -459,7 +459,7 @@ def test_minimap_right_click_hiding_the_window_says_how_to_bring_it_back(style):
 
 def test_follow_up_wording_in_code():
     root = pathlib.Path(__file__).resolve().parent.parent / "QuestSharing"
-    share = (root / "Share.lua").read_text()
+    share = source("Share.lua").read_text()
     assert "click Stop or type /qs stop to cancel" in share
     settings = (root / "Settings.lua").read_text()
     assert '"Zone level guides"' not in settings and '"Saved fishing spots"' not in settings
