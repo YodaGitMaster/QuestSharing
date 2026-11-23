@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+## 0.4.45
+- Fresh v0.4.45 build requested by the user, using the same runtime code as v0.4.44. Includes the same core plus ten selected tools and the eleven-file Windows companion with tuning.py. Version metadata and download links are updated.
+- Native WoW addon loading, Windows movement and model recognition remain unverified.
+
+Validation: 68 focused package, clean-install and module checks pass; 71 Lua 5.1 modules and eight companion Python files compile. Runtime bytes match v0.4.44, whose full 82-suite / 3,117-check results are retained; the full suite was not repeated for this metadata-only rebuild.
+
 ## 0.4.44
 - Packaging correction: the Windows companion includes `tuning.py` (eleven files total); an isolated extracted-ZIP import test verifies that it starts without files from the source checkout.
 - **Release zip leaves out seven tools:** Bags, Fight tools, Dungeon journal, Fishing, Quest items, World map tools and Quest reward browser are not packed. Settings > Tools shows them as missing. The other tool addons are unchanged.

@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Quest markers & pings
 ## Notes: The ! above quest enemies, object highlights and the ping key. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.44
+## Version: 0.4.45
 ## Dependencies: QuestSharing
 
 Ping.lua

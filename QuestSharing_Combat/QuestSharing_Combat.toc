@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Fight tools
 ## Notes: The chat box lock during fights and the tank aggro numbers on nameplates. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.44
+## Version: 0.4.45
 ## Dependencies: QuestSharing
 
 ChatLock.lua

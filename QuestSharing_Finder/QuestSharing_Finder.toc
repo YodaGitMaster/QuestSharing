@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Party finder & item level
 ## Notes: Inviting players from the game's party finder and remembering item levels. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.44
+## Version: 0.4.45
 ## Dependencies: QuestSharing
 
 ItemLevel.lua

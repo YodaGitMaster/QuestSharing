@@ -1,7 +1,10 @@
 # State
 Last updated: 2026-11-23
 
-## Release v0.4.44 — PUBLISHED AND VERIFIED
+## Release v0.4.45 — IN PROGRESS
+- User explicitly selected a new v0.4.45 release from the same v0.4.44 runtime code, superseding the usual no-duplicate-version default. Source /tmp/questsharing-release-0.4.45 and distribution /tmp/questsharing-distribution-0.4.45. Only version metadata, links and continuity change; packaging/included tools unchanged. Candidate verified: 68 focused checks, 71 Lua/8 Python compilations; runtime byte identity to v44. Addon 57 files /294,068 bytes /SHA256 dc445340f8d4e0fc67e2e44931eea9f18b3684b155b6ff55fc0fdd1c521bef77; companion11files/37,792 bytes/SHA256 aafc82b245d4a45358ec4bb559f4d0e859ddfd7d85f51be072034e7f819eef19. Source/CRC verified; publication/download checks next. Fresh v44 rebuild already matched both existing published assets; 51 package/tuning checks passed.
+
+## Prior release v0.4.44 — PUBLISHED AND VERIFIED
 - Latest stable: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.44; no publication work remains. QuestSharing source tag `5783862af7ed2fdda75c0bd69faf0120d56f78e1`; README-only main `c7b448a59677acc5eee9ecaeb8c129ceefdc3919`. Upstream cutpdf v0.4.44 tag `5958d9894a6905e33d93a2e5481e2cdaa88edc57` and cutpdf/main remain unchanged. Runtime files equal upstream; release adds packaging/test/docs corrections.
 - All 82 suites / 3,117 checks pass (full run plus corrected 46-check package-suite rerun), 71 source Lua5.1 and 8 companion Python compilations. Companion clean extracted-ZIP import passes; original missing tuning.py failure reproduced first.
 - Downloaded addon: 11 folders / 57 files / 294,061 bytes / SHA256 `9e20ba31217e1d22e59cb5886598bb30f72698cfd95b4544a51a31b5dab225be`; companion: 11 files / 37,792 bytes / SHA256 `cfd7a09840ae3a042368734a175e91ceb76dcc778abb1967c4b18677e8f6d02e`. Both match tested builds/tagged source and CRC; notes/latest metadata verified.

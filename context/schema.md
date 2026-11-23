@@ -284,3 +284,5 @@ Last updated: 2026-11-23
 - Candidate0.4.42: Session.game_checks() reads CURRENT packet/camera/mode, independent of dependency status; missing current frame means pending even if last_packet exists. Diagnostics separates AIdependency and game requirements, labels historical packet. last_navigation_stop stores transition out of armed state plus protocol/seq/flags/context/route snapshot, preserved across dependency rechecks. No wire/movement policy change.
 
 - v0.4.44 publication: addon release selects core plus ten tools (11 folders / 57 files); source retains all seventeen tools. Companion allowlist includes tuning.py (eleven files including generated VERSION.txt), with navigation_tuning.json created by user Save and excluded from source/release. Native tool loading/movement remain unverified.
+
+- v0.4.45: explicit same-runtime rebuild of v44; all 18 source TOC versions advanced, unchanged selected 11 folders/57 files and eleven-file companion. Only generated VERSION.txt changes inside the companion ZIP.

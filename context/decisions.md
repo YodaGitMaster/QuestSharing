@@ -936,3 +936,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Reproduced ModuleNotFoundError: tuning in a clean extracted companion: builder omitted new tuning.py. Add only that source file to the allowlist and syntax loop; isolated subprocess import regression in test_tuning.py failed first and now passes. No companion runtime edits.
 - Source release policy intentionally excludes seven tool folders; keep that policy. Reproduced old extras assertion expecting every source tool; assert exact selected folders and absent exclusions. Update install notes/eleven-file companion links and preserve the previously published 0.4.43 changelog section.
 - Publication verified: v0.4.44 Latest stable; QuestSharing source/tag `5783862af7ed2fdda75c0bd69faf0120d56f78e1`, README-only main `c7b448a59677acc5eee9ecaeb8c129ceefdc3919`. Both downloads byte-match tested/source manifests and CRC; notes match. Upstream cutpdf tag/main preserved. Native validation remains pending.
+
+
+## 2026-11-23 — Explicit new v0.4.45 rebuild
+- No newer source/tag was found after v0.4.44; user explicitly selected "Publish v0.4.45 from the same code". This supersedes the no-new-runtime/no-duplicate-version default for this request.
+- Branch from verified v44 publication; unchanged builder, runtime, exclusions and complete companion allowlist. Bump version metadata for all source TOCs and refresh download links. Prior full82/3117 runtime results remain valid; rerun package/tuning/module checks and compilation for this metadata-only release, then verify both downloads against the tag. Preserve older releases and cutpdf refs.
