@@ -233,24 +233,50 @@ class Session:
         self.setup_pending=False
         self.setup_then_start=False
         self.setup_status="AI setup not checked. Basic navigation needs no model."
+        self.last_navigation_stop="None recorded in this session."
+
+    def game_checks(self):
+        packet=self.packet
+        issues=[]
+        if packet is None:
+            issues.append("Focus WoW to read current route feedback; enable Beta waypoint navigation and controller strip, then set a waypoint.")
+        else:
+            if not packet.flags&1 or packet.flags&2:
+                issues.append("Walking guidance is unusable/paused; check Beta navigation status in WoW.")
+            if self.policy.vision_enabled:
+                if packet.protocol<3:issues.append("Update both addon and companion for AI route feedback.")
+                if not packet.context&4:issues.append("AI ground state unavailable; update the addon and check Beta navigation status in WoW.")
+                if not packet.context&128:issues.append("Enable Beta > Probe nearby walking detours (SPF API 2.7+).")
+                if packet.context&1:issues.append("Swimming: AI movement is stopped.")
+                if packet.context&2:issues.append("Falling: AI movement requires stable ground.")
+            if self.policy.avoid_mobs and (packet.protocol<4 or not packet.flags&64):
+                issues.append("Enable Beta > Watch nearby hostile mobs with updated components; enable enemy nameplates with V.")
+        if self.policy.vision_enabled and not self.camera_confirmed:
+            issues.append("Align the camera forward and confirm it before AI Start.")
+        return issues
+
+    def game_status(self):
+        issues=self.game_checks()
+        return "Needs attention: "+" ".join(issues) if issues else "Reported game requirements match; live focus/freshness are checked on Start."
+
+    def record_navigation_stop(self,reason):
+        packet=self.packet
+        self.last_navigation_stop=reason+(" [v%d seq=%d flags=%d context=%d route=%d]"%(packet.protocol,packet.sequence,packet.flags,packet.context,packet.route_token) if packet else " [no current route packet]")
 
     def diagnostics(self):
         packet = self.last_packet
         checks=["Python: "+sys.version.split()[0],
                 "Live game/route checks run again after the Start countdown."]
-        if packet is None:checks.append("No route data observed: enable Beta waypoint navigation + controller strip, set a waypoint, then focus WoW.")
-        else:
-            if not packet.flags&1 or packet.flags&2:checks.append("Last route unusable/paused: check Beta navigation status in WoW.")
-            if self.policy.vision_enabled and not packet.context&128:checks.append("AI paths need Beta > Probe nearby walking detours (SPF API 2.7+).")
-            if self.policy.avoid_mobs and (packet.protocol<4 or not packet.flags&64):checks.append("Mob preference needs updated components + Beta > Watch nearby hostile mobs; enable enemy nameplates with V.")
-        if self.policy.vision_enabled and not self.camera_confirmed:checks.append("Confirm your camera faces forward before AI Start.")
-        return ("Quest Sharing navigation diagnostic\n"+"\n".join(checks)+"\n"
+        if packet is not None and self.packet is None:
+            checks.append("Last packet below is historical; focus WoW to refresh current game checks.")
+        return ("Quest Sharing navigation diagnostic\n"+"Game checks: "+self.game_status()+"\n"+"\n".join(checks)+"\n"
                 + "Game focused at last poll: " + str(self.focused) + "\n"
                 + "Capture: " + getattr(self.backend, "capture_status", "No capture details") + "\n"
                 + ("Last packet: v%d seq=%d flags=%d context=%d route=%d" % (packet.protocol, packet.sequence, packet.flags,packet.context,packet.route_token)
                    if packet is not None else "Last packet: none decoded") + "\n"
                 + "Controller: " + ("armed" if self.policy.armed else "disarmed") + "\n"
-                + "Setup: "+self.setup_status+"\n"
+                + "AI dependency check: "+self.setup_status+"\n"
+                + "Last navigation stop: "+self.last_navigation_stop+"\n"
                 + "Setup log:\n"+"\n".join(getattr(self.setup_checker,"log",[]))+"\n"
                 + "Vision: "+self.vision_status+"\n"
                 + "Enemy preference: "+self.policy.mob_status+"\n"
@@ -259,6 +285,7 @@ class Session:
                 + "Status: " + self.message)
 
     def stop(self, reason="Stopped"):
+        if self.policy.armed:self.record_navigation_stop(reason)
         self.setup_checker.cancel()
         self.setup_pending=False
         self.setup_then_start=False
@@ -344,10 +371,10 @@ class Session:
                 self.stop(self.setup_status)
                 return
             self.setup_status=report
-            self.message="Setup passed. "+report
+            self.message="AI dependencies ready. Game checks: "+self.game_status()
             if resume:
                 self.start_at=now+5
-                self.message="Setup passed. Starting in 5 seconds: focus WoW."
+                self.message="AI dependencies ready. Starting in 5 seconds: focus WoW for live game checks."
         if self.setup_pending:
             self.setup_status=getattr(self.setup_checker,'progress','') or "Diagnosing local AI setup..."
             self.message=self.setup_status
@@ -367,8 +394,8 @@ class Session:
             ticket,captured,pose,assessment,error=result
             self.vision_ticket=None
             if error:
-                self.vision_status="Local vision: "+error+"; start Ollama and pull qwen2.5vl:3b."
-                if self.policy.active_recovery.phase=="survey":self.policy.active_recovery.scene_error="local vision failed; stopped"
+                self.vision_status="Local vision inference failed: "+error+". Dependency availability and scene inference are separate checks."
+                if self.policy.active_recovery.phase=="survey":self.policy.active_recovery.scene_error="local vision inference failed: "+error+"; stopped"
             else:
                 self.vision_status=assessment.summary()
                 if self.policy.active_recovery.phase=="survey":
@@ -387,9 +414,11 @@ class Session:
                                 self.policy.mob_status=choice.reason
                     else:self.policy.recovery.provide_scene(assessment,self.packet,now)
             self.preview=False
-        was_active=self.policy.armed or toggle
+        was_armed=self.policy.armed
+        was_active=was_armed or toggle
         keys,message=self.policy.step(self.packet, now, focused=bool(hwnd), toggle=toggle)
         self.keys=keys
+        if was_armed and not self.policy.armed:self.record_navigation_stop(message)
         # Keep a diagnostic/stop instruction readable across idle feedback polls.
         if was_active or self.start_at is not None:self.message=message
         if self.policy.active_recovery.phase=="survey" and self.packet and self.packet.context&64:
@@ -398,11 +427,14 @@ class Session:
             if not self.camera_confirmed:self.policy.active_recovery.scene_error="forward camera not confirmed; stopped"
             try:
                 if self.camera_confirmed:self._scan(hwnd,now)
-            except Exception as error:self.keys,self.message=self.policy.stop("Vision capture failed: "+str(error))
+            except Exception as error:
+                self.record_navigation_stop("Vision capture failed: "+str(error))
+                self.keys,self.message=self.policy.stop("Vision capture failed: "+str(error))
         if self.start_at is not None:
             self.keys = set()
             self.message = "Starting in %d seconds: click back into WoW." % max(1, math.ceil(self.start_at - now))
         if self.keys and not self.backend.is_focused(hwnd):
+            self.record_navigation_stop("Focus changed; controller disarmed")
             self.keys, self.message = self.policy.stop("Focus changed; controller disarmed")
         self.backend.apply(self.keys)
 

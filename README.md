@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.41)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42)
 
 ## Beta waypoint navigation
 
@@ -14,7 +14,7 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.41/QuestSharing-WindowsNavigation-0.4.41.zip), extract it and keep all **ten files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.42/QuestSharing-WindowsNavigation-0.4.42.zip), extract it and keep all **ten files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
 
 1. In WoW, use windowed/borderless mode. Under **Settings > Beta**, enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, **Ctrl-left-click** a destination, and wait for SPF’s route and arrow.
@@ -29,7 +29,7 @@ Click **Diagnostic** to automatically check and repair AI requirements without s
 
 First AI setup needs internet, about **3.2 GB for the model plus Ollama**, and at least **10 GB free** for a fresh install. Windows may show installer prompts. **Stop** cancels pending setup/navigation and ignores late results; a Windows installer already launched may finish independently. If winget/App Installer is unavailable, disk space is low or installation fails, Diagnostic shows the required fix. Automatic installer execution on Windows remains unverified on the development Mac.
 
-Setup uses [Microsoft’s Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) and [Ollama’s local Windows service](https://docs.ollama.com/windows). A successful dependency check confirms availability, not scene accuracy or GPU performance. Optional manual repair:
+Setup uses [Microsoft’s Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) and [Ollama’s local Windows service](https://docs.ollama.com/windows). A successful dependency check confirms availability, not scene accuracy or GPU performance. **Game checks** separately list missing Beta settings, ground-state feedback or camera confirmation; without current WoW data they remain pending. **Copy diagnostic** preserves the last navigation stop and its packet snapshot even after another Diagnostic run. Optional manual repair:
 
 ```powershell
 ollama pull qwen2.5vl:3b
@@ -851,7 +851,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.41), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.

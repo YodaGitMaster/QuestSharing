@@ -639,3 +639,5 @@
 - 2026-11-23: Remediation status needs persistence across idlepolls; test one extra feedback tick after failure. Dependency availability and actual vision recognition are separate checks. Single cancellable setupworker gates AIStart, never Diagnostic; nativeTk fourbutton/menu lifetime passes. Installer/service/model paths verified with fixtures only, not nativeWindows.
 
 - 2026-11-23: Stop-after-a-few-steps report is not sufficient to distinguish an intentional AI survey/waypoint pause from disarming. Ask for Copy diagnostic before Diagnostic, since the latter stops and starts a setup repair, replacing status. No cause or fix verified yet.
+
+- 2026-11-23: Reproduced healthy model + missing Beta probes yielding top-level Setup passed. Separate model dependency health, current game requirements and historical stop evidence. Generic advice to install a model after every inference failure also obscured actual errors; retain real inference error. Seven affected suites +nativeTk pass. User's few-steps native stop remains unknown until full report, not established as fixed. Investigationnotes pushed first as requested (e5937c3).

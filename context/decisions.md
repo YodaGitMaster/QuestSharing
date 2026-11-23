@@ -899,3 +899,7 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Async singleworker keepsUIresponsive; Stop cancelschild and invalidatescompletion. Installer mayfinish a spawned child after cancellation; no rollback of installeddependencies. Diagnosticneverstarts movement; AIStartsuccessbegins5scountdownthenexistingliveguards. BasicStart needsnomodel. Camera confirmation retained; modelavailabilitydoesnotcertifyrecognition. Official docs checked: https://docs.ollama.com/windows https://docs.ollama.com/api/tags https://learn.microsoft.com/en-us/windows/package-manager/winget/install
 
 - 2026-11-23 publication: v0.4.41 source/tag49a745d and READMEdistributionf02ec4e; both downloadedZIPs match tested/taggedbytes/CRC, latestmetadata/notespass.81fullsuites +finalsetup15/nativeTk checks pass; nativeWindowsinstallation andrealmodelaccuracy explicitly unverified.
+
+## 2026-11-23 — Separate model availability from game readiness
+- User asked push before continuing: pending investigation notes pushed e5937c3 tocutpdf/main first. Full native Copydiagnostic requested; not received. Do not infer the actual movement stop from timing or incomplete wording.
+- Reproduced misleading top-level Setup passed with modelhealthy but Beta probesoff. Minimal reporting patch chosen over movement/wire changes: central current-frame game checks, separate dependency label, preserve last armed-stop snapshot across Diagnostic. Keep all movement/terrain guards; do not claim native stop fixed.

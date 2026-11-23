@@ -204,6 +204,63 @@ def test_cancel_does_not_wait_for_background_installer_pipe_to_close():
  finally:release.set()
 
 
+def test_healthy_model_diagnostic_cannot_hide_missing_game_requirements():
+ from test_windows_navigation import MenuBackend
+ from test_vision import frame
+ class Backend(MenuBackend):
+  def read(self,hwnd):self.sequence+=1;return frame(self.sequence,context=12)
+ s=Session(Backend(),vision=True,camera=True);s.setup_checker=ReadyChecker()
+ s.check_setup(ai=True,now=0);s.tick(now=.1)
+ assert 'Probe nearby walking detours' in s.message
+ assert not s.message.startswith('Setup passed.')
+ assert 'Game checks:' in s.diagnostics()
+ assert s.start_at is None and not s.policy.armed
+
+
+def test_diagnostic_preserves_the_stop_reason_even_when_dependencies_pass():
+ from test_windows_navigation import MenuBackend
+ from test_vision import frame
+ class Backend(MenuBackend):
+  context=140
+  def read(self,hwnd):self.sequence+=1;return frame(self.sequence,context=self.context)
+ b=Backend();s=Session(b,vision=True,camera=True);s.setup_checker=ReadyChecker()
+ s.start(now=0)
+ for i in range(102):s.tick(now=i*.05)
+ assert s.policy.armed
+ b.context=136;s.tick(now=5.2)
+ assert not s.policy.armed and not b.keys and 'known ground state' in s.message
+ s.check_setup(ai=True,now=5.3);s.tick(now=5.4)
+ report=s.diagnostics()
+ assert 'Last navigation stop:' in report and 'known ground state' in report
+ assert 'context=136' in report
+
+
+def test_model_ready_without_game_feedback_is_pending_not_all_good():
+ from test_windows_navigation import MenuBackend
+ b=MenuBackend();b.focus=False
+ s=Session(b,vision=True,camera=True);s.setup_checker=ReadyChecker()
+ s.check_setup(ai=True,now=0);s.tick(now=.1)
+ assert 'Focus WoW' in s.message and 'AI dependencies ready' in s.message
+ assert not s.policy.armed and s.start_at is None
+
+
+def test_inference_failure_is_not_misreported_as_missing_model():
+ from test_windows_navigation import MenuBackend
+ from test_vision import frame
+ class Backend(MenuBackend):
+  def read(self,hwnd):self.sequence+=1;return frame(self.sequence)
+ b=Backend();s=Session(b,vision=True,camera=True)
+ s.setup_status='Ollama running; model installed with vision support.'
+ s.policy.step(frame(1),0);s.policy.step(frame(2),.1,toggle=True);b.sequence=2
+ s.policy.recovery.start(frame(2),.1)
+ s.scout.generation=1;s.scout.busy=True;s.vision_ticket=1
+ s.scout.results.put((1,.1,frame(2),None,'out of memory'))
+ s.tick(now=.2)
+ assert not b.keys and not s.policy.armed
+ assert 'out of memory' in s.message and 'out of memory' in s.last_navigation_stop
+ assert 'pull qwen' not in s.vision_status and 'start Ollama' not in s.vision_status
+
+
 if __name__=='__main__':
  for name,fn in sorted(list(globals().items())):
   if name.startswith('test_'):fn();print('ok',name,flush=True)

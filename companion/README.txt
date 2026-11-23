@@ -1,4 +1,4 @@
-Quest Sharing Navigation — Windows companion 0.4.41
+Quest Sharing Navigation — Windows companion 0.4.42
 
 Quick start
 1. Extract and keep all TEN ZIP files together. Close older companion copies.
@@ -36,6 +36,10 @@ Diagnostic and automatic remediation
   PowerShell: ollama pull qwen2.5vl:3b
 - Python, Ollama and the model can be installed automatically; WoW/addons/SPF,
   game keybindings, Beta settings and camera alignment remain your game setup.
+- AI dependency check and Game checks are separate: a healthy model does not
+  hide missing Beta detour/mob settings, ground feedback or camera confirmation.
+  Without current WoW feedback, game checks are pending. Copy diagnostic keeps
+  the last navigation stop and its packet snapshot even after Diagnostic reruns.
 - A dependency pass does NOT validate actual scene recognition/GPU speed.
 
 AI assistance (optional, experimental)

@@ -481,7 +481,7 @@ sequenceDiagram
     opt Dependencies missing
         Setup->>Local: install Ollama, start local server, pull shared model
     end
-    Setup-->>Session: generation-tagged success or remediation error
+    Setup-->>Session: dependency result, separate from live game checks
     alt Start requested and successful
         Session->>Session: 5 second countdown, then live route/focus guards
     else Diagnostic or failure/cancellation
@@ -1252,7 +1252,7 @@ sequenceDiagram
 ```mermaid
 classDiagram
     class SetupChecker { +generation +busy +progress +log +cancel() +request() +poll() }
-    class Session { +setup_pending +setup_then_start +setup_status +check_setup() +start() +stop() }
+    class Session { +setup_pending +setup_then_start +setup_status +last_navigation_stop +game_checks() +check_setup() +start() +stop() }
     class NavigationMenu { +start() +stop() +diagnostic() +copy_diagnostics() }
     NavigationMenu --> Session
     Session --> SetupChecker

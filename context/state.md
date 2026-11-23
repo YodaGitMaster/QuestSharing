@@ -2,7 +2,13 @@
 Last updated: 2026-11-23
 
 
-## Current handoff — 2026-11-23 — COMPLETE/PUBLISHED v0.4.41
+## ACTIVE 2026-11-23 — Diagnostic contradiction reporting patch
+- User asks pushfirstthencontinue: investigation-notescommit e5937c3 pushedcutpdf/main beforeimplementation. Branchcodex/navigation-readiness-report candidate0.4.42 UNRELEASED.
+- User says missingAIrequirement whileDiagnosticallgood. FullnativeCopydiagnostic requested, not received. Nativefew-steps stopcause UNKNOWN; do not claim fixed.
+- Reproduced modelhealthy/context12(probesOFF) -> misleading Setup passed, and loss of priorguard evidence onexplicitDiagnostic. Added regressions beforefix. Now separateAIdependency/gamechecks fromcurrentframe; labelcachedpacket; last_navigation_stop storesarmed-transition reason+snapshot acrossrechecks.19setuptests pass, including actual inference-error preservation instead of generic missing-model advice. No movement/wirepolicychange.
+- Seven affected suites PASS: setup19/controller27/vision9/mobs9/capture8/recovery6/extras; nativeTk separate dependency/game labels, missing probes, laststop entry and Diagnosticnoarm pass. BothZIPs built and source/CRC validation pendingpublication. NativeexactstopstillUNKNOWN. No modeldownloads onMac.
+
+## Prior handoff — 2026-11-23 — COMPLETE/PUBLISHED v0.4.41
 - https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.41; no publication work remains. User requested fourbuttons and automatic installation of necessary AI dependencies.
 - Source/tag49a745d pushed cutpdf/main and QuestSharingtag; README-onlydistributionf02ec4e in /tmp/questsharing-distribution-0.4.41. Sourcebranchcodex/navigation-setup-menu.
 - Four mainbuttons Start/Stop/Diagnostic/Copydiagnostic; AIassistance+camera maincheckboxes; advancedoptions/preview/shortcuts in Diagnostic panel. StartNavigation.cmd bootstraps missing Python3.11+Tk through exactuserwingetpackage.

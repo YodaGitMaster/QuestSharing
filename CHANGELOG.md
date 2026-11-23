@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.42
+- Fixed a misleading diagnostic result: an installed Ollama/model no longer produces a generic **Setup passed** while game requirements are missing. Reports separate **AI dependency check** from **Game checks**, including Beta detour probes, mob observation, ground-state feedback and camera confirmation. No current game feedback is explicitly pending.
+- **Copy diagnostic preserves the last navigation stop and its packet snapshot** even after Diagnostic reruns dependency checks. This distinguishes a missing in-game requirement from a healthy model installation and keeps the actual stopping evidence available.
+- Inference failures retain their actual error instead of always suggesting a missing Ollama/model. Added regressions for healthy model/missing probes, missing live game data, a ground-state stop followed by a successful diagnostic, and an inference failure with dependencies installed. Existing movement and terrain guards are retained. This resolves the reproduced reporting contradiction; the user's exact few-steps stop still needs its full report and is not claimed fixed.
+
 ## 0.4.41
 - Simplified the companion to four main buttons: **Start**, **Stop**, **Diagnostic**, and **Copy diagnostic**. One **AI assistance** switch enables obstacle and nearby-mob estimates; camera confirmation remains explicit. Advanced recovery, jumping, shortcuts and stopped scene preview live inside Diagnostic.
 - **Diagnostic automatically repairs AI setup**: checks the local Ollama service, the shared qwen2.5vl:3b model and vision capability; installs missing Ollama through Windows Package Manager, starts the local service when needed and downloads the model. Existing healthy installations are reused. Missing winget, disk space, network or installer permissions show actionable instructions and a copyable log.
