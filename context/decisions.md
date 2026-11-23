@@ -862,3 +862,7 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Controller turns in place with bounded pulses, waits300ms for10Hz feedback plus up to200ms display/capture delay, steps briefly near4yd bends, holds<=0.65yd. Preserve no-progress guards across pulse waits. Update both addon+companion. Obstacles absent from SPF remain outside this fix.
 
 - 2026-11-23 publication: v0.4.36 latest and both assets/source bytes verified. Keep combat guard unchanged: user asked why mob hit stopped movement; explained intentional combat block and manual restart after combat. Native corrected corner behavior still awaiting user feedback.
+
+## 2026-11-23 — Optional combat stop (supersedes earlier keep-guard decision)
+- User explicitly requests remove or make combat stop optional. Add betaStopInCombat=true persisted checkbox under SettingsBeta controller. False permits existing measured own walking guidance through local combat and provider blocked=combat; do not suppress other blockers or create new SPF routes in combat.
+- Do not add companion toggle/protocol flag: addon already owns usable/blocked feedback and existing0.4.36 reader honors it. No automatic rearming; Start remains explicit after any prior stop. Status reflects measured following when combat stopping disabled.

@@ -18,7 +18,7 @@ function GetCurrentKeyBoardFocus() return CONTROL_TYPING end
 function CreateVector2D(x,y) return {x=x,y=y,GetXY=function(self) return self.x,self.y end} end
 C_Map.GetWorldPosFromMapPos=function(map,p) return 0,CreateVector2D(p.x*100,p.y*100) end
 ShortestPathForever.API.JourneyState=function()
- return {owner=CURRENT,pending=CONTROL_PENDING,preview=CONTROL_PREVIEW,settling=CONTROL_SETTLING,
+ return {owner=CURRENT,blocked=CONTROL_BLOCKED,pending=CONTROL_PENDING,preview=CONTROL_PREVIEW,settling=CONTROL_SETTLING,
          index=1,legs={{mode="walk",measured=not CONTROL_UNMEASURED}}}
 end
 ShortestPathForever.API.Guidance=function()
@@ -329,6 +329,42 @@ def test_no_progress_guard_survives_short_step_feedback_pauses():
         keys,message=p.step(Frame(i,1,0,3),i*.1)
         if not p.armed:break
     assert not p.armed and not keys and "position progress" in message
+
+
+def test_combat_stop_option_defaults_on_and_can_continue_measured_route():
+    g=telemetry_game()
+    assert g.eval('NS.db.betaStopInCombat') is True
+    g.run('COMBAT=true;CONTROL_BLOCKED="combat"')
+    assert packet(g).flags==2
+    g.run('NS.setSetting("betaStopInCombat",false)')
+    assert packet(g).flags&1, "both local combat and provider combat block must honor option"
+    g.advance(.6)
+    assert "Following your waypoint" in g.eval("NS.betaNavigation.status()")
+    p=Controller();ready(p)
+    assert p.step(packet(g),.2)[0]=={"W"} and p.armed
+    g.run('NS.setSetting("betaStopInCombat",true)')
+    assert not p.step(packet(g),.3)[0] and not p.armed
+
+
+def test_disabling_combat_stop_preserves_other_game_blocks():
+    for extra in ('CONTROL_DEAD=true','CONTROL_TAXI=true','CONTROL_TYPING=true','CONTROL_BLOCKED="corpse"','CONTROL_BLOCKED="unknown"'):
+        g=telemetry_game()
+        g.run('NS.setSetting("betaStopInCombat",false);COMBAT=true;'+extra)
+        assert not packet(g).flags&1,extra
+
+
+def test_combat_stop_setting_is_saved_and_beta_checkbox_updates_it():
+    g=Game("modern",TELEMETRY+'QuestSharingDB={betaWaypointNavigation=true,betaControlTelemetry=true,betaStopInCombat=false}',fresh=True)
+    g.start();g.run('COMBAT=true;CONTROL_BLOCKED="combat"')
+    assert packet(g).flags&1
+    g.run('''for i,row in ipairs(NS.settingRows) do
+      if row.key=="betaStopInCombat" then
+        COMBAT_ROW_FOUND=row.tab=="beta" and row.kind=="bool"
+        NS.settingsClick(i,"LeftButton");break
+      end
+    end''')
+    assert g.eval('COMBAT_ROW_FOUND') and g.eval('NS.db.betaStopInCombat') is True
+    assert packet(g).flags==2
 
 
 if __name__ == "__main__":

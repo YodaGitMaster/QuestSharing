@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.37
+- Added **Settings > Beta > Stop movement in combat**, enabled by default. Turn it off to keep the Windows controller following an already measured walking route while attacked; this honors both the local combat check and SPF’s combat-blocked state. Other blocked states still stop feedback.
+- Existing routes can continue in combat with the option off; new or changed routes still wait until combat ends. A stopped controller requires another Start; changing the option does not restart it automatically. The existing v0.4.36 companion supports this setting; the new companion ZIP updates its instructions.
+- Verified the saved option and Beta checkbox, default-on stopping, continuing in combat when off, immediate blocking when re-enabled, route status, and unchanged death/taxi/typing/provider-block guards. Native WoW behavior remains to be checked in game.
+
 ## 0.4.36
 - Fixed reproduced corner cutting: the controller now follows every bend in SPF’s full measured walking path with its own one-yard advancement tolerance, rather than inheriting the arrow’s 25-yard bend tolerance. Missing full-path data disables movement feedback.
 - Turns with A/D **in place before walking forward**. Uses short forward steps near bends and waits for updated feedback between pulses to reduce overshoot. W/A/D bindings and focus/stale/combat/typing/progress stop guards remain. **Update both the addon and Windows companion**; older companions stop too far from the stricter bends.

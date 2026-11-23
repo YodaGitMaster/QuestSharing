@@ -258,3 +258,5 @@ Last updated: 2026-11-21
 - 2026-11-23 v0.4.35: Controller outputs W/A/D; scan codes W0x11,A0x1E,D0x20, nonextended. A/D must be Turn Left/Turn Right bindings; no backward recovery/S output. Capture protocolv2 unchanged.
 
 - 2026-11-23 strict BetaPath: guidance.waypoints[] validated/projected to world XY, cached by owner/leg/map/x/y contents; nearest-segment initial resume then cursor advances only within1yd. No saved state. Telemetry sends angle/distance to this cursor instead of early-advancing guidance.point. Controller pulses turn<=150ms, forward25ms near<=4yd, waits300ms for feedback;20Hz loop rounds pulses to ticks.
+
+- 2026-11-23 v0.4.37: QuestSharingDB.betaStopInCombat boolean defaulttrue; SettingsBeta checkbox needs betaControlTelemetry. False removes only local combat block and SPF state.blocked=="combat" for active measured walking telemetry. Other blocks stay. Packet format unchanged; compatible with0.4.36 companion. New/changed routes still defer combat; no automatic rearm.

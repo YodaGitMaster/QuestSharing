@@ -19,12 +19,15 @@ end
 
 local function sample()
     if not active() then return 0, 0, 0 end
-    if (InCombatLockdown and InCombatLockdown()) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))
+    local stopInCombat = ns.db.betaStopInCombat ~= false
+    if (stopInCombat and InCombatLockdown and InCombatLockdown()) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))
         or (UnitOnTaxi and UnitOnTaxi("player")) or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then return 2, 0, 0 end
     local api = type(ShortestPathForever) == "table" and ShortestPathForever.API
     if not (type(api) == "table" and type(api.Guidance) == "function" and type(api.JourneyState) == "function") then return 0, 0, 0 end
     local state, guidance = api.JourneyState(), api.Guidance()
-    if not (type(state) == "table" and state.owner == OWNER and not state.blocked and not state.failure
+    local blocked = type(state) == "table" and state.blocked
+    if blocked == "combat" and not stopInCombat then blocked = nil end
+    if not (type(state) == "table" and state.owner == OWNER and not blocked and not state.failure
         and not state.preview and not state.settling and type(guidance) == "table" and guidance.owner == OWNER) then return 0, 0, 0 end
     local leg = type(state.legs) == "table" and state.legs[state.index or 1]
     if not (leg and leg.mode == "walk" and leg.measured) then return 0, 0, 0 end

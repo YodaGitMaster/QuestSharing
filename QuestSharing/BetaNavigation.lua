@@ -92,7 +92,9 @@ local function update()
                     -- SPF can refine a route while its measured current leg already guides the player.
                     local following = not state.preview and not state.settling and type(leg) == "table"
                         and leg.mode == "walk" and leg.measured == true
-                    status(state.blocked and "Navigation paused (" .. tostring(state.blocked) .. ")."
+                    local blocked = state.blocked
+                    if blocked == "combat" and following and ns.db.betaControlTelemetry and ns.db.betaStopInCombat == false then blocked = nil end
+                    status(blocked and "Navigation paused (" .. tostring(blocked) .. ")."
                         or (state.pending and not following) and "Finding a walking route to your waypoint..."
                         or "Following your waypoint. Use SPF's map route and direction arrow.")
                 end

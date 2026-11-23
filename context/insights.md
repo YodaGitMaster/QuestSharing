@@ -625,3 +625,5 @@
 - 2026-11-23: User expects WASD;0.4.35 now emits W/A/D using actual nonextended letter scan codes. Steering needs A/D turn bindings, not strafe. Mocked SendInput validates down/up sequence; simulated bend following and all stop/capture guards remain green. “Controller disarmed” means no movement input; “Waiting for the Beta data strip” means no decoded valid packet.
 
 - 2026-11-23: SPF1.45.2 arrow/API guidance point uses25yd bend advancement. Full waypoints retain skipped bends, so exact movement requires its own path cursor. Tested pulse-only turns still oscillated with delayed heading feedback;300ms observation between pulses resolves all54 coupled simulations (<=200ms delay). User reports native following now, but cuts corners; physical corrected behavior pending.
+
+- 2026-11-23: Optional combat movement must account for two independently verified blocks: local InCombatLockdown and SPF JourneyState.blocked="combat". Removing only the local guard still yields unusable guidance. False betaStopInCombat now bypasses only combat for existing own measured walks; all other blockers and new-route deferral stay. Existing companion needs no protocol/code change.

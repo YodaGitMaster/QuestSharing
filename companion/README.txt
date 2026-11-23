@@ -1,12 +1,12 @@
 Quest Sharing — experimental Windows keyboard navigation
 
-1. Install Quest Sharing 0.4.36+ and Shortest Path Forever API 2.6+.
+1. Install Quest Sharing 0.4.37+ and Shortest Path Forever API 2.6+.
 2. Install Python 3.8 or later from https://www.python.org/downloads/windows/.
    No Python packages are required.
 3. In WoW, use windowed or borderless mode. Open /qs settings > Beta.
    Enable Navigate to my map waypoint and Enable Windows controller data strip.
    A row of thirty colored squares appears near the top-left of the game.
-   Update BOTH addon and companion to 0.4.36 for the stricter bend-following behavior.
+   Update BOTH addon and companion to 0.4.37 for the stricter bend-following behavior.
 4. Press M, Ctrl-left-click a destination, and wait for SPF's route and arrow.
 5. Close any older navigation companion. Double-click StartNavigation.cmd to open the movable, always-on-top menu.
    Click Start in 5 seconds, then click or Alt-Tab back into WoW before it ends.
@@ -48,7 +48,7 @@ For the original console mode, select unused shortcuts explicitly:
 
 In console mode the stop key or Escape exits; in menu mode Escape only stops.
 The program starts disarmed and only sends keys while WoW is foreground.
-Changing focus, lost/stale data, chat focus, Enter/modifier keys, combat,
+Changing focus, lost/stale data, chat focus, Enter/modifier keys, combat when enabled below,
 death, taxi travel or six seconds without position or heading progress stops steering.
 Click Start again and return focus to WoW once usable guidance returns.
 Clearing the waypoint or turning either Beta switch off stops the feedback.
@@ -56,6 +56,13 @@ Do not hold the right mouse button while testing keyboard steering.
 
 To inspect intended keys without sending them, open a command prompt in this
 folder and run: StartNavigation.cmd --dry-run
+
+In Settings > Beta, Stop movement in combat defaults ON. Turn it OFF to keep
+following an existing measured route while attacked. If already stopped, click
+Start again; changing this option never restarts movement automatically.
+Starting/changing the route still waits until combat ends. Death/taxi/typing,
+missing feedback, lost focus and no progress still stop the controller.
+The v0.4.36 companion already supports this addon option.
 
 Controller disarmed means stopped: no movement keys are being sent.
 Waiting for the Beta data strip means no valid direction/distance packet has

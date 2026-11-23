@@ -230,6 +230,7 @@ flowchart LR
     Guidance[SPF Guidance.waypoints + JourneyState] --> Cursor[BetaPath.lua: one-yard bend cursor]
     Cursor --> Telemetry[BetaTelemetry.lua]
     Position[UnitPosition + GetPlayerFacing] --> Telemetry
+    CombatSetting[Core.lua betaStopInCombat; Settings.lua checkbox] --> Telemetry
     Telemetry --> Strip[Opt-in pixel strip: live direction / distance / progress]
     Strip --> Win[companion/navigate.py: focused WoW snapshot]
     Win --> Decode[companion/telemetry.py: marker search + CRC16]
@@ -465,6 +466,7 @@ sequenceDiagram
     User->>Lua: Enable route + controller strip
     Lua->>Lua: Read measured own SPF leg and full waypoints
     Lua->>Lua: BetaPath selects strict bend; read position and facing
+    Lua->>Lua: Apply optional combat stop and required other blocks
     Lua-->>Win: 10 Hz palette pixels with sequence and CRC16
     Win->>Win: Capture top-left 1024x192, locate/cache marker and validate CRC
     User->>Win: Start countdown then refocus (or optional shortcut)
@@ -1387,6 +1389,7 @@ classDiagram
         debug_default_true
         diagnosticsDefaultMigrated
         dbVersion
+        betaStopInCombat
         enabled
         bagMarks
         fishingMap
