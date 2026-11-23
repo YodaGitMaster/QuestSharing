@@ -3,12 +3,14 @@ Last updated: 2026-11-23
 
 
 ## Current mob implementation checkpoint — 2026-11-23
-- v0.4.40 implemented, verified, preparing publication on codex/near-route-mob-avoidance. User authorized build/push/release; new request adds soft enemy spacing with small route deviation and tolerates some engagements.
+- COMPLETE/PUBLISHED v0.4.40: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.40 on codex/near-route-mob-avoidance. User authorized build/push/release; new request adds soft enemy spacing with small route deviation and tolerates some engagements.
 - BetaThreat hostile alive NPC observations -> separate stopped local mob survey -> risk/deviation choice -> BetaMobPath checked fixed entry/parallel/rejoin corridor. Defaults OFF. Both components need update: v4 59tiles/472x8; reader retains v1/v2/v3; companion9files.
 - Source +/-2.5yd lanes; companion <=2.75yd physical cross-track and60s cap. Stage bits prevent early return; used plans survive near-goal creation guards and enemies moving behind. Unknown/marginal/similar enemy risks keep yellow route; terrain hazards and invalid lanes retain stop guards.
 - Verification:80/80 full suites pass, final mobs9 and vision9 checks pass,71Lua5.1+6Python compile; nativeTk new checkbox/camera validation/Start/Stop/hide/restore/layout passes.18 actual Lua/API/wire/motion scenarios: both sides x2.5/7/14yd/s x0/100/200ms feedback delay complete; maxoffset<2.5yd, fixtureNPCclearance>2.2yd. Model is replaced by explicit risk fixtures in simulations.
 - Real model recognition and native Windows/WoW avoidance remain UNVERIFIED. No visionmodel installed here: host disk too small; do not pull again. User explicitly chose LOCAL vision and accepts estimated detours; existing Ollama qwen2.5vl:3b setup retained.
-- Next: build bothZIPs, push source cutpdf/main, tag/release/distribution README v0.4.40, verify downloaded assets and update publication evidence. Preserve historical root checkout/deleted bugs.txt.
+- Publication verified: source/tag0d7ae04 in cutpdf/main and QuestSharing v0.4.40; README-only distribution5efa264 in /tmp/questsharing-distribution-0.4.40. Both downloaded assets equal testedbuild and every tagged source file; CRC/Latest/notes pass. No publication work remains.
+- Addon73files498875bytes SHA256fb6e3c080e10243f194142d0d5adb903e1af7b81251e458a8f85c7da9e5a495e; companion9files25137bytes SHA25699ef3e834951e65cde54d32137ba9c1b202cc27d64377396c9e6d1a4ead4ce3c.
+- User next: update BOTHpackages, enable Beta Watch nearby hostile mobs +Probe nearby walking detours, enemynameplatesV; companion Prefer gaps between hostile mobs (small detours), existing localOllama model and forwardcamera confirmation. RealWindows/modeltest pending; engagements expected, no large rerouting. Preserve historical root checkout/deleted bugs.txt.
 
 ## Current navigation handoff — 2026-11-23
 - COMPLETE/PUBLISHED v0.4.39: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.39; no publication work remains.

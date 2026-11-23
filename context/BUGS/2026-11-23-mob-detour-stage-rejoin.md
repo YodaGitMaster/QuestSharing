@@ -26,7 +26,7 @@
 ## Fix
 - BetaMobPath.lua emits per-side final-offset bits and retains used plans through rejoin; mobs.Lane returns only after final stage.
 - tests/test_mobs.py: entry-stage regression, 18 full offset/rejoin scenarios including 0/100/200ms feedback delay, invalidation/guard tests.
-- Commit/release evidence in context/state.md for v0.4.40.
+- Commit0d7ae04; published v0.4.40 assets downloaded and matched tagged source.
 
 ## Verification
 - Both sides at2.5/7/14yd/s complete: max route offset~2.47yd, closest fixtureNPC~2.2-2.5yd; fixed corridor and return respected.
