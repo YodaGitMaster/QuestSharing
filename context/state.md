@@ -1,6 +1,12 @@
 # State
 Last updated: 2026-11-23
 
+## Current handoff — 2026-11-23 — companion Tuning window + falling debounce + portrait picture (uncommitted)
+- User: false "Falling detected" stops; send a portrait crop instead of the full screen to the vision model; then "add controls to adjust correction level, save as JSON, set in game".
+- Changed: companion/tuning.py NEW (SPEC table of 20 params, singleton `T`, JSON save/load/clamp, mtime hot reload; file `companion/navigation_tuning.json`, gitignored); navigate.py/recovery.py/mobs.py/vision.py read `T.*` instead of magic numbers (defaults = old values); menu.py Tuning button + sliders window (hides with menu during scans); vision.portrait() crops centre 9:16 (`picture_width`); fall stop only after `fall_grace` 0.8 s (Controller.fall_since); tests/test_tuning.py (4), test_vision updated (+portrait, fall debounce); README + CHANGELOG Unreleased.
+- Verified: test_vision/mobs/recovery/tuning pass; Tk window smoke-tested on Mac (open, save, load, defaults, hide/restore). Full suite run was in progress at write time (/tmp/qs_full.out). Native Windows/WoW UNVERIFIED.
+- Next: user tries sliders in game; tell which numbers need exposing. Commit only when asked.
+
 ## Current handoff — 2026-11-23 — MODULAR ADDONS implemented (uncommitted, unreleased, branch modular-addons)
 - User: "make the addon modular, each tool part in a separate file, load each singly inside settings addons". Chosen: one addon per tool, AddOns list is the only on/off place, also split Bag cleanup + Spell ranks. See decisions.md D18 (supersedes D17).
 - Layout: core `QuestSharing/` (13 files + Bindings.xml) + 17 tool folders `QuestSharing_<Tool>/` (Sharing, Markers, Tracker, Automation, Items, Cleanup, Bags, Combat, Guide, Maps, Dungeons, Rewards, Fishing, SpellRanks, Finder, Quick, Beta), each with its own .toc (`## Dependencies: QuestSharing`, no SavedVariables). 90 files in the zip.

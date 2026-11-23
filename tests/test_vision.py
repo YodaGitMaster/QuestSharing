@@ -1,7 +1,7 @@
 """Local vision contract, in-memory screenshots, guarded jump and estimated route-side selection."""
 import base64,io,json,math,pathlib,struct,sys,time,zlib
 sys.path[:0]=[str(pathlib.Path(__file__).resolve().parents[1]/'companion')]
-from vision import parse_assessment,png,analyze,Scout
+from vision import parse_assessment,png,analyze,Scout,portrait
 from telemetry import Frame,Image,decode_colors
 from navigate import Controller
 from recovery import Recovery
@@ -23,7 +23,7 @@ def test_png_local_request_schema_and_strict_estimates():
    assert request.full_url=='http://127.0.0.1:11434/api/chat' and timeout==30
    body=json.loads(request.data)
    assert body['stream'] is False and body['format']['additionalProperties'] is False
-   assert base64.b64decode(body['messages'][0]['images'][0])==data
+   assert base64.b64decode(body['messages'][0]['images'][0])==png(portrait(image))
    return io.BytesIO(json.dumps({'done':True,'message':{'content':json.dumps(value)}}).encode())
  assert analyze(image,Opener()).clear('left')
  for bad in ({},dict(value,extra='keys'),dict(value,camera_forward='yes'),dict(value,left={'terrain':'dry','confidence':float('nan')})):
@@ -55,7 +55,16 @@ def test_guarded_jump_is_one_short_pulse_and_waits_for_landing():
  p=Controller(jump=True);p.step(frame(),0);p.step(frame(2),.1,toggle=True)
  assert not p.step(frame(3,context=13),.2)[0] and not p.armed,'swimming blocks jump mode'
  p=Controller(jump=True);p.step(frame(),0);p.step(frame(2),.1,toggle=True)
- assert not p.step(frame(3,context=14),.2)[0] and not p.armed,'unexpected falling blocks movement'
+ assert not p.step(frame(3,context=14),.2)[0] and p.armed,'a brief IsFalling flicker only pauses'
+ assert not p.step(frame(4,context=14),1.2)[0] and not p.armed,'a lasting fall blocks movement'
+ p=Controller(jump=True);p.step(frame(),0);p.step(frame(2),.1,toggle=True)
+ p.step(frame(3,context=14),.2);p.step(frame(4,context=12),.4);p.step(frame(5,context=14),1.2)
+ assert p.armed,'the fall timer restarts once the avatar lands'
+
+def test_vision_picture_is_a_centre_portrait():
+ w,h=32,18;px=b''.join(bytes((x,y,0,255)) for y in range(h) for x in range(w))
+ out=portrait(Image(w,h,px))
+ assert (out.width,out.height)==(10,18) and out.bgra[:2]==bytes((11,0))
 
 def test_scene_route_change_and_late_worker_results_cannot_start_movement():
  r=Recovery();r.vision_mode=True;r.start(frame(),0)

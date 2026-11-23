@@ -9,6 +9,7 @@ from recovery import Recovery
 from vision import Scout
 from setup_support import SetupChecker
 from mobs import choose as choose_mob_corridor, Lane
+from tuning import T
 
 # Addon reason codes, sent in the context byte of packets without usable guidance.
 GUIDANCE_REASONS = {
@@ -33,7 +34,6 @@ GUIDANCE_REASONS = {
 # Only explicit SPF/position transients may pause; everything else (player/game decisions, older
 # addons that send no reason) stops at once as before.
 TRANSIENT_REASONS = frozenset(range(10, 18))
-GUIDANCE_GRACE = 1.5
 
 
 def guidance_reason(packet):
@@ -55,6 +55,7 @@ class Controller:
         self.recovery = Recovery()
         self.mob_recovery=Recovery(kind="Enemy check")
         self.mob_lane=None
+        self.fall_since=None
         self.avoid_mobs=avoid_mobs
         self.mob_cooldown=0
         self.mob_seen_token=None
@@ -152,9 +153,9 @@ class Controller:
             if self.armed and transient_guidance_loss(packet) and self.mob_lane is None:
                 if self.paused_at is None:
                     self._pause(now)
-                if now - self.paused_at <= GUIDANCE_GRACE:
-                    return set(), "Paused: %s; resumes if guidance returns within %.1f s" % (reason, GUIDANCE_GRACE)
-                return self.stop("Guidance lost for over %.1f s: %s; controller disarmed" % (GUIDANCE_GRACE, reason))
+                if now - self.paused_at <= T.guidance_grace:
+                    return set(), "Paused: %s; resumes if guidance returns within %.1f s" % (reason, T.guidance_grace)
+                return self.stop("Guidance lost for over %.1f s: %s; controller disarmed" % (T.guidance_grace, reason))
             return self.stop("Stopped: %s; controller disarmed" % reason)
         if self.paused_at is not None:
             self._resume(now)
@@ -165,8 +166,14 @@ class Controller:
                 return self.stop("Vision/jump recovery needs updated addon and known ground state")
             if packet.context&1:
                 return self.stop("Swimming detected; controller disarmed")
-            if packet.context&2 and self.recovery.phase not in ("jump","jump_wait"):
-                return self.stop("Falling detected; controller disarmed")
+            if not packet.context&2:
+                self.fall_since=None
+            elif self.recovery.phase not in ("jump","jump_wait"):
+                # IsFalling() flickers on slopes and small bumps: only a fall that lasts is a stop.
+                if self.fall_since is None:self.fall_since=now
+                if now-self.fall_since>T.fall_grace:
+                    return self.stop("Falling detected; controller disarmed")
+                return set(),"Falling briefly; waiting %.1f s before stopping"%T.fall_grace
         if toggle:
             if self.armed:
                 return self.stop("Stopped; use Start to begin again")
@@ -201,20 +208,20 @@ class Controller:
         if self.mob_last_route==packet.route_token and self.mob_last_distance is not None:
             self.mob_progress+=max(0,self.mob_last_distance-packet.distance)
         self.mob_last_route,self.mob_last_distance=packet.route_token,packet.distance
-        moved_on=self.mob_anchor_distance is None or self.mob_progress>=8
+        moved_on=self.mob_anchor_distance is None or self.mob_progress>=T.enemy_check_progress
         new_pack=packet.enemy_token!=self.mob_seen_token
-        look_due=new_pack or (moved_on and now>=self.mob_cooldown+6)
+        look_due=new_pack or (moved_on and now>=self.mob_cooldown+T.enemy_cooldown)
         # Only seen hostile nameplates trigger a check; unknown visibility gets a game-check warning instead.
         observed=bool(packet.flags&8)
         if self.avoid_mobs and packet.flags&64 and not packet.flags&(8|16):
             self.mob_status="Enemy visibility unknown: enable enemy nameplates with V; no enemy checks"
-        if self.avoid_mobs and observed and packet.flags&64 and packet.distance>3 and abs(packet.error)<=.12 and now>=self.mob_cooldown and look_due:
+        if self.avoid_mobs and observed and packet.flags&64 and packet.distance>3 and abs(packet.error)<=T.heading_tolerance and now>=self.mob_cooldown and look_due:
             self.mob_recovery.reset();self.mob_recovery.vision_mode=True
             self.mob_recovery.start(packet,now)
             self.mob_seen_token=packet.enemy_token
             self.mob_anchor_distance=packet.distance
             self.mob_progress=0
-            self.mob_cooldown=now+6
+            self.mob_cooldown=now+T.enemy_cooldown
             self.mob_status="Stopping to check a small route corridor before nearby enemies"
             self._clear_motion()
             return self._mob_step(packet,now)
@@ -222,7 +229,8 @@ class Controller:
 
     def _near_zone(self):
         """Distance at which a moving player stops and finishes the bend in measured strides."""
-        return 4 if self.walk_speed is None else min(4, max(2, self.walk_speed * .45 + 1))
+        z = T.corner_zone
+        return z if self.walk_speed is None else min(z, max(2, self.walk_speed * .45 + 1))
 
     def _measure_speed(self, packet, now):
         """Forward speed from a steady aligned W hold. The 10 Hz packet sequence is the clock: a late
@@ -262,7 +270,7 @@ class Controller:
             self.turn_rate = rate if self.turn_rate is None else (self.turn_rate + rate) / 2
 
     def _steer(self,packet,now,lane=False):
-        if packet.distance <= .65:
+        if packet.distance <= T.arrive_distance:
             self.progress_at = None
             self.turn_at = self.turn_error = None
             self.holding = False
@@ -280,27 +288,27 @@ class Controller:
                 self.pulse_started = None
             if now >= self.observe_until:
                 duration = 0
-                if abs(packet.error) > .12:
+                if abs(packet.error) > T.heading_tolerance:
                     self.holding = False
                     if self.turn_rate is None:
-                        duration = min(.15, max(.025, abs(packet.error) / math.pi * .7))
+                        duration = min(T.first_turn_max_seconds, max(.025, abs(packet.error) / math.pi * .7))
                     else:
                         # Calibrated: one sized turn, minus half a 20 Hz input tick.
-                        duration = min(.6, max(.025, .85 * abs(packet.error) / self.turn_rate - .02))
+                        duration = min(T.turn_max_seconds, max(.025, T.turn_strength * abs(packet.error) / self.turn_rate - .02))
                     self.pulse_keys = {"A" if packet.error > 0 else "D"}
                     self.turn_sample = (packet.error, None, packet.route_token)
                 elif packet.distance <= self._near_zone():
                     if self.holding:
                         # Arriving at speed: stop and read the real remaining distance first.
                         self.holding = False
-                        self.observe_until = now + .30
+                        self.observe_until = now + T.correction_wait
                     else:
                         remaining = packet.distance - .55
                         if self.walk_speed is None or remaining <= .1:
                             duration = .025
                         else:
                             # One measured stride to just short of the bend instead of many taps.
-                            duration = min(.5, max(.025, .8 * remaining / self.walk_speed))
+                            duration = min(.5, max(.025, T.stride_fraction * remaining / self.walk_speed))
                         self.pulse_keys = {"W"}
                 else:
                     if not self.holding:
@@ -310,27 +318,27 @@ class Controller:
                     self.pulse_until = now + duration
                     self.pulse_started = now
                     # Allow a fresh 10 Hz sample and up to 200 ms of display/capture delay.
-                    self.observe_until = self.pulse_until + .30
+                    self.observe_until = self.pulse_until + T.correction_wait
                     keys = set(self.pulse_keys)
-        if abs(packet.error) > .12:
+        if abs(packet.error) > T.heading_tolerance:
             if self.turn_at is None or self.turn_error is None or abs(packet.error - self.turn_error) > 0.015:
                 self.turn_at, self.turn_error = now, packet.error
-            elif now - self.turn_at > 6:
-                return self.stop("No heading progress for 6 seconds; stopped, check turn-key bindings")
+            elif now - self.turn_at > T.heading_stop_after:
+                return self.stop("No heading progress for %d seconds;" % T.heading_stop_after + " stopped, check turn-key bindings")
         else:
             self.turn_at = self.turn_error = None
-        if abs(packet.error) <= .12:
+        if abs(packet.error) <= T.heading_tolerance:
             if self.progress_at is None or packet.flags & 4:
                 self.progress_at = now
-            elif lane and now-self.progress_at>2:
+            elif lane and now-self.progress_at>T.stuck_after:
                 return self.stop("Small enemy detour blocked; stopped for manual help")
-            elif self.unstuck_enabled and now - self.progress_at > 2:
+            elif self.unstuck_enabled and now - self.progress_at > T.stuck_after:
                 if not self.recovery.start(packet, now):
                     return self.stop("Still blocked after two recovery attempts; stopped for manual help")
                 self._clear_motion()
                 return self._recover(packet, now)
-            elif now - self.progress_at > 6:
-                return self.stop("No position progress for 6 seconds; stopped, use Start to retry")
+            elif now - self.progress_at > T.stuck_stop_after:
+                return self.stop("No position progress for %d seconds; stopped, use Start to retry" % T.stuck_stop_after)
         else:
             self.progress_at = None
         return keys, "Steering with W and A/D; Stop or Escape releases movement"
@@ -349,7 +357,7 @@ class Controller:
     def finish_mob_scan(self,message,now):
         self.mob_lane=None
         self.mob_recovery.cancel()
-        self.mob_cooldown=now+6
+        self.mob_cooldown=now+T.enemy_cooldown
         self.mob_status=message
         self.progress_at=now
         self._clear_motion()
@@ -863,6 +871,7 @@ def main():
         parser.error("Start and stop shortcuts must use different keys.")
     if (args.local_vision or args.avoid_mobs) and not args.camera_forward:
         parser.error("Align the camera forward, then confirm with --camera-forward.")
+    print(T.load(), flush=True)
     backend = Windows(args.dry_run)
     session = Session(backend, unstuck=args.unstuck,vision=args.local_vision,jump=args.jump_recovery,camera=args.camera_forward,avoid_mobs=args.avoid_mobs)
     print("Quest Sharing Windows navigation — starts DISARMED.", flush=True)

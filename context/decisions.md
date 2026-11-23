@@ -924,3 +924,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Enemy checks need seen hostile nameplates; unknown visibility now warns instead of scanning (vision prompt relies on nameplates anyway).
 - Review follow-up: pause eligibility narrowed to explicit SPF/position codes 10-17 so an older addon keeps the old immediate stop; stuck watchdogs are shifted, never reset, by pauses; a pause inside an enemy lane disarms rather than cutting back unchecked.
 
+## 2026-11-23 — Manual tuning via one shared singleton (companion/tuning.py)
+- Chosen: module-level `T` read at decision time, so slider changes apply live with no plumbing through Controller/Recovery/mobs/vision; defaults equal the old constants so existing tests are unchanged.
+- Falling stop debounced (0.8 s, `fall_grace`) because IsFalling() flickers on slopes; real falls still stop. Vision picture is a centred 9:16 crop (`picture_width`), not the whole window.
+- Hand edits to navigation_tuning.json reload by mtime poll (~1 s). Not exposed on purpose: wire/protocol numbers, 5 s start countdown, stale-telemetry 0.75 s, model/timeouts.
+

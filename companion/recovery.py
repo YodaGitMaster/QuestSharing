@@ -1,5 +1,6 @@
 """Bounded recovery from missing movement, with optional local estimates and mapped-side checks."""
 import math
+from tuning import T
 
 
 class Recovery:
@@ -58,7 +59,7 @@ class Recovery:
         self.approved_side=max(choices)[2] if choices else None
         if not assessment.camera_forward or packet.protocol<3 or not packet.context&4 or packet.context&3:
             self.scene_error="camera/ground state is uncertain; stopped"
-        elif self.jump_enabled and self.jump_allowed(packet) and assessment.jumpable and assessment.sides['center'][0] in ('dry','obstacle') and assessment.sides['center'][1]>=.85:
+        elif self.jump_enabled and self.jump_allowed(packet) and assessment.jumpable and assessment.sides['center'][0] in ('dry','obstacle') and assessment.sides['center'][1]>=T.terrain_confidence:
             self.phase,self.started,self.jump_started="jump",now,now
             self.until=now+.05
             self.start_distance=packet.distance
@@ -143,14 +144,14 @@ class Recovery:
                 return set(self.pulse_keys), label + "turning aside", "running"
             if now < self.observe_until:
                 return set(), label + "checking turn feedback", "running"
-            if abs(delta) > .12:
+            if abs(delta) > T.heading_tolerance:
                 self.pulse_keys = {"A" if delta > 0 else "D"}
-                self.until = now + min(.15, max(.025, abs(delta) / math.pi * .7))
-                self.observe_until = self.until + .30
+                self.until = now + min(T.first_turn_max_seconds, max(.025, abs(delta) / math.pi * .7))
+                self.observe_until = self.until + T.correction_wait
                 return set(self.pulse_keys), label + "turning aside", "running"
             self.phase = "side"
             # Estimate a short 2.25-yard detour using the measured backup speed.
-            self.remaining = min(1.2, max(.10, 2.25 / self.speed))
+            self.remaining = min(1.2, max(.10, T.detour_yards / self.speed))
             self.until = self.observe_until = 0
             self.pulse_started = None
             self.moved = False
@@ -161,7 +162,7 @@ class Recovery:
                     return {"W"}, label + "trying a short detour", "running"
                 self.remaining -= now - self.pulse_started
                 self.pulse_started = None
-                self.observe_until = now + .30
+                self.observe_until = now + T.correction_wait
             if now < self.observe_until:
                 return set(), label + "checking detour movement", "running"
             if self.remaining > .001:

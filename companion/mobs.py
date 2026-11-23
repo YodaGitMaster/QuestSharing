@@ -1,5 +1,6 @@
 """Soft enemy-exposure preference: small checked offsets, strong bias to the yellow route."""
 from dataclasses import dataclass
+from tuning import T
 
 
 @dataclass(frozen=True)
@@ -17,7 +18,7 @@ def choose(assessment, packet):
             risk=assessment.enemy_risk(name)
             candidates.append((risk if risk is not None else 1.0,side,name))
     center_terrain,confidence=assessment.sides['center']
-    hazard=center_terrain in ('water','drop','obstacle') and confidence>=.85
+    hazard=center_terrain in ('water','drop','obstacle') and confidence>=T.terrain_confidence
     if hazard:
         if candidates:
             risk,side,name=min(candidates)
@@ -30,7 +31,7 @@ def choose(assessment, packet):
     ranked=[(risk+.25,side,name) for risk,side,name in candidates if assessment.enemy_risk(name) is not None]
     if ranked:
         score,side,name=min(ranked)
-        if center_risk-score>=.10:
+        if center_risk-score>=T.enemy_min_gain:
             return Choice(side,"Small %s detour appears less exposed to enemies"%name)
     return Choice(0,"Keeping the yellow route: gap/preferred corridor or no worthwhile enemy-clearance gain")
 

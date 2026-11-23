@@ -9,7 +9,7 @@ cutpdf/
 ├── bugs.txt                                          # User-provided v0.4.26 Stormwind diagnostic report
 ├── build_release.py                                  # Allowlist build + verify of the install ZIP and release notes (--check, --force)
 ├── CHANGELOG.md                                      # Release history
-├── companion/ # Separate Windows download; excluded from addon ZIP
+├── companion/ # Separate Windows download; excluded from addon ZIP (tuning.py: shared tunable values, saved to navigation_tuning.json)
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
 │   ├── navigate.py # Snapshot capture, session/steering policy and Windows SendInput controller
 │   ├── mobs.py # Soft exposure/deviation ranking and fixed small-corridor following
@@ -276,7 +276,9 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Menu[companion/menu.py: Start / Stop / Diagnostic / Copy diagnostic] --> Session[navigate.py: Session]
+    Menu[companion/menu.py: Start / Stop / Diagnostic / Copy diagnostic / Tuning] --> Session[navigate.py: Session]
+    Menu --> Tune[tuning.py: T sliders <-> navigation_tuning.json]
+    Tune --> Session
     Console[Optional console shortcuts] --> Session
     Session --> Countdown[5-second refocus countdown]
     Countdown --> Policy[Controller: calibrated turn / stride / observe; 1.5 s pause on transient guidance loss; focus and live-data guards]

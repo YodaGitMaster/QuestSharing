@@ -1,6 +1,8 @@
 """Four-button navigation menu; diagnostics contains setup and advanced controls."""
 import tkinter as tk
 from tkinter import ttk
+import tuning
+from tuning import T, SPEC, GROUPS
 
 
 class NavigationMenu:
@@ -10,11 +12,16 @@ class NavigationMenu:
         self.after_id=self.copy_after_id=self.scan_after_id=None
         self.hidden_for_scan=False
         self.diagnostic_window=None
+        self.tuning_window=None
+        self.tuning_was_open=False
+        self.tuning_vars={}
+        self.tuning_checked=0
         self.root=tk.Tk()
+        self.tuning_status=tk.StringVar(value='Sliders apply at once. Save writes navigation_tuning.json.')
         self.root.title('Quest Sharing Navigation')
         self.root.attributes('-topmost',True)
-        self.root.geometry('480x410+80+80')
-        self.root.minsize(440,390)
+        self.root.geometry('480x450+80+80')
+        self.root.minsize(440,430)
         self.root.protocol('WM_DELETE_WINDOW',self.close)
         body=ttk.Frame(self.root,padding=16)
         body.pack(fill='both',expand=True)
@@ -38,8 +45,10 @@ class NavigationMenu:
         self.stop_button=ttk.Button(actions,text='Stop',command=self.stop)
         self.diagnostic_button=ttk.Button(actions,text='Diagnostic',command=self.diagnostic)
         self.copy_button=ttk.Button(actions,text='Copy diagnostic',command=self.copy_diagnostics)
+        self.tuning_button=ttk.Button(actions,text='Tuning (corrections, sensitivity...)',command=self.open_tuning)
         for i,button in enumerate((self.start_button,self.stop_button,self.diagnostic_button,self.copy_button)):
             button.grid(row=i//2,column=i%2,sticky='ew',padx=3,pady=4)
+        self.tuning_button.grid(row=2,column=0,columnspan=2,sticky='ew',padx=3,pady=4)
         actions.columnconfigure(0,weight=1);actions.columnconfigure(1,weight=1)
         self.unstuck=tk.BooleanVar(value=session.policy.unstuck_enabled)
         self.use_vision=tk.BooleanVar(value=session.policy.vision_enabled)
@@ -115,6 +124,65 @@ class NavigationMenu:
         self.session.check_setup(ai=True)
         self.render()
 
+    def open_tuning(self):
+        if self.tuning_window is not None and self.tuning_window.winfo_exists():
+            self.tuning_window.deiconify();self.tuning_window.lift();return
+        win=self.tuning_window=tk.Toplevel(self.root)
+        win.title('Navigation tuning');win.geometry('460x640+580+80');win.attributes('-topmost',True)
+        win.protocol('WM_DELETE_WINDOW',win.withdraw)
+        ttk.Label(win,textvariable=self.tuning_status,wraplength=430,justify='left').pack(fill='x',padx=10,pady=(8,2))
+        buttons=ttk.Frame(win);buttons.pack(side='bottom',fill='x',padx=8,pady=6)
+        for i,(text,command) in enumerate((('Save to JSON',self.save_tuning),('Load JSON',self.load_tuning),('Defaults',self.reset_tuning))):
+            ttk.Button(buttons,text=text,command=command).grid(row=0,column=i,sticky='ew',padx=3);buttons.columnconfigure(i,weight=1)
+        canvas=tk.Canvas(win,highlightthickness=0);bar=ttk.Scrollbar(win,orient='vertical',command=canvas.yview)
+        inner=ttk.Frame(canvas,padding=(10,0));canvas.create_window((0,0),window=inner,anchor='nw',width=420)
+        canvas.configure(yscrollcommand=bar.set);bar.pack(side='right',fill='y');canvas.pack(fill='both',expand=True)
+        inner.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
+        win.bind('<MouseWheel>',lambda e:canvas.yview_scroll(-1 if e.delta>0 else 1,'units'))
+        self.tuning_vars={}
+        for group in GROUPS:
+            ttk.Label(inner,text=group,font=('Segoe UI',10,'bold')).pack(anchor='w',pady=(10,2))
+            for key,(default,low,high,step,g,label,help_text) in SPEC.items():
+                if g!=group:continue
+                row=ttk.Frame(inner);row.pack(fill='x')
+                var=tk.DoubleVar(value=getattr(T,key));self.tuning_vars[key]=var
+                shown=tk.StringVar(value=self.format_tuning(key,getattr(T,key)))
+                ttk.Label(row,text=label).grid(row=0,column=0,sticky='w');ttk.Label(row,textvariable=shown,width=7,anchor='e').grid(row=0,column=2)
+                def changed(_value,key=key,var=var,shown=shown,low=low,step=step):
+                    value=round(round((var.get()-low)/step)*step+low,4)
+                    T.set(key,value);shown.set(self.format_tuning(key,getattr(T,key)))
+                ttk.Scale(row,from_=low,to=high,variable=var,command=changed).grid(row=1,column=0,columnspan=2,sticky='ew',padx=(0,6))
+                row.columnconfigure(0,weight=1)
+                ttk.Label(row,text=help_text,wraplength=400,foreground='#555').grid(row=2,column=0,columnspan=3,sticky='w',pady=(0,4))
+                var.shown=shown
+        self.tuning_checked=0
+
+    @staticmethod
+    def format_tuning(key,value):
+        step=SPEC[key][3]
+        return ('%.2f' if step<.1 else '%.1f' if step<1 else '%d')%value
+
+    def sync_tuning_vars(self):
+        for key,var in self.tuning_vars.items():
+            var.set(getattr(T,key));var.shown.set(self.format_tuning(key,getattr(T,key)))
+
+    def save_tuning(self):
+        try:path=T.save();self.tuning_status.set('Saved to '+path)
+        except OSError as error:self.tuning_status.set('Could not save: '+str(error))
+
+    def load_tuning(self):
+        self.tuning_status.set(T.load());self.sync_tuning_vars()
+
+    def reset_tuning(self):
+        T.reset();self.sync_tuning_vars();self.tuning_status.set('Defaults restored (not saved yet).')
+
+    def watch_tuning_file(self):
+        # Hand edits to the JSON apply live: poll about once a second.
+        self.tuning_checked+=1
+        if self.tuning_checked%20:return
+        if T.changed_on_disk():
+            self.tuning_status.set('File changed: '+T.load());self.sync_tuning_vars()
+
     def look_ahead(self):
         self.stop()
         self.session.message='Scene preview in 5 seconds: focus WoW; Escape cancels.'
@@ -125,6 +193,8 @@ class NavigationMenu:
 
     def hide(self):
         self.root.withdraw()
+        self.tuning_was_open=self.tuning_window is not None and self.tuning_window.winfo_exists() and self.tuning_window.state()=='normal'
+        if self.tuning_was_open:self.tuning_window.withdraw()
         if self.diagnostic_window is not None and self.diagnostic_window.winfo_exists():self.diagnostic_window.withdraw()
 
     def capture_preview(self):
@@ -153,6 +223,7 @@ class NavigationMenu:
             self.hidden_for_scan=True;self.hide()
         if self.hidden_for_scan and not busy:
             self.hidden_for_scan=False;self.root.deiconify()
+            if self.tuning_was_open:self.tuning_window.deiconify();self.tuning_was_open=False
         for control in (self.start_button,self.diagnostic_button,self.ai_check,self.camera_check,*self.advanced_controls):
             control.configure(state='disabled' if busy else 'normal')
         if self.diagnostic_window is not None and self.diagnostic_window.winfo_exists():
@@ -182,6 +253,7 @@ class NavigationMenu:
 
     def tick(self):
         if self.closed:return
+        self.watch_tuning_file()
         try:self.session.tick(shortcuts=self.shortcuts.get(),start_key=self.start_key.get(),stop_key=self.stop_key.get())
         except Exception as error:
             try:self.session.stop('Stopped: '+str(error))

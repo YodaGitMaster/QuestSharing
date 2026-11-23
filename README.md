@@ -37,6 +37,10 @@ ollama pull qwen2.5vl:3b
 
 WoW, Quest Sharing and Shortest Path Forever still need to be installed normally; Diagnostic explains missing in-game data/settings and does not modify game settings.
 
+#### Tuning the corrections
+
+The menu's **Tuning** button opens sliders for how often and how hard it corrects (heading sensitivity, turn strength, wait after a correction, slow-down distance), the stop/stuck/falling timers, enemy-check spacing and the AI confidence thresholds and picture width. Changes apply at once, also while steering. **Save to JSON** writes `companion/navigation_tuning.json`, which loads on every start; **Load JSON** re-reads it and **Defaults** resets. Editing the JSON by hand while the companion runs also applies within about a second. Out-of-range values are clamped and unknown keys ignored.
+
 #### AI assistance and advanced controls
 
 For AI assistance, enable **Settings > Beta > Probe nearby walking detours** (SPF API 2.7+) and **Watch nearby hostile mobs**, and enable enemy nameplates with **V**. In the companion, select **AI assistance**, face the camera forward and confirm **My camera faces forward** before Start. The menu hides during vision navigation; **Escape stops and restores it**. Right-mouse camera control stops navigation and clears confirmation.

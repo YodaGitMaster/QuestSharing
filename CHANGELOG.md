@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Companion Tuning window.** New **Tuning** button with 20 sliders (heading sensitivity, turn strength, wait after each correction, slow-down and arrival distances, stuck/stop/falling/guidance timers, enemy-check spacing, AI confidence thresholds, picture width). Changes apply live while steering; **Save to JSON** writes `companion/navigation_tuning.json` (loaded at start, hand edits reload within a second). Defaults equal the previous fixed values.
+- Fixed a false **Falling detected; controller disarmed** stop in AI/jump mode: the game's falling flag flickers on slopes and bumps, so only a fall lasting over 0.8 s stops the controller; a shorter one just pauses the keys.
+- The picture sent to the local vision model is now a centred portrait (9:16, full height) instead of the whole screen, so it is smaller and easier to read. Screenshots still stay in memory.
 - **Modular addon: every tool is now its own addon.** Quest Sharing is a core (`QuestSharing`) plus 17 tool addons (`QuestSharing_Sharing`, `_Markers`, `_Tracker`, `_Automation`, `_Items`, `_Cleanup`, `_Bags`, `_Combat`, `_Guide`, `_Maps`, `_Dungeons`, `_Rewards`, `_Fishing`, `_SpellRanks`, `_Finder`, `_Quick`, `_Beta`). Each has its own line in the game's AddOns list (**Quest Sharing: <tool>**) and depends on the core, so you load only what you want; the zip holds all the folders, drop them into `Interface\AddOns`.
 - **Beta waypoint navigation is now its own addon** (`QuestSharing_Beta`) instead of part of the core, like every other tool.
 - A tool that is not loaded leaves nothing broken: its settings rows are greyed and say which addon to turn on, its buttons, `/qs` commands, minimap shortcuts and key bindings say how to turn it on, and the rest keeps working. The core alone, each tool alone and every "all but one" combination load in the game's order without errors (new tests).

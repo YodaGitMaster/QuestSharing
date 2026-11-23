@@ -10,6 +10,8 @@ import urllib.request
 import urllib.error
 import zlib
 from dataclasses import dataclass, field
+from telemetry import Image
+from tuning import T
 
 MODEL = "qwen2.5vl:3b"
 ENDPOINT = "http://127.0.0.1:11434/api/chat"
@@ -44,11 +46,11 @@ class Assessment:
 
     def enemy_risk(self,side):
         value=self.enemy.get(side)
-        return value[0] if self.camera_forward and value and value[1]>=.75 else None
+        return value[0] if self.camera_forward and value and value[1]>=T.enemy_confidence else None
 
     def clear(self, side):
         terrain, confidence = self.sides[side]
-        return self.camera_forward and terrain == "dry" and confidence >= .85
+        return self.camera_forward and terrain == "dry" and confidence >= T.terrain_confidence
 
     def summary(self):
         return " | ".join("%s: %s %.0f%%" % (name, *self.sides[name][:1], self.sides[name][1]*100)
@@ -75,6 +77,15 @@ def parse_assessment(value):
                 if type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=1:raise ValueError('Invalid enemy risk estimate')
             enemy[name]=(float(row['enemy_risk']),float(row['enemy_confidence']))
     return Assessment(value['camera_forward'],sides,value['jumpable'],value['notes'].replace('\n',' ')[:300],enemy)
+
+
+def portrait(image):
+    """Centre column, full height, about 9:16: the ground ahead without the side clutter; smaller than the whole screen."""
+    width=min(image.width,max(1,round(image.height*T.picture_width)))
+    if width>=image.width:return image
+    x0=(image.width-width)//2
+    rows=[image.bgra[(y*image.width+x0)*4:(y*image.width+x0+width)*4] for y in range(image.height)]
+    return Image(width,image.height,b''.join(rows))
 
 
 def png(image):
@@ -138,7 +149,7 @@ def warm_up(opener=None, timeout=180):
 
 def analyze(image, opener=None):
     body={'model':MODEL,'stream':False,'format':SCHEMA,'options':{'temperature':0},'keep_alive':KEEP_ALIVE,
-          'messages':[{'role':'user','content':PROMPT,'images':[base64.b64encode(png(image)).decode('ascii')]}]}
+          'messages':[{'role':'user','content':PROMPT,'images':[base64.b64encode(png(portrait(image))).decode('ascii')]}]}
     request=urllib.request.Request(ENDPOINT,json.dumps(body).encode(),{'Content-Type':'application/json'})
     opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
     with opener.open(request,timeout=30) as response:
