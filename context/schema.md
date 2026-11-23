@@ -190,7 +190,7 @@ Last updated: 2026-11-23
 - GUI entry points: Optional settings action, quest reward browser button, `/qs loot [search]`. No map symbols or automatic chat added.
 
 ## Artifacts
-- `build_release.py`: reads manifest version and matching CHANGELOG section; packages Lua/TOC/XML into `dist/QuestSharing-<version>.zip`, rooted at `QuestSharing/`; writes `dist/RELEASE_NOTES.md`.
+- `build_release.py`: reads manifest version and matching CHANGELOG section; packages Lua/TOC/XML into `dist/QuestSharing-<version>.zip`, with core/tool folders side by side, honoring EXCLUDED; writes `dist/RELEASE_NOTES.md`.
 - `tests/harness.py`: WoW API mocks and real addon loading through `lupa.lua51.LuaRuntime`.
 
 ## Settings interface (2026-11-16)
@@ -282,3 +282,5 @@ Last updated: 2026-11-23
 - 2026-11-23 walking fixes (unreleased, wire layout unchanged): when flags bit1 is clear (or bit2 set), the v3/v4 context byte carries a reason code instead of bits: 1 off, 2 combat, 3 dead, 4 taxi, 5 typing, 6 no SPF API, 7 not our route/owner, 8 SPF blocked (non-combat), 9 route failure, 10 preview, 11 settling, 12 leg not a measured walk, 13 bad guidance point, 14 position/map, 15 path projection, 16 facing, 17 Lua error; routeToken=0. Companion `navigate.GUIDANCE_REASONS`; only `TRANSIENT_REASONS` 10-17 on protocol>=3 pause <=1.5 s (`GUIDANCE_GRACE`); codes 1-9, flag 2, context 0 (older addon) and v1/v2 packets disarm at once. Pause keeps progress/turn watchdogs and shifts them by the pause length. Older companions ignore context on unusable packets.
 - Controller calibration state (not saved): `walk_speed` yd/s from >=3 steady moving packets with sequence*0.1 s clock; `turn_rate` rad/s from heading change after a released turn pulse. Near-bend zone min(4,max(2,0.45*speed+1)); stride 0.8*(distance-0.55)/speed capped 0.5 s; calibrated turn 0.85*|err|/rate-0.02 capped 0.6 s. BetaAvoidance probes need 3 consecutive still samples.
 - Candidate0.4.42: Session.game_checks() reads CURRENT packet/camera/mode, independent of dependency status; missing current frame means pending even if last_packet exists. Diagnostics separates AIdependency and game requirements, labels historical packet. last_navigation_stop stores transition out of armed state plus protocol/seq/flags/context/route snapshot, preserved across dependency rechecks. No wire/movement policy change.
+
+- v0.4.44 publication: addon release selects core plus ten tools (11 folders / 57 files); source retains all seventeen tools. Companion allowlist includes tuning.py (eleven files including generated VERSION.txt), with navigation_tuning.json created by user Save and excluded from source/release. Native tool loading/movement remain unverified.

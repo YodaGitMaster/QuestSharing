@@ -1,7 +1,10 @@
 # State
 Last updated: 2026-11-23
 
-## Current handoff — 2026-11-23 — companion Tuning window + falling debounce + portrait picture (uncommitted)
+## Release v0.4.44 — IN PROGRESS
+- User explicitly requests release of cutpdf tag v0.4.44 at 5958d9894a6905e33d93a2e5481e2cdaa88edc57, distinct from cutpdf/main. Isolated release/distribution worktrees /tmp/questsharing-release-0.4.44 and /tmp/questsharing-distribution-0.4.44. Preserve original upstream tag; QuestSharing release includes a packaging fix for omitted tuning.py, clean-install regression and the intended seven-tool ZIP exclusion assertion. All 82 suites / 3,117 checks pass (full run plus 46-check package-suite rerun), 71 Lua 5.1 and 8 Python compilations pass. Addon 11 folders / 57 files / 294,061 bytes / SHA256 `9e20ba31217e1d22e59cb5886598bb30f72698cfd95b4544a51a31b5dab225be`; companion 11 files / 37,792 bytes / SHA256 `cfd7a09840ae3a042368734a175e91ceb76dcc778abb1967c4b18677e8f6d02e`. Both source-byte/CRC checks pass; publication/download verification next. Native Windows/WoW remains unverified.
+
+## Prior handoff — companion Tuning window + falling debounce + portrait picture (uncommitted)
 - User: false "Falling detected" stops; send a portrait crop instead of the full screen to the vision model; then "add controls to adjust correction level, save as JSON, set in game".
 - Changed: companion/tuning.py NEW (SPEC table of 20 params, singleton `T`, JSON save/load/clamp, mtime hot reload; file `companion/navigation_tuning.json`, gitignored); navigate.py/recovery.py/mobs.py/vision.py read `T.*` instead of magic numbers (defaults = old values); menu.py Tuning button + sliders window (hides with menu during scans); vision.portrait() crops centre 9:16 (`picture_width`); fall stop only after `fall_grace` 0.8 s (Controller.fall_since); tests/test_tuning.py (4), test_vision updated (+portrait, fall debounce); README + CHANGELOG Unreleased.
 - Verified: test_vision/mobs/recovery/tuning pass; Tk window smoke-tested on Mac (open, save, load, defaults, hide/restore). Full suite run was in progress at write time (/tmp/qs_full.out). Native Windows/WoW UNVERIFIED.

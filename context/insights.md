@@ -650,3 +650,5 @@
 - Cross-tool references found by scanning `ns.<name>` use vs definition per folder; the core-alone, each-tool-alone and all-but-one load tests in `tests/test_modules.py` catch regressions.
 - `timeout` does not exist on macOS (exit 127 hid every test failure as FILEFAIL); test runner is `/tmp/qs_runall.sh`-style loop without it.
 - Local git tags stop at 0.4.22, so `build_release.py` (policy on) refuses 0.4.42; pre-existing, not caused by the split.
+
+- 2026-11-23 v0.4.44: initial full 82 suites / 3,117 checks found only stale all-tools ZIP assertion; exact selected/excluded-folder test now passes on complete 46-check rerun. Clean extracted-companion regression passes with tuning.py packaged; all71 Lua /8 Python compile. Runtime source identical to upstream 5958d98.

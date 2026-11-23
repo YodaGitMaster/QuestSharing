@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.44)
 
 ## Beta waypoint navigation
 
@@ -14,14 +14,14 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.42/QuestSharing-WindowsNavigation-0.4.42.zip), extract it and keep all **ten files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.44/QuestSharing-WindowsNavigation-0.4.44.zip), extract it and keep all **eleven files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
 
 1. In WoW, use windowed/borderless mode. Under **Settings > Beta**, enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, **Ctrl-left-click** a destination, and wait for SPF’s route and arrow.
 3. Click **Start**, then return to WoW during the five-second countdown. **W** moves forward; **A/D** must be bound to Turn Left/Turn Right, and **S** to Move Backward for recovery.
 4. Click **Stop**, press **Escape**, or close the menu to release movement. Starting again requires an explicit Start.
 
-The main menu has exactly **Start**, **Stop**, **Diagnostic**, and **Copy diagnostic**. It shows route feedback and an optional **AI assistance: obstacles and nearby mobs** switch. **Diagnostic** opens setup progress, remediation instructions and advanced controls; **Copy diagnostic** copies the full current report. Keyboard shortcuts default off, so F8 can keep its bag binding.
+The menu provides **Start**, **Stop**, **Diagnostic**, **Copy diagnostic**, and **Tuning**. It shows route feedback and an optional **AI assistance: obstacles and nearby mobs** switch. **Diagnostic** opens setup progress, remediation instructions and advanced controls; **Copy diagnostic** copies the full current report. Keyboard shortcuts default off, so F8 can keep its bag binding.
 
 #### Automatic AI setup and remediation
 
@@ -854,7 +854,9 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.42), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+
+Version 0.4.44 ships the core and ten tool addons. Bags, Fight tools, Dungeon journal, Fishing, Quest items, World map tools and Quest reward browser are intentionally omitted from this ZIP; Settings > Tools shows them as missing.
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.44), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the

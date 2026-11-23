@@ -929,3 +929,9 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - Falling stop debounced (0.8 s, `fall_grace`) because IsFalling() flickers on slopes; real falls still stop. Vision picture is a centred 9:16 crop (`picture_width`), not the whole window.
 - Hand edits to navigation_tuning.json reload by mtime poll (~1 s). Not exposed on purpose: wire/protocol numbers, 5 s start countdown, stale-telemetry 0.75 s, model/timeouts.
 
+
+
+## 2026-11-23 — Publish upstream-tagged v0.4.44
+- User explicitly requests releasing cutpdf v0.4.44 (5958d98), which exists only as a tag, not on cutpdf/main. Preserve upstream tag/main; publish a QuestSharing source tag with necessary packaging/test/docs repairs, retaining the version number.
+- Reproduced ModuleNotFoundError: tuning in a clean extracted companion: builder omitted new tuning.py. Add only that source file to the allowlist and syntax loop; isolated subprocess import regression in test_tuning.py failed first and now passes. No companion runtime edits.
+- Source release policy intentionally excludes seven tool folders; keep that policy. Reproduced old extras assertion expecting every source tool; assert exact selected folders and absent exclusions. Update install notes/eleven-file companion links and preserve the previously published 0.4.43 changelog section.

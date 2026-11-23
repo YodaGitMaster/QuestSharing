@@ -9,6 +9,23 @@ from telemetry import Frame
 def frame(seq=1,distance=20,error=0,flags=1|4,context=4+8):
  return Frame(seq,flags,error,distance,3,context,1)
 
+def test_extracted_windows_companion_imports_without_checkout_files():
+ import importlib.util,io,subprocess,zipfile
+ root=pathlib.Path(__file__).resolve().parents[1]
+ spec=importlib.util.spec_from_file_location('companion_package',root/'tools/build_windows_companion.py')
+ package=importlib.util.module_from_spec(spec);spec.loader.exec_module(package)
+ version,data=package.build()
+ with tempfile.TemporaryDirectory() as directory:
+  with zipfile.ZipFile(io.BytesIO(data)) as archive:
+   assert archive.testzip() is None
+   archive.extractall(directory)
+  folder=pathlib.Path(directory)/'QuestSharing-WindowsNavigation'
+  assert (folder/'VERSION.txt').read_text().strip()==version
+  result=subprocess.run([sys.executable,'-I','-c',
+   'import sys;sys.path.insert(0,sys.argv[1]);import navigate,tuning;assert navigate.T is tuning.T',str(folder)],
+   cwd=directory,capture_output=True,text=True)
+  assert result.returncode==0,result.stderr
+
 def test_defaults_match_old_constants_and_roundtrip():
  t=Tuning();assert t.heading_tolerance==.12 and t.fall_grace==.8 and t.correction_wait==.30
  p=os.path.join(tempfile.mkdtemp(),'t.json');t.set('turn_strength',.5);t.save(p)

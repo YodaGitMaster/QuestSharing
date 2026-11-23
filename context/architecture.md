@@ -16,6 +16,7 @@ cutpdf/
 │   ├── setup_support.py # Cancellable Windows Ollama/model diagnosis and automatic remediation
 │   ├── vision.py # Local Ollama PNG/strict JSON/scout worker; optional stopped scene estimates
 │   ├── recovery.py # Opt-in bounded backup/turn/detour state machine; two attempts per Start
+│   ├── tuning.py # Shared live steering parameters, validated JSON persistence and hot reload
 │   ├── telemetry.py # CRC codecs, bounded marker search and cached image sampling
 │   ├── StartNavigation.cmd # Windows launcher bootstraps Python+Tk via winget if missing; accepts --dry-run
 │   └── README.txt # Setup, start/stop controls and native validation limits
@@ -23,10 +24,11 @@ cutpdf/
 │   ├── algo-plan-2026-11-17.md                       # Planner algorithm tuning plan (streams E-opt/E-plan: stability, horizon, calibration, yards) with outcome
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
-│   ├── BUGS/                                         # Verified bug methodology and regressions (58 files, collapsed)
+│   ├── BUGS/                                         # Verified bug methodology and regressions (62 files, collapsed)
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
+│   │   └── 2026-11-23-companion-tuning-package-omitted.md # Clean extracted-companion dependency regression
 │   ├── decisions.md                                  # Choices and rationale
 │   ├── diagrams/                                     # Dated Mermaid snapshots captured during BPMN runs (flowcharts, sequence diagrams) (198 files, collapsed)
 │   ├── dungeon-journal-contract.md                   # Dungeon Journal look stream contract (2026-11-20): file owners, ns.journalTheme/journalItems/page-module APIs, integration follow-ups, in-game checklist
