@@ -866,3 +866,5 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 ## 2026-11-23 — Optional combat stop (supersedes earlier keep-guard decision)
 - User explicitly requests remove or make combat stop optional. Add betaStopInCombat=true persisted checkbox under SettingsBeta controller. False permits existing measured own walking guidance through local combat and provider blocked=combat; do not suppress other blockers or create new SPF routes in combat.
 - Do not add companion toggle/protocol flag: addon already owns usable/blocked feedback and existing0.4.36 reader honors it. No automatic rearming; Start remains explicit after any prior stop. Status reflects measured following when combat stopping disabled.
+
+- 2026-11-23 publication: v0.4.37 latest and both assets/source bytes verified; optional combatstop delivered. Old keep-guard decision superseded only by explicit new user request. No automatic restart; existing0.4.36 companion executable bytes unchanged.
