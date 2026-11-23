@@ -73,7 +73,7 @@ end
 
 ns.settingTabs = {
     { id = "general", group = "Basics", title = "General", intro = "Start here: turn the addon on, show its minimap button and choose how messages are sent." },
-    { id = "tools", title = "Tools", intro = "Each tool is its own addon: turn whole tools on or off in the game's AddOns list. Here you see which are loaded, with shortcuts to their switches." },
+    { id = "tools", title = "Tools", intro = "Each tool is its own addon: switch whole tools on or off here, then click Reload. Below each tool are shortcuts to its feature switches." },
     { id = "objectives", group = "Questing", title = "Quest markers", intro = "Add ! above quest enemies and help find your next quest objective." },
     { id = "tracker", title = "Quest list", intro = "Choose which quests appear in the game's quest list on the right of your screen." },
     { id = "dialogs", title = "Accept & turn in", intro = "Let the addon accept quest offers or finish ready quests when you talk to an NPC." },
@@ -534,15 +534,21 @@ do
         desc = "The version of Quest Sharing that WoW has loaded." }
     rows[#rows + 1] = { tab = "tools", kind = "action", label = "Apply tool changes", button = "Reload",
         keywords = "module reload addon addons list",
-        desc = "Each tool is its own addon. Turn tools on or off in the game's AddOns list (Game menu > AddOns, or AddOns on the character screen), then click Reload.",
+        desc = "Each tool is its own addon. Switch a tool on or off below (or in the game's AddOns list on the character screen), then click Reload to apply.",
         action = function() if ReloadUI then ReloadUI() end end }
-    local STATE = { loaded = "Loaded", off = "Not loaded: off in the AddOns list (or turned on there without a reload yet)",
-                    missing = "Not installed: its folder is missing from Interface\\AddOns" }
+    local function status(m)
+        local state, wanted = ns.moduleState(m.id), ns.moduleWanted(m.id)
+        if state == "missing" then return "Not installed: its folder is missing from Interface\\AddOns" end
+        if state == "loaded" then return wanted and "Loaded" or "Loaded now; switched off after /reload" end
+        return wanted and "Not loaded yet: click Reload to load it" or "Switched off"
+    end
     for _, m in ipairs(ns.MODULES or {}) do
         rows[#rows + 1] = { tab = "tools", kind = "header", label = m.title }
-        rows[#rows + 1] = { tab = "tools", kind = "info", label = "Quest Sharing: " .. m.title, keywords = "module tool addon " .. m.id .. " " .. m.addon,
-            info = function() return STATE[ns.moduleState(m.id)] end,
-            desc = m.desc .. " Folder: " .. m.addon .. "." }
+        rows[#rows + 1] = { tab = "tools", kind = "bool", label = "Load Quest Sharing: " .. m.title, keywords = "module tool addon load " .. m.id .. " " .. m.addon,
+            get = function() return ns.moduleWanted(m.id) end,
+            set = function(on) ns.setModuleAddon(m.id, on) end,
+            info = function() return status(m) end,
+            desc = m.desc .. " Folder: " .. m.addon .. ". A change applies after Reload." }
         for _, key in ipairs(m.switches or {}) do
             local row = assert(switches[key], "Missing tool switch: " .. key)
             rows[#rows + 1] = { tab = "tools", kind = "bool", sourceKey = key, module = m.id,
@@ -1048,7 +1054,7 @@ local function description(row)
     local help = row.help and row.help[ns.db[row.key]]
     local text = help or row.desc or ""
     local need, tool = needsOff(row)
-    if tool then text = text .. " |cffff8040Needs the \"Quest Sharing: " .. need .. "\" addon: turn it on in the game's AddOns list, then reload.|r"
+    if tool then text = text .. " |cffff8040Needs the \"Quest Sharing: " .. need .. "\" tool: switch it on in Settings > Tools, then reload.|r"
     elseif need then text = text .. " |cffff8040Has no effect until \"" .. need .. "\" is on.|r"
     elseif row.inactiveNote and row.inactive and row.inactive(ns.db) then text = text .. " |cffff8040" .. row.inactiveNote .. "|r" end
     return text

@@ -116,11 +116,40 @@ def test_tools_page_shows_the_loaded_addon_version():
 def test_tools_page_says_which_tool_addons_are_loaded():
     g = game(tools=["QuestSharing_Bags"])
     info = '(function() for _, r in ipairs(NS.settingRows) do if r.tab == "tools" and r.label == "%s" then return r.info() end end end)()'
-    assert g.eval(info % "Quest Sharing: Bags") == "Loaded"
-    assert g.eval(info % "Quest Sharing: Dungeon journal & loot").startswith("Not loaded: off in the AddOns list")
+    assert g.eval(info % "Load Quest Sharing: Bags") == "Loaded"
+    assert g.eval(info % "Load Quest Sharing: Dungeon journal & loot") == "Switched off"
     assert g.eval('(function() for _, r in ipairs(NS.settingRows) do if r.key and string.sub(r.key, 1, 7) == "module_" then return true end end end)()') is None, \
         "no in-addon tool switches any more"
     assert g.eval('NS.db.module_bags') is None and g.eval('NS.defaults.module_bags') is None
+
+
+def test_tools_page_switches_a_tool_addon_on_and_off_in_game():
+    pre = """
+        ADDON_STATE = { QuestSharing_Bags = "ok", QuestSharing_Quick = "DISABLED" }
+        CALLS = {}
+        function GetAddOnInfo(n) local s = ADDON_STATE[n]; return n, n, "", s == "ok", s ~= "ok" and s or nil end
+        function EnableAddOn(n) ADDON_STATE[n] = "ok"; CALLS[#CALLS + 1] = "on " .. n end
+        function DisableAddOn(n) ADDON_STATE[n] = "DISABLED"; CALLS[#CALLS + 1] = "off " .. n end
+    """
+    g = Game("modern", pre, tools=["QuestSharing_Bags"])
+    g.start()
+    row = '(function() for i, r in ipairs(NS.settingRows) do if r.tab == "tools" and r.label == "Load Quest Sharing: %s" then return i, r end end end)()'
+    bags_i = g.eval("(%s)" % (row % "Bags"))
+    quick_i = g.eval("(%s)" % (row % "Quick chat ring"))
+    assert g.eval("NS.moduleWanted('bags')") is True and g.eval("NS.moduleWanted('quick')") is False
+    g.eval("function(i) NS.settingsClick(i) end")(bags_i)                       # on -> off
+    g.eval("function(i) NS.settingsClick(i) end")(quick_i)                      # off -> on
+    assert list(g.eval("CALLS").values()) == ["off QuestSharing_Bags", "on QuestSharing_Quick"]
+    info = lambda name: g.eval("select(2, %s).info()" % (row % name))
+    assert info("Bags") == "Loaded now; switched off after /reload"
+    assert info("Quick chat ring") == "Not loaded yet: click Reload to load it"
+    assert any("after /reload" in l for l in g.printed())
+    assert g.eval('NS.moduleOn("bags")') is True, "nothing unloads until /reload"
+    g = Game("modern", pre.replace('QuestSharing_Quick = "DISABLED"', 'QuestSharing_Quick = "MISSING"'), tools=[])
+    g.start()
+    before = len(g.printed())
+    g.eval("function(i) NS.settingsClick(i) end")(g.eval("(%s)" % (row % "Quick chat ring")))
+    assert any("not installed" in l for l in g.printed()[before:]) and list(g.eval("CALLS").values()) == []
 
 
 def test_tools_page_toggles_one_feature():
@@ -158,7 +187,7 @@ def test_commands_of_a_missing_tool_say_how_to_turn_it_on():
     g.slash("bossdump")
     g.slash("loot")
     out = g.printed()[before:]
-    assert sum("Dungeon journal & loot is not loaded" in l and "AddOns list" in l for l in out) == 3, out
+    assert sum("Dungeon journal & loot is not loaded" in l and "Settings > Tools" in l for l in out) == 3, out
     assert errors(g) == []
 
 
@@ -217,7 +246,7 @@ def test_old_tool_switches_are_forgotten_and_named_once():
     before = len(g.printed())
     g.advance(10)
     out = [l for l in g.printed()[before:] if "separate addons" in l]
-    assert len(out) == 1 and '"Quest Sharing: Bags"' in out[0] and "AddOns list" in out[0], out
+    assert len(out) == 1 and '"Quest Sharing: Bags"' in out[0] and "Tools page" in out[0], out
     g = game_order([a for a in TOOL_ADDONS if a != "QuestSharing_Bags"], "module_bags = false")
     before = len(g.printed())
     g.advance(10)

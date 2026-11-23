@@ -1,4 +1,5 @@
--- Modules.lua: every tool is its own addon, so the player turns tools on and off in the game's AddOns list.
+-- Modules.lua: every tool is its own addon, so the player turns tools on and off in Settings > Tools (which calls the
+-- game's EnableAddOn / DisableAddOn) or in the game's AddOns list, then /reloads.
 --   core   QuestSharing/            settings, saved data, shared helpers and UI (this folder)
 --   tools  QuestSharing_<Tool>/     one folder per entry of ns.MODULES; its .toc says "## Dependencies: QuestSharing"
 -- A tool file reaches the core namespace through the global QuestSharingNS (Core.lua) and says which tool it belongs
@@ -115,13 +116,40 @@ function ns.moduleState(id)
     return "off"
 end
 
+-- The game's own enable list, read and changed from inside the game (a change applies at the next /reload).
+local function addonCall(name) return (C_AddOns and C_AddOns[name]) or _G[name] end
+
+-- will this tool's addon load after a /reload? (false: switched off in the AddOns list, or not installed)
+function ns.moduleWanted(id)
+    local m = ns.moduleById[id]
+    if not m then return true end
+    local info = addonCall("GetAddOnInfo")
+    if not info then return loaded[id] == true end
+    local ok, _, _, _, _, reason = pcall(info, m.addon)
+    if not ok then return loaded[id] == true end
+    return reason ~= "DISABLED" and reason ~= "MISSING"
+end
+
+-- Settings > Tools: turn a tool's addon on or off. The game cannot load or unload Lua in play, so it applies on /reload.
+function ns.setModuleAddon(id, on)
+    local m = ns.moduleById[id]
+    if not m then return false end
+    if ns.moduleState(id) == "missing" then ns.print(ns.moduleOffText(id)); return false end
+    local fn = addonCall(on and "EnableAddOn" or "DisableAddOn")
+    if not fn then ns.print("this game cannot change addons from here: use the AddOns list on the character screen"); return false end
+    pcall(fn, m.addon)
+    ns.print(string.format("%s will be %s after /reload (Reload button on the Tools page).", m.title, on and "loaded" or "switched off"))
+    if ns.refreshSettings then ns.refreshSettings() end
+    return true
+end
+
 function ns.moduleOffText(id)
     local m = ns.moduleById[id]
     if not m then return tostring(id) .. " is not loaded." end
     if ns.moduleState(id) == "missing" then
         return string.format("%s is not installed: copy the %s folder into Interface\\AddOns, then restart the game.", m.title, m.addon)
     end
-    return string.format("%s is not loaded. Turn on \"Quest Sharing: %s\" in the game's AddOns list, then /reload.", m.title, m.title)
+    return string.format("%s is not loaded. Turn it on in Settings > Tools (or the game's AddOns list), then /reload.", m.title)
 end
 
 -- Is this addon name ours: the core or one of its tool addons? (The game names the addon whose code made a call, e.g.
@@ -156,6 +184,6 @@ function ns.forgetModuleSwitches()
         end
         if #off == 0 then return end
         ns.print("Tools are now separate addons. You had switched off " .. table.concat(off, ", ") ..
-            ": turn them off in the game's AddOns list (the Tools page of the settings no longer has these switches).")
+            ": they are off switches on the Tools page now (they take effect after /reload).")
     end)
 end
