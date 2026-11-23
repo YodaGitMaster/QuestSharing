@@ -1,7 +1,13 @@
 # State
 Last updated: 2026-11-23
 
-## Release v0.4.45 — IN PROGRESS
+## Release v0.4.45 — PUBLISHED AND VERIFIED
+- Latest stable https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.45; no publication work remains. QuestSharing source/tag `48a1cd163a138113074b5a2f97a6d1f522da9d74`, README-only main `5a0dd0cf93b16d8890137bcd1b609ee912d0123d`, both remotely verified.
+- Explicit user-selected fresh patch from the same v44 runtime. 68 focused package/module/tuning checks pass; 71 Lua5.1 +8 Python compile; all runtime bytes equal v44. Full82/3117 v44 results retained, not rerun. Native Windows/WoW remains unverified.
+- Downloaded addon: 11 folders /57files /294,068bytes /SHA256 `dc445340f8d4e0fc67e2e44931eea9f18b3684b155b6ff55fc0fdd1c521bef77`; companion11files /37,792bytes /SHA256 `aafc82b245d4a45358ec4bb559f4d0e859ddfd7d85f51be072034e7f819eef19`. Both equal tested build/every tagged source byte; CRC/notes/latest verified. Cutpdf refs preserved; older releases retained.
+- Worktrees /tmp/questsharing-release-0.4.45 and /tmp/questsharing-distribution-0.4.45. Native user checks remain; no feature work included in this rebuild.
+
+## Prior candidate — v0.4.45
 - User explicitly selected a new v0.4.45 release from the same v0.4.44 runtime code, superseding the usual no-duplicate-version default. Source /tmp/questsharing-release-0.4.45 and distribution /tmp/questsharing-distribution-0.4.45. Only version metadata, links and continuity change; packaging/included tools unchanged. Candidate verified: 68 focused checks, 71 Lua/8 Python compilations; runtime byte identity to v44. Addon 57 files /294,068 bytes /SHA256 dc445340f8d4e0fc67e2e44931eea9f18b3684b155b6ff55fc0fdd1c521bef77; companion11files/37,792 bytes/SHA256 aafc82b245d4a45358ec4bb559f4d0e859ddfd7d85f51be072034e7f819eef19. Source/CRC verified; publication/download checks next. Fresh v44 rebuild already matched both existing published assets; 51 package/tuning checks passed.
 
 ## Prior release v0.4.44 — PUBLISHED AND VERIFIED

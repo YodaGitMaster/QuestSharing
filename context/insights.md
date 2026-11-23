@@ -655,3 +655,4 @@
 - 2026-11-23: Published https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.44; source tag5783862 and distributionc7b448a verified remotely. Both assets source/CRC/byte verified. Exact upstream v44 runtime retained; required tuning.py packaging repair covered by isolated import.
 
 - 2026-11-23 v0.4.45: user explicitly chose new patch from unchanged v44 code. 68 focused checks and 71 Lua/8 Python compilations pass; every runtime file byte-matches v44, all18 sourceTOCs version45. Existing full82/3117 results retained without unnecessary rerun.
+- 2026-11-23: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.45 is Latest stable with both assets independently downloaded/source/CRC verified. 68 focused checks pass; no full-suite rerun or new runtime claims for metadata-only rebuild.
