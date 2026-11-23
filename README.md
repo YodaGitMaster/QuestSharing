@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.37)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.38)
 
 ## Beta waypoint navigation
 
@@ -14,7 +14,7 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.37/QuestSharing-WindowsNavigation-0.4.37.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.38/QuestSharing-WindowsNavigation-0.4.38.zip) separately from the addon. Install Python 3.8+ on the WoW PC (no extra packages), extract the ZIP and keep its files together.
 
 1. In WoW, use windowed or borderless mode, open **Settings > Beta**, and enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, hold **Ctrl** and left-click a destination; wait for SPF's route and arrow.
@@ -28,6 +28,8 @@ Update **both downloads to 0.4.37** for the more tolerant strip protocol. The co
 **Stop movement in combat** in **Settings > Beta** is on by default. Turn it **off** to keep following an existing walking route while attacked. If movement already stopped, click **Start in 5 seconds** again. Starting or changing the route still waits until combat ends; death, typing, lost focus and missing feedback still stop the controller. The v0.4.36 companion already supports this addon setting.
 
 The controller follows the full walking path’s bends closely, turns in place before moving, and takes short steps near corners; brief pauses are expected while it checks movement feedback. It cannot detect obstacles missing from SPF’s path. Update **both downloads** for this behavior.
+
+**Try to get unstuck (experimental)** is a checkbox in the **Windows companion menu**, off by default. Enable it before Start to try a short **S** backup and a turn/detour when forward movement makes no progress for two seconds. It uses position feedback and tries at most twice per Start, then stops for manual help. Bind **S to Move Backward**. This reacts after getting stuck; it cannot see obstacles or cliffs ahead or guarantee clearance. The new companion ZIP includes `recovery.py`; keep all seven files together. For a pre-enabled launch, use `py -3 .\navigate.py --unstuck`.
 
 **Controller disarmed** means stopped: no movement keys are being sent. **Waiting for the Beta data strip** means the companion has not decoded valid direction/distance data from the colored squares. It waits for that feedback before steering.
 
@@ -848,7 +850,7 @@ If an unloaded AtlasLoot module cannot load during combat, it is retried after c
 Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
 
 ## Install
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.37), unzip `QuestSharing-<version>.zip` and drop the
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.38), unzip `QuestSharing-<version>.zip` and drop the
 `QuestSharing` folder into `Interface\AddOns`. Or:
 1. Copy the folder `QuestSharing` (the one containing `QuestSharing.toc`, not this README's folder) into
    the game's `Interface\AddOns` folder, so you have `...\AddOns\QuestSharing\QuestSharing.toc`.
