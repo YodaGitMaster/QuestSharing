@@ -942,3 +942,22 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - No newer source/tag was found after v0.4.44; user explicitly selected "Publish v0.4.45 from the same code". This supersedes the no-new-runtime/no-duplicate-version default for this request.
 - Branch from verified v44 publication; unchanged builder, runtime, exclusions and complete companion allowlist. Bump version metadata for all source TOCs and refresh download links. Prior full82/3117 runtime results remain valid; rerun package/tuning/module checks and compilation for this metadata-only release, then verify both downloads against the tag. Preserve older releases and cutpdf refs.
 - Publication complete: latest v0.4.45 source/tag `48a1cd163a138113074b5a2f97a6d1f522da9d74`, distribution `5a0dd0cf93b16d8890137bcd1b609ee912d0123d`; both downloads match build/tag source bytes and CRC, notes/latest verified. Runtime unchanged from v44; source refs and older releases preserved.
+
+## 2026-11-24 — Restore tools lost from split release ZIP
+- Current user regression report supersedes retaining the seven-tool exclusion policy: splitting should keep the existing tools available, controlled individually in the AddOns list.
+- Minimal fix: package every registered tool, retaining per-folder TOC allowlist/validation, saved settings and existing safety guards. Update package assertion to require every tool and exercise extracted ZIP bytes rather than only source-tree fixtures.
+- Reproduction: six clean-install failures for missing folders/search/autosell; quest safe turn-in tests pass in both client styles. Do not assume a turn-in root cause or change reward-choice/money/combat protections without evidence.
+- No push/release authorized by this turn; deliver local verified candidate. Unrelated navigation/companion runtime stays unchanged.
+
+## 2026-11-24 — Automatic turn-in begins at the NPC quest list
+- User confirms quest autocomplete means automatically turning in completed quests when speaking to an NPC. Independently reproduced missing list entry: GOSSIP_SHOW/QUEST_GREETING do nothing; manually opening the quest makes existing progress/reward actions succeed.
+- Earlier tests began at QUEST_PROGRESS and missed this entry point. Source history shows list support absent since v0.4.15, so do not describe this as a proven split-induced logic regression or guaranteed diagnosis of every native failure.
+- Minimal fix in QuestSharing_Automation/QuestAutomation.lua: select first explicitly completed active quest only; modern gossip uses questID, legacy gossip and greeting use index. Existing autoCompleteQuests, master, combat, blocked-feature and reward/money safeguards retained; no available quest or arbitrary gossip option selection.
+- Primary client sources verified: Forever GossipInfoDocumentation.lua + Shared/GossipFrameShared.lua and Mainline/QuestFrame.lua at https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns. Legacy flat tuple source: https://github.com/tekkub/wow-ui-source/blob/3.3.5/FrameXML/GossipFrame.lua. Preserve nil fields when reading tuple widths.
+- Installed ZIP tests expanded from10to20checks; four failing new-path checks reproduced before fix. No push/publication; current0.4.46candidate only, preserve earlier delivered ZIP separately.
+
+- 2026-11-24 reward-screen follow-up: diagnose reward handling separately from the already-fixed NPC list entry. Multi-choice manual policy remains until desired selection is specified; do not claim the reported native bug fixed from NPC-list tests. Requested reward count; no runtime edit this follow-up.
+
+- 2026-11-24: User confirms multiple reward choices; retain manual reward selection and explain expected pause. Original bug report does not authorize inventing an arbitrary auto-pick policy; no further runtime changes needed for this case.
+
+- 2026-11-26: Explicit “release it” authorizes publishing corrected v0.4.46 candidate, source tag and README-only distribution update. Preserve private visibility, prior releases and upstream refs; include version-matched companion with unchanged executable sources; verify downloaded assets before handoff.

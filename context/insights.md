@@ -656,3 +656,13 @@
 
 - 2026-11-23 v0.4.45: user explicitly chose new patch from unchanged v44 code. 68 focused checks and 71 Lua/8 Python compilations pass; every runtime file byte-matches v44, all18 sourceTOCs version45. Existing full82/3117 results retained without unnecessary rerun.
 - 2026-11-23: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.45 is Latest stable with both assets independently downloaded/source/CRC verified. 68 focused checks pass; no full-suite rerun or new runtime claims for metadata-only rebuild.
+
+- 2026-11-24: Split release search/autosell regression reproduced from extracted ZIP: builder excluded Maps/Bags plus five tools while source tests loaded all folders and package test endorsed omissions. Restored18folder/90file package;83suites pass. Automation ships and safe turn-ins pass; exact native quest complaint unresolved. Candidate0.4.46 local only; see split-release bug report.
+
+- 2026-11-24: NPC auto-turn-in gap reproduced: GOSSIP_SHOW/QUEST_GREETING select nothing, manually opened quest progresses/rewards normally. Earlier checks skipped entry; pre-split v0.4.15 had same gap. Added ready-active-only selection with proper modernIDs/legacyindices;83suites pass, installedflows20/20; native confirmation pending. Updated ZIP dist/turnin-fix, unpublished.
+
+- 2026-11-24 latest clarification: native auto-turn-in stops at reward selection; NPC-list patch does not establish resolution. Existing handler intentionally waits for choices>1; six extracted-install0/1/2choice probes confirm behavior in both client styles. Await choice-count clarification, no further source/build change.
+
+- 2026-11-24 final reward clarification: user confirms2+rewardchoices. Pause is intentional and matches tests; choose reward manually and click Complete Quest. No reward-handler regression established; no further patch or build needed.
+
+- 2026-11-26 publication checks: full83/83suites pass; addon rebuilt to the exact corrected candidate hash177be9c4424d8a752526a0306207cdb8a39310b30d3fa353ff3f8a8e863db237. Only QuestAutomation.lua runtime differs from0.4.45; companion executable files remain identical. Version-matched companion hash0a29edfa4258360bd154588023af6bcec707a963f3200d3402371f912500bcc1.

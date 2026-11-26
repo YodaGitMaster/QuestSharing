@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Dungeon journal & loot
 ## Notes: Dungeon quests, bosses, maps, the get-them-all route and the instance loot search. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.45
+## Version: 0.4.46
 ## Dependencies: QuestSharing
 
 JournalItems.lua

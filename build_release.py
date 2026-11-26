@@ -51,15 +51,10 @@ TOC = "QuestSharing.toc"                      # the core's .toc (the version is 
 LOADED_BY_NAME = ("Bindings.xml",)            # shipped with the core although its .toc does not list them
 
 
-# Tools left out of the release zip (folders and code stay in the repo; the core shows them as "missing" in
-# Settings > Tools). Remove a name to ship it again.
-EXCLUDED = ("Bags", "Combat", "Dungeons", "Fishing", "Items", "Maps", "Rewards")
-
-
 def addon_dirs():
     """The core first, then every QuestSharing_<Tool> folder next to it (sorted); a folder without a .toc is a
     mistake, found by plan()."""
-    tools = sorted(p for p in ROOT.glob(TOP + "_*") if p.is_dir() and p.name[len(TOP) + 1:] not in EXCLUDED)
+    tools = sorted(p for p in ROOT.glob(TOP + "_*") if p.is_dir())
     return [ADDON] + tools
 
 

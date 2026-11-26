@@ -307,10 +307,8 @@ def test_the_release_zip_is_ready_to_install():
     with zipfile.ZipFile(zpath) as z:
         inside = set(z.namelist())
     folders = {n.split("/")[0] for n in inside}
-    excluded = {"QuestSharing_" + name for name in ("Bags", "Combat", "Dungeons", "Fishing", "Items", "Maps", "Rewards")}
-    included = {"QuestSharing", *TOOL_ADDONS} - excluded
-    assert folders == included, "the core and selected release tools, with seven intentional exclusions"
-    assert not folders & excluded
+    included = {"QuestSharing", *TOOL_ADDONS}
+    assert folders == included, "splitting tools into addons must preserve every tool in the install ZIP"
     for addon in sorted(included):
         assert f"{addon}/{addon}.toc" in inside, addon
         for f in toc_files(addon):

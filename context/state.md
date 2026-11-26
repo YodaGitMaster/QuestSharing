@@ -1,5 +1,25 @@
 # State
-Last updated: 2026-11-23
+Last updated: 2026-11-26
+
+## Active publication — v0.4.46 — 2026-11-26
+- User explicitly requested “release it”; authorized corrected candidate publication, superseding prior local-only status.
+- Source /tmp/questsharing-split-regressions, codex/fix-split-regressions; distribution /tmp/questsharing-distribution-0.4.46, codex/distribution-0.4.46 from origin/main.
+- Publish complete18folder/90file addon and version-matched11file companion; only addon runtime change is NPC-list entry in QuestAutomation.lua. Existing opt-ins and reward/payment guards retained.
+- Prepublication verification complete:83/83suites pass in39.4s,71Lua5.1+8Pythoncompile, whitespace checks pass. Addon18folders/90files SHA256177be9c4424d8a752526a0306207cdb8a39310b30d3fa353ff3f8a8e863db237; companion11files SHA2560a29edfa4258360bd154588023af6bcec707a963f3200d3402371f912500bcc1.
+- Next: commit source/tag, publish both assets, update README-only main, download/verify tagged bytes and remote refs. Full test logs:/tmp/questsharing-0.4.46-release-tests.{json,log}.
+- Keep repository private, preserve original checkout and upstream refs; native game/Windows checks remain unverified.
+
+## Split release regressions — 2026-11-24
+- Latest follow-up: user reiterates world-map search absent; installation of corrected candidate is NOT confirmed. Rechecked delivered dist/turnin-fix ZIP: Maps TOC plus VendorMap/TrainerIndex/TravelMap/ZoneLevels all present, CRC/hash unchanged. Explain published0.4.45stillomitsMaps; install all corrected folders, enable Quest Sharing: World map tools, restart game, then enable Settings > Items & dungeons > Show the search box on the world map if off. No new source change/build/test run.
+- User confirms quest autocomplete means automatic NPC turn-in. Reproduced missing NPC-list selection; fixed GOSSIP_SHOW/QUEST_GREETING entry in QuestSharing_Automation/QuestAutomation.lua, with modern questID and legacy/greeting index support. This logic gap predates splitting. User now confirms native stopping point is the reward-selection screen, so the NPC-list fix does NOT establish resolution of the reported turn-in failure.
+- Source: /tmp/questsharing-split-regressions, codex/fix-split-regressions from a513dff; uncommitted, not pushed/published. Root/prior worktrees preserved.
+- Complete modular packaging restores search/autosell plus other omitted tools: core+17tools,18folders/90files. Only runtime change is QuestAutomation.lua; all18TOCs0.4.46. Existing opt-ins, saved settings, combat/blocked and reward/payment protections retained.
+- Final83/83suites pass; releaseflows20/20 covers extracted package, search/selling, NPC list through reward, correct IDs/indices and guard/data cases.71Lua5.1compile and whitespace pass; logs /tmp/questsharing-turnin-tests.log and .json.
+- Updated ZIP: /tmp/questsharing-split-regressions/dist/turnin-fix/QuestSharing-0.4.46.zip; SHA256177be9c4424d8a752526a0306207cdb8a39310b30d3fa353ff3f8a8e863db237; CRC/every source byte verified.
+- Earlier packaging-only ZIP preserved at dist/QuestSharing-0.4.46.zip (SHA2569334700cd6146f11370fb732fa80d4d38c2ad1d1b02806900fa7df1858707452); superseded for delivery by turnin-fix candidate. Neither published.
+- Reward-screen diagnosis resolved: user confirms "Two or more reward choices". This is intended existing behavior: user chooses an item and clicks Complete Quest; automation claims only0/1choice rewards. No evidence of a reward-handler regression, no automatic reward-selection policy requested. Six extracted-install probes match this behavior. No additional runtime edits/builds.
+- Next: install full candidate if desired and test restored tools in game; multiple-choice rewards remain manual. Local search/autosell packaging fix and separate NPC-list improvement are verified offline, not published; native verification pending. No further bug fix justified by current reward-screen evidence.
+- Reports: context/BUGS/2026-11-24-split-release-omitted-tools.md and 2026-11-24-auto-turnin-npc-list.md.
 
 ## Release v0.4.45 — PUBLISHED AND VERIFIED
 - Latest stable https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.45; no publication work remains. QuestSharing source/tag `48a1cd163a138113074b5a2f97a6d1f522da9d74`, README-only main `5a0dd0cf93b16d8890137bcd1b609ee912d0123d`, both remotely verified.

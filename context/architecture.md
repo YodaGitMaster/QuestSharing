@@ -1,5 +1,5 @@
 # Architecture
-Last updated: 2026-11-23
+Last updated: 2026-11-26
 
 ## File tree
 <!-- bpmn:file-tree -->
@@ -25,6 +25,8 @@ cutpdf/
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
 │   ├── BUGS/                                         # Verified bug methodology and regressions (62 files, collapsed)
+│   │   ├── 2026-11-24-auto-turnin-npc-list.md # NPC-list entry to safe automatic turn-in
+│   │   ├── 2026-11-24-split-release-omitted-tools.md # Missing install folders and extracted-flow regression methodology
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
 │   │   ├── 2026-11-22-beta-finding-while-guiding.md # Status regression methodology
 │   │   └── 2026-11-21-module-settings-stale-verification.md # Prior release report and recurrence methodology
@@ -159,6 +161,7 @@ cutpdf/
 │   └── Track.lua # Track.lua: keeps the quest tracker (the list on the right) filled with the quests closest to you.
 ├── README.md                                         # User documentation
 ├── tests/ # Lua 5.1 mock-client regression suites
+│   ├── test_release_flows.py # Extract install ZIP, load addons in game order, exercise search/selling/quest dialogs
 │   ├── data/ # Generated real-data test fixtures
 │   ├── harness.py # A mock of the WoW API (modern and classic quest styles) plus a loader for the real addon files,
 │   ├── test_adventure.py # Quest invitation generation, preview and any-chat drafting through the real Lua modules.
@@ -261,6 +264,19 @@ cutpdf/
 <!-- /bpmn:file-tree -->
 
 ## Flowchart
+
+### Install package coverage (v0.4.46)
+```mermaid
+flowchart LR
+    Builder[build_release.py: addon_dirs / plan] --> Zip[Core + all 17 tool folders]
+    Zip --> Install[Interface/AddOns]
+    Install --> Maps[QuestSharing_Maps: VendorMap.lua search]
+    Install --> Bags[QuestSharing_Bags: BagTools.lua autosell]
+    Install --> Auto[QuestSharing_Automation: QuestAutomation.lua]
+    NPC[GOSSIP_SHOW / QUEST_GREETING: completed NPC quests] --> Auto
+    Auto --> Dialog[SelectActiveQuest: then existing QUEST_PROGRESS and QUEST_COMPLETE guards]
+    Zip --> Test[tests/test_release_flows.py: extracted bytes and game load order]
+```
 
 ### Addon modules: core + one addon per tool (2026-11-23, Modules.lua)
 ```mermaid
@@ -420,7 +436,7 @@ flowchart TD
     Core --> ZoneLevels
     Settings --> QuestAutomation[QuestAutomation.lua: optional event-driven quest actions]
     Core --> QuestAutomation
-    QuestAutomation --> QuestAPI[WoW QUEST_DETAIL / QUEST_PROGRESS / QUEST_COMPLETE and quest action APIs]
+    QuestAutomation --> QuestAPI[WoW GOSSIP_SHOW / QUEST_GREETING selection then QUEST_DETAIL / QUEST_PROGRESS / QUEST_COMPLETE]
     ZoneLevels --> NativeMap[C_Map level ranges, zone bounds and hover info]
     ZoneLevels --> ZoneGuides[Local UI-map guides and labelled known-quest spans; fallback only]
     ZoneLevels --> MapLabels[Own click-through map labels and panel]
@@ -522,6 +538,7 @@ flowchart TD
 ```
 
 ## Sequence diagrams
+
 
 ### Addon load order with separate tool addons (2026-11-23)
 ```mermaid
@@ -992,6 +1009,10 @@ sequenceDiagram
     else Disabled or unsafe
         Automation->>Automation: Leave offer for the player
     end
+    Game->>Automation: GOSSIP_SHOW / QUEST_GREETING
+    alt Auto-complete enabled and completed quest listed
+        Automation->>Game: SelectActiveQuest with quest ID or legacy index
+    end
     Game->>Automation: QUEST_PROGRESS / QUEST_COMPLETE
     alt Auto-complete enabled and objectives are ready
         Automation->>Game: CompleteQuest()
@@ -1338,6 +1359,21 @@ sequenceDiagram
 ```
 
 ## Class diagram
+
+```mermaid
+classDiagram
+    class GossipQuestUIInfo {
+        number questID
+        bool isComplete
+    }
+    class QuestAutomation {
+        GOSSIP_SHOW()
+        QUEST_GREETING()
+        QUEST_PROGRESS()
+        QUEST_COMPLETE()
+    }
+    QuestAutomation --> GossipQuestUIInfo : selects completed quest by ID
+```
 ```mermaid
 classDiagram
     class SetupChecker { +generation +busy +progress +log +cancel() +request() +poll() }

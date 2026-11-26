@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.45)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.46)
 
 ## Beta waypoint navigation
 
@@ -14,7 +14,7 @@ This is experimental and off by default. Walking routes exclude transport and ma
 
 ### Windows keyboard steering (experimental)
 
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.45/QuestSharing-WindowsNavigation-0.4.45.zip), extract it and keep all **eleven files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
+Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.46/QuestSharing-WindowsNavigation-0.4.46.zip), extract it and keep all **eleven files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
 
 1. In WoW, use windowed/borderless mode. Under **Settings > Beta**, enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
 2. Press **M**, **Ctrl-left-click** a destination, and wait for SPF’s route and arrow.
@@ -622,7 +622,7 @@ Vendor: General Goods); single words are offered only while you are still typing
 **Quest acceptance and turn-ins.** Under `/qs settings` > **Accept & turn in**, enable **Accept quest offers automatically** to
 accept a quest when an NPC or party member presents it. Enable **Turn in completed quests automatically** to continue a ready
 turn-in and take its reward when there is no choice or only one reward choice. Quests with multiple choices or a
-required payment stay open for you. Both options are independent and off by default.
+required payment stay open for you. Both options are independent and off by default. Completed quests are opened automatically from the NPC’s quest list when automatic turn-in is enabled; only active quests marked complete are selected.
 
 **Dungeons, boats and zeppelins on the world map.** Open the map with `M`: a skull marks every dungeon and raid
 entrance (one pin per entrance, so Blackrock Mountain lists its five instances), and a lettered square marks each boat
@@ -855,8 +855,8 @@ Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check
 
 ## Install
 
-Version 0.4.45 ships the core and ten tool addons. Bags, Fight tools, Dungeon journal, Fishing, Quest items, World map tools and Quest reward browser are intentionally omitted from this ZIP; Settings > Tools shows them as missing.
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.45), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+Version 0.4.46 restores the core and all 17 tool addons and opens completed quests from NPC lists for automatic turn-in; multiple reward choices and money costs remain manual. Published versions 0.4.44–0.4.45 omitted seven folders, including World map tools (search) and Bags (autosell); those downloads do not contain the fix.
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.46), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the
@@ -1059,6 +1059,7 @@ computer's audio can also take the sound device away from the game.
 ```
 pip install lupa
 python tests/test_questsharing.py     # 68 tests: sharing, replies, announcements, tracker clicks, commands
+python tests/test_release_flows.py     # extracted install ZIP: all tools, map search, protected autosell, safe quest dialog actions
 python tests/test_modules.py          # 17 tests: one addon per tool; the core alone, each tool alone and every "all but one" load in game order without errors
 python tests/test_features.py         # 96 tests: sync, completion, the Party quests grid, quest-log markers
 python tests/test_triggers.py         # 34 tests: when it shares (once per join / new member / new quest), no nagging

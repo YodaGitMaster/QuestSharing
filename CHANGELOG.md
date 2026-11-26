@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.46
+- Automatic turn-in now opens completed quests from the NPC quest list (gossip and quest-greeting screens), then follows the existing safe progress/reward steps; multiple reward choices and money costs remain manual.
+- Restored all 17 tool addons in the install ZIP. The split releases omitted seven folders, including World map tools (search) and Bags (autosell).
+- Added extracted-install checks for every tool, map search and suggestions, protected gray-item selling, and safe quest acceptance/turn-in with saved settings.
+
+Validation: all 83 automated suites pass; 71 Lua 5.1 modules and eight companion Python files compile. The addon ZIP contains all 18 folders / 90 files and matches the tested corrected candidate; native WoW and Windows verification remains pending.
+
 ## 0.4.45
 - Fresh v0.4.45 build requested by the user, using the same runtime code as v0.4.44. Includes the same core plus ten selected tools and the eleven-file Windows companion with tuning.py. Version metadata and download links are updated.
 - Native WoW addon loading, Windows movement and model recognition remain unverified.
