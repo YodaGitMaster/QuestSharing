@@ -1,6 +1,25 @@
 # State
 Last updated: 2026-12-06
 
+## One Action Bars layout in both visibility modes — 2026-12-06
+- Reproduced out-of-combat text overlapping a low main bar. Disabling the old combat-swap checkbox also restored PlayerFrame, moved XP and released the extra-bar stack.
+- A single Hide main spell bar while exploring option changes only Bar 1 visibility. Old checkbox combinations migrate to the same hide/show preference. The compact combat HUD and original frame suppression persist while the layout is enabled.
+- Enabled extra bars stack above the main row and orb height. Exploration shortcuts are fully opaque text and wrap on narrow screens. A slim backing and original cool-metal rims use the attached HUD's proportions as reference.
+- Local 0.4.49 ZIP: 17 addon folders, 75 files, SHA256 `2de7520983ba0d6018dc96d3a14e79dd862620c1ce62665e859ab20bbf3312c4`. Package bytes, CRC, 54 Lua modules and three textures verified. 484 checks passed against the frozen ZIP runtime. Live WoW Forever remains unverified.
+
+## Auto Buffs picker and movable action bars — 2026-12-06
+- Reproduced two key-selection failures against extracted 0.4.48. Occupied keys were refused via chat only. A write that reported success without installing the new binding could clear the previous key.
+- Auto Buffs verifies the binding, preserves the old key on a failed change, and shows the outcome in Settings. The class profile picker uses learned spell icons, supports default and off states, and keeps alternatives in click order. Legacy name and numeric-string profiles remain supported.
+- Action Bars shows the complete configurable text shortcut row while exploring, stacks enabled extras above the main row, and defaults to the first extra when no saved or native extra bar is enabled on initial activation. Added Show main spell bar while exploring and Unlock bar position. Health and power keep their combat visibility with revised metal, glass and liquid art.
+- Local 0.4.49 ZIP has 17 addon folders, 74 files, SHA256 `c856f752be60e1501e9660a3e57de39d80816c65db7eb9749006fddaa4c90ff7`. 482 focused mock checks passed. CRC, asset bytes and 53 Lua 5.1 chunks verified. Native WoW testing is pending. Public release remains 0.4.48.
+
+## Release v0.4.48 — Published and verified — 2026-12-06
+- Latest stable: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.48. The public ZIP and release metadata were independently verified without credentials.
+- Source tag commit `b089a710fe713b90d94e27e38996760e994e1ac0`, annotated tag `0f0d308163027c2380b03f20a05871ed34f58b78`. Distribution README-only main `05dac55d35e5b66d7dcb45d380b46ffed34b19b6`.
+- ZIP has 17 addon folders, 73 files, 350163 bytes, SHA256 `a8ce374c25e098dad78d78f39d9133cbbb0c7e017fa4dda94de7abcda8a03ed6`. Local, draft and public ZIPs matched. Public ZIP bytes match all tagged source files and its CRC passed. 52 Lua chunks compile under Lua 5.1. All three orb textures are packed.
+- 478 focused checks passed across 10 suites. The broader Settings and modules suites fail the same 22 and 7 tests as the published v0.4.47 baseline. No live WoW Forever checks were performed.
+- Includes the combat HUD, Auto Buffs, the updated Zone Suggestions filters and the Party Finder Who chat command. Isolated publication checkouts and logs are under `/tmp/questsharing-0.4.48-release.eeKmk2`.
+
 ## Orb combat HUD implemented — 2026-12-06
 - In Settings > Action Bars, enable the Quest Sharing layout with Swap rows in combat. Combat shows the centered main spell row, a health orb, a mana or active power orb, and optional compact XP below health. Exploring shows Character and Spellbook as plain clickable text. Enabled extra action bars retain their configured positions and remain visible in both modes.
 - A secure holder hides the native PlayerFrame during regular use of the swap. Native vehicles and Edit Mode retain their game layouts. Switching off combat swap restores the native player frame and full utility controls.
@@ -654,3 +673,19 @@ Last updated: 2026-12-06
 - Final local Auto Buffs package: 17 addon folders / 73 files, SHA256 `a8ce374c25e098dad78d78f39d9133cbbb0c7e017fa4dda94de7abcda8a03ed6`. CRC and source-byte comparison pass; all 52 Lua 5.1 chunks compile. Other concurrent Action Bars/HUD work was preserved in this shared candidate.
 - Broad legacy checks: Settings 75/97 and module suite 7 failures; reconstructed pre-Auto-Buffs comparison reproduces identical failing test names. Failures include retired module references, fixed old tab/tool lists and dynamic Action Bars keys. Comparison source/logs: `/var/folders/6v/173mt0555wsf7d7crj3w0p3h0000gn/T/qs-pre-autobuffs-rus_1uvn`. Follow-up: update stale Settings/module assertions separately; no new broad-suite failures from this feature.
 - Reset settings also clears sparse class buff profiles. User next: install all folders from local ZIP, enable Settings > Auto Buffs, configure learned spell names and optional free key, verify actual casts and aura updates in Forever. No push/publication performed.
+
+## Zone Suggestions item-drop checkbox — 2026-12-06
+- User clarified the missing include/exclude choice; added Settings > Zone Suggestions > Include item-drop quests (zoneIncludeDrops=true by default), also linked in Tools.
+- Off filters remaining required mob-drop objectives independently of chance data and recomputes prerequisite reachability. Direct kill quests, object-source alternatives and completed drop objectives remain eligible. Existing kill-count limits and unknown-XP exclusion retained.
+- Suggestions 8/8 pass; local build verification follows. No publication or native WoW verification.
+- Checkbox final verification: suggestions 8/8, extracted-install flows 32/32, Auto Buffs 16/16 pass. Shared source advanced concurrently to 0.4.49; preserved those changes and built `dist/QuestSharing-0.4.49.zip` (17 folders / 74 files), SHA256 `e8c034dcdc31100bedc18d026b68a3bbbd3969def3b0ba793875d3be83edcbe8`. CRC/source bytes and all 53 Lua 5.1 chunks verified. No release performed in this work block.
+
+## Expanded Zone Suggestions filters — 2026-12-06 (completed locally)
+- User authorizes the proposed reward, XP, money, chain, objective, difficulty, effort, cost, reputation and repeatability filters with no text entry.
+- Added ZoneFilters.lua before ZoneSuggestions.lua. Builds cooperative reverse chain/reward-item indexes, reads cached native reward data, and applies optional criteria before prerequisite reachability. Defaults preserve existing ranking behavior.
+- Added slider and picker Settings controls; replaced all three Zone Suggestions text limits with sliders. Numeric controls also have +/- buttons. Specific item/faction choices cycle through catalogued names. No edit boxes on this tab.
+- New controls and predicates currently pass 12 modern/legacy installed-package scenarios; existing suggestions 8/8, install flows 32/32, Auto Buffs 16/16 pass. Edge-case verification and packaging are completed below.
+- Metadata policy: cached native reward money/costs and item data only; inverse item links prove positive matches, not zero reward or choice quantities. Unknown active-filter values are excluded by default; optional inclusion marks partial estimates. Quest XP remains mandatory. Escort/event objectives are grouped because provider does not distinguish them reliably.
+
+- Expanded filters completed: 16/16 new scenarios, 8/8 existing suggestions, 32/32 extracted-install flows and 16/16 Auto Buffs pass (72 total). Settings 75/97 and module suite 7 stale failures retain the pre-feature failing test names; logs `/tmp/questsharing-zone-filters-settings.log` and `/tmp/questsharing-zone-filters-modules.log`.
+- Built `dist/QuestSharing-0.4.49.zip`; SHA256 `9ee87e6f585cbdff372c9486e72935d41a5d71516da41eba578b2cf074ad4ad9`. ZIP CRC/source bytes and all 54 Lua 5.1 chunks pass. Preserved concurrent HUD and buff-picker changes. Local candidate only; native WoW layout/data/casts remain unverified, no publication.

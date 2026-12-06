@@ -25,6 +25,8 @@ questsharing-retirement/
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
 │   ├── BUGS/                                         # Verified bug methodology and regressions (collapsed)
+│   │   ├── 2026-12-06-hud-visibility-restores-stock-layout.md # Keep one custom HUD when changing visibility
+│   │   ├── 2026-12-06-auto-buff-key-capture-feedback.md # Buff key capture and binding readback
 │   │   ├── 2026-12-06-native-micro-menu-escapes-combat-holder.md # Stable native menu container during combat swap
 │   │   ├── 2026-11-24-auto-turnin-npc-list.md # NPC-list entry to safe automatic turn-in
 │   │   ├── 2026-11-24-split-release-omitted-tools.md # Missing install folders and extracted-flow regression methodology
@@ -84,6 +86,7 @@ questsharing-retirement/
 │   └── TravelData.lua # Static world data for the map overlay (TravelMap.lua): dungeon entrances, boat / zeppelin / tram links and the
 ├── QuestSharing_AutoBuffs/ # Opt-in friendly-player buff preparation and one-click casting
 │   ├── AutoBuffs.lua # Learned spell families, aura checks, caster/target profiles and secure cast button
+│   ├── BuffPicker.lua # Per-target-class icon picker and ordered alternatives
 │   └── QuestSharing_AutoBuffs.toc # Optional addon metadata and core dependency
 ├── QuestSharing_Automation/ # Tool addon "Quest Sharing: Accept & turn in" (## Dependencies: QuestSharing)
 │   ├── QuestAutomation.lua # Optional quest dialog actions. Calls happen only in response to the game's own quest events.
@@ -98,8 +101,8 @@ questsharing-retirement/
 │   ├── LFGPlayers.lua # Players tab rows, page navigation and Who chat input.
 │   └── QuestSharing_Finder.toc # Addon metadata; lists this tool's files and depends on the core
 ├── QuestSharing_ActionBars/ # Opt-in spell bars and orb combat HUD
-│   ├── ActionBars.lua # Native layout and visibility, text shortcuts, compact XP
-│   ├── OrbGlass.tga # Original glass and bezel overlay
+│   ├── ActionBars.lua # One movable layout, stacked bars, wrapped exploration text and compact XP
+│   ├── OrbGlass.tga # Original cool-metal housing and glass overlay
 │   ├── OrbLiquid.tga # Original tinted status-bar fill texture
 │   ├── OrbMask.tga # Circular alpha mask for the orb fill
 │   ├── PlayerHUD.lua # Masked native status bars and player health and power event handling
@@ -112,6 +115,7 @@ questsharing-retirement/
 │   ├── DungeonPickups.lua # Live zone pickup rows, prerequisite associations and arrival alerts
 │   └── QuestSharing_DungeonPickups.toc # Optional addon load order
 ├── QuestSharing_ZoneSuggestions/ # Zone rankings and quest XP breakdown
+│   ├── ZoneFilters.lua # Cooperative chain/reward indexes, cached metadata and data-aware criteria
 │   ├── ZoneSuggestions.lua # Filters, prerequisite stages, estimated travel and quest/mob XP
 │   └── QuestSharing_ZoneSuggestions.toc # Optional addon load order
 ├── QuestSharing_Guide/ # Tool addon "Quest Sharing: Quest guide" (## Dependencies: QuestSharing)
@@ -213,6 +217,7 @@ questsharing-retirement/
 │   ├── test_quest_planner_ui.py # Quest planner panel movement, readable pickup rows, level bands, and map actions.
 │   ├── test_quest_planner_zone_steps.py # Westfall-only quest plans and readable grouped travel/work instructions.
 │   ├── test_action_bars.py # Extracted install layout, secure driver mock, and restoration
+│   ├── test_zone_filters.py # Installed-package reward, chain, effort, objective and slider/picker checks
 │   ├── test_quest_suggestions.py # Extracted ZIP tests for pins, alerts, shared kills and filter propagation
 │   ├── test_questmap.py # How-to quest text, plus guards that retired quest symbols cannot return to either map.
 │   ├── test_questsharing.py # Tests of the real addon files, run in Lua 5.1 against a mock of the WoW API, for both the modern
@@ -268,7 +273,7 @@ Bug methodology: `context/BUGS/2026-12-06-zone-suggestions-xp-and-kill-count.md`
 
 ## Flowchart
 
-The v0.4.47 install ZIP is available without authentication in the public `YodaGitMaster/QuestSharing` repository.
+The v0.4.48 install ZIP is available without authentication in the public `YodaGitMaster/QuestSharing` repository.
 
 ```mermaid
 flowchart LR
@@ -286,12 +291,14 @@ flowchart LR
     Core --> Bar[ActionBars.lua]
     Bar --> Native[MainActionBar and enabled MultiBar frames]
     Bar --> Utility[QuestSharingActionBarUtility]
-    Utility --> Text[Character and Spellbook text]
+    Utility --> Text[Wrapped exploration utility shortcuts]
     Bar --> HUD[PlayerHUD.lua]
     HUD --> Orbs[Masked native player status bars]
     Bar --> XP[QuestSharingCompactXP]
     Bar --> Menu[Native MicroMenuContainer and PlayerFrame]
     Bar --> State[Secure visibility drivers]
+    State --> Main[Main bar visibility independent of layout]
+    Bar --> Drag[Out-of-combat drag handle]
 ```
 
 
@@ -299,9 +306,12 @@ flowchart LR
 flowchart LR
     Controls[MinimapButton.lua / Settings.lua / Core.lua commands] --> D[DungeonPickups.lua]
     Controls --> Z[ZoneSuggestions.lua]
+    Controls --> F[ZoneFilters.lua: data-aware criteria]
+    F --> Native[Cached native quest rewards and item metadata]
+    Z --> F
     D --> C[QuestCatalog.lua]
     Z --> C
-    Z --> Filter[evaluate: known reward XP and item-drop kill cap]
+    Z --> Filter[evaluate: known XP, include item drops, kill cap]
     Filter --> Rank[rank: reachable prerequisite waves]
     C --> Q[Questie.lua / installed Forever QuestieDB]
     C --> W[DataWork.lua]
@@ -311,10 +321,10 @@ flowchart LR
 ```
 
 
-### Install package coverage (v0.4.48 local candidate)
+### Install package coverage (v0.4.49 local candidate)
 ```mermaid
 flowchart LR
-    Builder[build_release.py: addon_dirs / plan] --> Zip[Core + 15 tool folders]
+    Builder[build_release.py: addon_dirs / plan] --> Zip[Core + 16 tool folders]
     Zip --> Install[Interface/AddOns]
     Install --> Maps[QuestSharing_Maps: VendorMap.lua search]
     Install --> Bags[QuestSharing_Bags: BagTools.lua autosell]
@@ -496,6 +506,9 @@ flowchart TD
 ```mermaid
 flowchart LR
     Settings[Settings.lua: Auto Buffs] --> B[AutoBuffs.lua]
+    Settings --> Picker[BuffPicker.lua learned spell icons]
+    Picker --> B
+    B --> Bind[WoW binding readback]
     Core[Core.lua: setSetting] --> B
     Spellbook[Learned spellbook] --> B
     Auras[C_UnitAuras / UnitBuff: target] --> B
@@ -509,17 +522,33 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant Player
+    participant Settings as Settings.lua / BuffPicker.lua
+    participant Buffs as AutoBuffs.lua
+    participant Game as WoW key bindings
+    Player->>Settings: Set key and press a new key
+    Settings->>Buffs: setAutoBuffKey
+    Buffs->>Game: Request and verify binding
+    Game-->>Buffs: Binding readback
+    Buffs-->>Settings: Report outcome and preserve old key on refusal
+    Player->>Settings: Select learned buff icons for a target class
+    Settings->>Buffs: Store primary and ordered alternative spell IDs
+```
+
+```mermaid
+sequenceDiagram
+    participant Player
     participant Bar as ActionBars.lua
     participant Native as Native action bars and PlayerFrame
     participant HUD as PlayerHUD.lua
     participant Secure as WoW visibility driver
     Player->>Bar: Enable layout and combat swap
-    Bar->>Native: Snapshot native frames, center main bar and place extra bars
+    Bar->>Native: Restore configured position and stack extra bars above the main row
     Bar->>HUD: Build health and power orbs
     Bar->>Secure: Register native frame, main bar, HUD and utility visibility
     Secure->>HUD: Show orbs and compact XP only in combat
-    Secure->>Bar: Show main row in combat or text links while exploring
-    Note over Bar,Native: Enabled extra bars retain their configured positions in both modes
+    Secure->>Bar: Show wrapped text shortcuts while exploring and toggle only the main row visibility
+    Player->>Bar: Drag unlocked handle outside combat
+    Bar->>Native: Save the main row position and reposition the extra rows
     Native-->>HUD: Player health, max health and power events
     Player->>Bar: Disable layout
     Bar->>Native: Restore frame snapshots, XP artwork and extra-bar settings
@@ -536,7 +565,9 @@ sequenceDiagram
     Tool->>Catalog: Get snapshot
     Catalog->>Provider: Enumerate quest IDs and project records in DataWork slices
     Catalog-->>Tool: Notify when snapshot is ready
-    Tool->>Tool: Exclude unknown reward XP and apply kill-count limits
+    Tool->>Tool: Build reverse chain and reward-item indexes cooperatively
+    Tool->>Tool: Apply XP, reward, chain, objective, difficulty, cost and effort filters
+    Tool->>Tool: Exclude unknown reward XP; apply item-drop checkbox and kill-count limits
     Tool->>Tool: Build pickup rows or rank reachable prerequisite waves
     Game->>Tool: Click a quest
     Tool->>Catalog: Set a map waypoint at the pickup
@@ -1698,4 +1729,35 @@ classDiagram
     AutoBuffs --> BuffProfile : caster and target class
     AutoBuffs --> LearnedBuff : chooses missing
     LearnedBuff --> BuffFamily
+```
+
+```mermaid
+classDiagram
+    class ZoneFilters {
+        +prepare(records, checkpoint)
+        +metadata(quest)
+        +accept(quest, row, character, filters)
+        +options(kind)
+        +settings()
+    }
+    class QuestFilterRow {
+        +xp
+        +mobXP
+        +minutes
+        +xpPerMinute
+        +chain
+        +filterUnknown
+    }
+    class QuestRewardMetadata {
+        +money copper or unknown
+        +cost copper or unknown
+        +vendor copper or unknown
+        +itemsKnown boolean
+        +items
+        +elite
+        +group
+        +dungeon
+    }
+    ZoneFilters --> QuestFilterRow
+    ZoneFilters --> QuestRewardMetadata
 ```

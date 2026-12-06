@@ -26,7 +26,7 @@ ns.MODULES = {
       switches = { "dungeonArrivalAlerts" }, commands = { "dungeonpickups" },
       desc = "Dungeon-related quest pickups by city or zone, with optional arrival alerts." },
     { id = "zoneSuggestions", addon = "QuestSharing_ZoneSuggestions", title = "Zone Suggestions",
-      switches = { "zoneExcludeUnknown" },
+      switches = { "zoneIncludeDrops", "zoneExcludeUnknown" },
       commands = { "zonesuggestions" }, desc = "Rank zones by remaining quest and estimated mob XP." },
     { id = "sharing", addon = "QuestSharing_Sharing", title = "Quest sharing & party window",
       switches = { "auto", "shareNew", "chat", "announce", "pickup", "sync", "markers", "panel", "click", "link", "friends", "mapPins", "teamWaypoint" },

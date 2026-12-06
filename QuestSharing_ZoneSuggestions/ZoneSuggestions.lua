@@ -113,15 +113,17 @@ local function evaluate(q, pickup, filters, me, sizes)
     for _, t in ipairs(q.targets) do
         local need = remaining(t, progress, active)
         if need ~= 0 and (t.kind == "kill" or t.kind == "loot") then
-            local sourceID, rate, hasObject
+            local sourceID, rate, hasObject, hasMob
             for _, source in ipairs(t.sources) do
                 if source.kind == "npc" then
+                    hasMob = true
                     local r = t.kind == "kill" and 1 or (t.dropRates and t.dropRates[source.id])
                     if r and r > 0 and (not rate or r > rate or (r == rate and source.id < sourceID)) then
                         sourceID, rate = source.id, r
                     end
                 elseif source.kind == "object" then hasObject = true end
             end
+            if t.kind == "loot" and hasMob and not hasObject and filters.includeDrops == false then return nil end
             if t.kind == "kill" then
                 if need then killCount = killCount + need end
             end
@@ -147,21 +149,34 @@ local function evaluate(q, pickup, filters, me, sizes)
     local minutes = travel(q, pickup, sizes, me.faction)
     if filters.maxTravel > 0 and (not minutes or minutes > filters.maxTravel) then return nil end
     return {q = q, pickup = pickup, work = work, xp = rewardXP(q, me.level),
-        unknown = unknown or minutes == nil,
+        unknown = unknown or minutes == nil, objectiveUnknown=unknown,
         travel = minutes, killCount = killCount, farmCount = farmCount}
 end
 
 function Z.rank(records, me, filters, checkpoint)
     local pending, sizes, xpByMob, conflicts = {}, {}, {}, {}
+    local extra = filters.extra or {}
+    ns.zoneFilters.prepare(records, checkpoint)
     for id, q in pairs(records) do
-        if not A.completed(me, id) and not q.repeatable and (me.active[id] or not A.characterBlock(q, me)) then
+        if not A.completed(me, id) and (not q.repeatable or extra.repeatability == "all" or extra.repeatability == "repeatable") and (me.active[id] or not A.characterBlock(q, me)) then
             local code = not me.active[id] and Q.questBlockReason(id)
             local chainGate = code == "all" or code == "any" or code == "parent"
             if me.active[id] or code == "ready" or (chainGate and A.requirements(q, me))
                 or (code == nil and (Q.questDoable(id) ~= false or A.requirements(q, me))) then
                 for _, p in ipairs(A.pickups(q, me.faction)) do
                     local record = (me.active[id] or not A.starterBlock(p, me)) and evaluate(q, p, filters, me, sizes)
-                    if record then pending[id] = record; break end
+                    if record then
+                        local xp,totalKnown=0,true
+                        for npc,work in pairs(record.work) do
+                            local count=work.kill
+                            for _,kills in pairs(work.loot) do count=math.max(count,kills) end
+                            local value=mobXP(npc,me.level,xpByMob)
+                            if value==nil then totalKnown=false else xp=xp+count*value end
+                        end
+                        record.mobXP=totalKnown and xp or nil
+                        record.mobXPUnknown=not totalKnown
+                        if ns.zoneFilters.accept(q,record,me,extra) then pending[id] = record; break end
+                    end
                 end
             end
         end
@@ -238,8 +253,8 @@ end
 
 local function filters()
     local d = ns.db
-    return {maxFarm = d.zoneMaxFarm, maxKills = d.zoneMaxKills,
-        maxTravel = d.zoneMaxTravel, excludeUnknown = d.zoneExcludeUnknown}
+    return {includeDrops = d.zoneIncludeDrops, maxFarm = d.zoneMaxFarm, maxKills = d.zoneMaxKills,
+        maxTravel = d.zoneMaxTravel, excludeUnknown = d.zoneExcludeUnknown, extra = ns.zoneFilters.settings()}
 end
 
 local function show()
@@ -251,9 +266,13 @@ local function show()
                 rows[#rows + 1] = {
                     label = row.q.name .. " · " .. (row.xp .. " quest XP")
                         .. " · " .. row.stage
+                        .. (row.chain and " · " .. row.chain or "")
+                        .. (row.minutes and string.format(" · ~%.1f min", row.minutes) or "")
+                        .. (row.money and string.format(" · %.2f silver", row.money/100) or "")
                         .. (row.farmCount > 0 and string.format(" · ~%d item-drop kills", row.farmCount) or "")
                         .. (row.killCount > 0 and string.format(" · %d required kills", row.killCount) or "")
                         .. (row.travel and string.format(" · %.1f min travel", row.travel) or " · travel unknown")
+                        .. (row.filterUnknown and (" · unknown: " .. table.concat(W.sortedKeys(row.filterUnknown), ", ")) or "")
                         .. (row.unknown and " · incomplete estimate" or ""),
                     click = function() A.pin(row.pickup) end,
                 }
@@ -310,7 +329,7 @@ function Z.open()
             b:SetPoint("TOPLEFT", view.frame, "TOPLEFT", x, -39)
         end
         button("Zone rankings", 18, function() selected = nil; view.page = 1; Z.refresh() end)
-        button("XP filters", 178, function() ns.toggleSettings(true, "zoneSuggestions") end)
+        button("Quest filters", 178, function() ns.toggleSettings(true, "zoneSuggestions") end)
         button("Refresh data", 338, function() A.reset(); Z.invalidate() end)
         view.frame:SetScript("OnHide", function() W.cancel(owner); dirty = true end)
     end
@@ -324,4 +343,4 @@ local function schedule()
     queued = ns.after(0.4, function() queued = nil; Z.invalidate() end)
 end
 for _, event in ipairs({"PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP",
-    "UPDATE_FACTION", "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED"}) do ns.on(event, schedule) end
+    "UPDATE_FACTION", "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "QUEST_DATA_LOAD_RESULT"}) do ns.on(event, schedule) end

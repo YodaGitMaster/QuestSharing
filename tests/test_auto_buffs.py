@@ -23,6 +23,7 @@ function UnitIsDeadOrGhost() return DEAD end
 function RegisterStateDriver(frame, state, text) DRIVER[frame.name]=text end
 function CastSpellByName() error("insecure direct casting is forbidden") end
 function GetSpellInfo(id) return SPELL_NAMES[id] end
+function GetSpellTexture(id) return 50000 + id end
 function GetNumSpellTabs() return 1 end
 function GetSpellTabInfo() return "Buffs",nil,0,#BOOK end
 function GetSpellBookItemInfo(i) return "SPELL",BOOK[i] end
@@ -146,24 +147,49 @@ def test_settings_opt_in_keys_and_module_install(style):
         g.run('''
             assert(NS.moduleOn("autoBuffs"))
             NS.toggleSettings(true,"autoBuffs")
-            local profiles=0
+            local profiles, keyRow=0,nil
             for i,row in ipairs(NS.settingRows) do
-                if row.tab=="autoBuffs" and row.kind=="text" then
+                if row.which=="autoBuffs" then keyRow=i end
+                if row.tab=="autoBuffs" and row.kind=="action" and row.label:find(": buff profile",1,true) then
                     profiles=profiles+1
                     assert(NS.settingTool(row)=="autoBuffs")
-                    if row.label=="Mage: primary buff" then
-                        NS.settingsText(i,"Spirit")
-                        assert(NS.db.autoBuff_PRIEST_MAGE_Primary=="Spirit")
-                    end
+                    if row.label=="Mage: buff profile" then NS.settingsClick(i) end
                 end
             end
-            assert(profiles==18)
+            assert(profiles==9 and QuestSharingBuffPicker:IsShown())
+            local primary, alternate
+            for _,f in ipairs(FRAMES) do
+                if f.parent == QuestSharingBuffPicker and f.spell and f.spell.name == "Spirit" then
+                    assert(f.icon.texture == 50000+14752)
+                    if not primary then primary=f else alternate=f end
+                end
+            end
+            assert(primary and alternate)
+            primary.scripts.OnClick(primary)
+            assert(NS.db.autoBuff_PRIEST_MAGE_Primary=="14752")
+            alternate.scripts.OnClick(alternate)
+            assert(NS.db.autoBuff_PRIEST_MAGE_Alternatives=="14752")
+            alternate.scripts.OnClick(alternate)
+            assert(NS.db.autoBuff_PRIEST_MAGE_Alternatives=="")
             NS.setSetting("autoBuffsEnabled",true)
             assert(QuestSharingAutoBuffButton:GetAttribute("macrotext"):find("Spirit",1,true))
-            NS.setAutoBuffKey("CTRL-F9")
-            assert(NS.autoBuffKeyName()=="CTRL-F9")
-            SetBinding("F10","JUMP"); NS.setAutoBuffKey("F10")
-            assert(GetBindingAction("F10")=="JUMP" and NS.autoBuffKeyName()=="CTRL-F9")
+            NS.settingsClick(keyRow)
+            QuestSharingKeyCapture.scripts.OnKeyDown(QuestSharingKeyCapture, "F9")
+            assert(NS.autoBuffKeyName()=="F9" and NS.autoBuffs.keyStatus():find("F9",1,true))
+            SetBinding("F10","JUMP")
+            NS.settingsClick(keyRow)
+            QuestSharingKeyCapture.scripts.OnKeyDown(QuestSharingKeyCapture, "F10")
+            assert(GetBindingAction("F10")=="JUMP" and NS.autoBuffKeyName()=="F9")
+            assert(NS.autoBuffs.keyStatus():find("F10 is assigned",1,true))
+            local bindClick, bind = SetBindingClick, SetBinding
+            SetBindingClick=function() return true end
+            SetBinding=function() return true end
+            NS.setAutoBuffKey("F8")
+            assert(NS.autoBuffKeyName()=="F9" and NS.autoBuffs.keyStatus():find("did not bind",1,true))
+            SetBinding=bind
+            NS.setAutoBuffKey("F8")
+            assert(NS.autoBuffKeyName()=="F8" and GetBindingAction("F9")=="")
+            SetBindingClick=bindClick
             NS.setAutoBuffKey("NONE"); assert(not NS.autoBuffKeyName())
             NS.setSetting(NS.autoBuffs.key("MAGE","Primary"),"none")
             assert(not QuestSharingAutoBuffButton:GetAttribute("macrotext"))
@@ -191,11 +217,12 @@ def test_range_resource_retry_and_failed_key_binding(style):
         assert g.eval('QuestSharingAutoBuffButton:GetAttribute("macrotext")')
         g.run('''
             NS.setAutoBuffKey("CTRL-F9")
-            local original=SetBindingClick
+            local bindClick, bind = SetBindingClick, SetBinding
             SetBindingClick=function() return false end
+            SetBinding=function() return false end
             NS.setAutoBuffKey("CTRL-F10")
             assert(NS.autoBuffKeyName()=="CTRL-F9", "a failed rebind must preserve the old key")
-            SetBindingClick=original
+            SetBindingClick, SetBinding=bindClick, bind
             CASTER="WARLOCK"; BOOK={11743}; FIRE("SPELLS_CHANGED")
             NS.setSetting(NS.autoBuffs.key("MAGE","Primary"),"Greater Detection")
             assert(QuestSharingAutoBuffButton:GetAttribute("macrotext"):find("Greater Detection",1,true))

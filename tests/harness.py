@@ -159,6 +159,16 @@ local function newObject()
     function o:GetPoint() return unpack(self.point) end
     function o:SetHeight(h) self.height = h end
     function o:SetWidth(w) self.width = w end
+    function o:SetMinMaxValues(low, high) self.minimum,self.maximum=low,high end
+    function o:SetValueStep(step) self.valueStep=step end
+    function o:SetValue(value)
+        local old=self.value; self.value=value
+        if old~=value and self.scripts.OnValueChanged then self.scripts.OnValueChanged(self,value) end
+    end
+    function o:GetValue() return self.value or 0 end
+    function o:SetOrientation(direction) self.orientation=direction end
+    function o:SetThumbTexture(texture) self.thumbTexture=texture end
+    function o:SetObeyStepOnDrag(value) self.obeyStep=value end
     function o:SetVertexColor(r, g, b, a) self.vertex = { r, g, b, a } end
     function o:SetAttribute(k, v) self.attrs = self.attrs or {}; self.attrs[k] = v end
     function o:GetAttribute(k) return self.attrs and self.attrs[k] end

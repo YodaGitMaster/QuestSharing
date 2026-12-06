@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12-06 — HUD visibility and spacing
+- Separate visibility from frame ownership. One checkbox switches only the main spell row. Preserve the established combat-only orbs and XP in both checkbox states.
+- Reserve vertical space for wrapped exploration shortcuts and stack extra rows above the larger of the main row or orb. Use original muted metal artwork and a slim background rail, with the supplied screenshot guiding the arrangement.
+
+## 2026-12-06 — Buff key, spell icons and bar placement
+- Keep occupied keys assigned. Report in Settings, use the binding readback as the success condition and apply the old-key cleanup only after a verified replacement.
+- Reuse the learned buff catalogue to drive the picker. Save selected spell IDs using the existing string profile keys. Preserve the meaning and order of saved spell names and alternatives.
+- Preserve explicitly enabled extra bars. On first activation with no saved extras, import native flags or enable Bar 2. During combat swap, position extras above the configured main bar location. Move a separate unprotected handle, then save the position outside combat.
+- Use original metal and glass artwork with the existing native TGA mask and per-resource status bars. No copied game interface artwork.
+
+## 2026-12-06 — v0.4.48 publication
+- Published the complete v0.4.48 candidate as a source tag and one ZIP. Fast-forwarded README-only distribution main in an isolated checkout. The repository remains public.
+- Verify the installation archive, release metadata and documentation independently of the focused regression results. Record known broad-suite failures against the previous release and leave native game verification pending.
+
 ## 2026-12-06 — Orb HUD implementation
 - Reuse the existing opt-in layout and combat swap settings. The main row swaps against Character and Spellbook, with each enabled extra bar keeping its independent placement.
 - Use masked native status bars for live player health and power. Non-mana characters show their current resource and its class color. Keep original 128×128 TGA assets with declared TOC texture metadata so the client loads the Lua and the release ships the textures.
@@ -1002,3 +1016,8 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - 2026-12-06: User requests unknown-XP exclusion and item-drop kill counts. Require known reward XP independently of the optional unknown-objective filter; reuse zoneMaxFarm, ignore legacy percentages rather than interpreting them as counts.
 
 - 2026-12-06: Auto Buffs uses the user-approved one-click alternative to automatic target-event casting. Restrict adaptive selection/casts to out of combat; secure visibility driver plus nocombat macro guard prevent stale actions in combat. Separate profiles by caster/target class; offer supported learned single-target buff families, recognize group equivalents without spending group-buff reagents. Preserve own paladin blessings and opposite magic buffs to prevent oscillation; no role assumptions or fabricated buffs for classes lacking target buffs.
+
+- 2026-12-06: User clarification requires an explicit checkbox for including/excluding mob-drop quests, separate from estimated kills. Add zoneIncludeDrops, classify by sources rather than drop percentage, and respect remaining objectives/object alternatives.
+
+- 2026-12-06: User explicitly requests the proposed Zone Suggestions filters without text input. Add generic sliders and paged pickers to existing Settings, convert the three existing numeric text filters, retain independent item-drop checkbox. Keep new projection/filter code in ZoneFilters.lua to avoid expanding the shared planner model or reactivating retired reward browsers.
+- 2026-12-06: Use authoritative Questie prerequisite/child links and inverse item questRewards; use cached native reward money, choices, costs and difficulty. Do not mass-request unknown quests, mutate selected quest-log state, sum exclusive reward choices or infer missing costs as zero. Unknown active-filter data is excluded unless explicitly included and labelled. Group escort/events together; no guessed escort flags. Repeatables count once. Per-quest time uses measured/default kill pace plus travel and two interactions; unknown gathering/events cannot produce fabricated XP/minute.

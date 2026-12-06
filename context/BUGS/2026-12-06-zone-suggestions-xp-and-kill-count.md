@@ -34,3 +34,10 @@
 
 ## If it shows up again
 - Verify installed ZIP version; check missing XP filtering occurs before pending/reachable insertion and saved legacy minDrop never affects evaluation.
+
+---
+## Addendum 2026-12-06 — Missing include/exclude choice
+- What happened: user clarified that a checkbox to add/remove quests requiring item drops was missing after the earlier percentage-filter replacement.
+- Why the previous fix did not hold: interpreted the request as only a numeric kill-limit change; omitted independent inclusion/exclusion of mob-drop quests.
+- New approach + methodology: add a failing extracted-package test for includeDrops=false before editing runtime. Add zoneIncludeDrops=true default, boolean Settings/Tools switch, invalidation and early remaining-objective filter before prerequisite reachability. Classify by NPC/object sources, not numeric drop rate, so unknown-rate mob drops are excluded too; keep direct kills, object alternatives and completed objectives.
+- Result / new status: solved locally; suggestions 8/8 pass on modern/classic mocks. Live WoW unverified. Numeric maximum farming kills remains separate.

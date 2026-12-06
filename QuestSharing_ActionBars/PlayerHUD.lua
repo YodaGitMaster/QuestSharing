@@ -6,7 +6,7 @@ local HUD = {}
 addon.playerHUD = HUD
 
 local artwork = "Interface\\AddOns\\QuestSharing_ActionBars\\Orb"
-local size, spacing = 72, 8
+local size, spacing = 88, 5
 local health, power
 local active, unsupported
 
@@ -63,7 +63,7 @@ local function updatePowerType()
     if color then
         power:SetStatusBarColor(color.r, color.g, color.b)
     else
-        power:SetStatusBarColor(0.17, 0.49, 1)
+        power:SetStatusBarColor(0.13, 0.44, 1)
     end
     updatePower()
 end
@@ -77,9 +77,9 @@ function HUD.layout(parent, mainBar)
             unsupported = true
             return
         end
-        health:SetPoint("BOTTOMRIGHT", mainBar, "BOTTOMLEFT", -spacing, 0)
-        power:SetPoint("BOTTOMLEFT", mainBar, "BOTTOMRIGHT", spacing, 0)
-        health:SetStatusBarColor(0.99, 0.19, 0.25)
+        health:SetPoint("BOTTOMRIGHT", mainBar, "BOTTOMLEFT", -spacing, -8)
+        power:SetPoint("BOTTOMLEFT", mainBar, "BOTTOMRIGHT", spacing, -8)
+        health:SetStatusBarColor(1, 0.085, 0.15)
         health:Show()
         power:Show()
     end

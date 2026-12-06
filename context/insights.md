@@ -1,5 +1,17 @@
 # Insights
 
+## 2026-12-06 — Action bar layout reproduction
+- The previous combat-swap flag mixed visibility, native frame ownership and positioning. With a low main Y position, the separate show-main option also allowed the always-on shortcut row to overlap the main action buttons.
+- A packaged integration test can verify both old preference combinations, effective parent visibility, visible text wrapping at narrow width, and that combat shows the original orbs and XP controls only.
+
+## 2026-12-06 — Binding readback and extra bar defaults
+- The existing binding test had called the setter directly. Driving the real Settings capture handler showed that rejected keys were indistinguishable in the UI from ignored capture when chat was hidden. Binding state readback catches success responses that do not install the key.
+- Older installs persist disabled extra bars by default even if native flags were enabled before Quest Sharing took over. Importing the native snapshot during first activation makes the additional row visible.
+
+## 2026-12-06 — v0.4.48 package verification
+- Rebuilding from isolated source reproduced the maintained ZIP byte for byte. Both the draft and the anonymous public download matched. Public README and latest metadata matched their release inputs.
+- Compared broad suites on source from the previous v0.4.47 tag and the candidate. Failing test IDs were identical. The Settings search failure's contents include the new Auto Buffs entries. The module ownership assertion names the new PlayerHUD file where the prior release named ActionBars.
+
 ## 2026-12-06 — Orb HUD compatibility
 - Forever allows tainted addon code to pass secret unit values directly to native status bar value and range setters. The orb renderer avoids Lua arithmetic on secret health or power. Unit event callbacks use the core signature of event name followed by unit.
 - The native PlayerSpellsUtil SpellBook tab opens the spellbook on Forever. Legacy clients can use ToggleSpellBook. Avoid routing through the talents micro button.
@@ -691,3 +703,8 @@
 - 2026-12-06: Archived Aggro.lua reproducibly maps absent threat percentage to 0 via `tonumber(scaled) or 0`; existing test mock covers only supplied numbers. This establishes a missing-data display flaw, not the native API failure or installed version. Current release excludes Combat; await installed-version clarification before runtime edits.
 
 - 2026-12-06: Auto Buffs extracted-package checks cover all 81 Classic caster/target combinations, group-equivalent auras, unreadable aura failures, combat write deferral, per-caster settings, invalid targets, range/resource recovery, preservation of occupied/failed key bindings, independent module disable and mutually exclusive buff loops. All 16 modern/legacy scenarios pass. Native secure execution cannot be established by Lua mocks.
+
+- 2026-12-06: Replacing a percentage limit with a kill-count field did not satisfy the independent desire to include/exclude item-drop quests; test inclusion and numeric thresholds separately, including unknown-rate objectives and prerequisite chains.
+
+- 2026-12-06: QuestieDB src/meta/questMeta.lua has 36 fields and no coin/reward choice/difficulty fields; itemMeta.questRewards gives inverse reward links. Current Forever QuestLog API supplies cached cost, elite status, tags and group size; global reward APIs/native item cache supply money/choices/vendor data. Sources: https://github.com/Questie/QuestieDB/blob/master/src/meta/questMeta.lua and https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua .
+- 2026-12-06: Zone-filter regression scenarios cover same-item conjunction, fixed+best-choice vendor totals, known zero vs unknown, inverse-link limits, chain reverse links, repeatables, cached updates, cancellation-safe indexing and real slider/picker callbacks with no filter edit boxes. Generic Settings remains 75/97; module suite retains 7 stale-assertion failures (same failing names as pre-feature comparison).

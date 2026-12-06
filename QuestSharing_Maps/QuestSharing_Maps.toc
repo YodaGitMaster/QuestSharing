@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: World map tools
 ## Notes: Dungeon entrances and travel links, your trainers and the vendor search on the world map. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.48
+## Version: 0.4.49
 ## Dependencies: QuestSharing
 
 VendorMap.lua

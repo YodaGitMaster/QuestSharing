@@ -103,6 +103,17 @@ function B.available()
     table.sort(names)
     return #names > 0 and table.concat(names, ", ") or "No learned targeted buffs for your class."
 end
+
+function B.choices()
+    if not books then buildBook() end
+    local spells = {}
+    for _, spell in pairs(books) do
+        local icon = call(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture, spell.id)
+        spells[#spells + 1] = {id = spell.id, name = spell.name, icon = icon}
+    end
+    table.sort(spells, function(a, b) return a.name < b.name end)
+    return spells
+end
 function B.status() return message end
 function B.resetProfiles()
     for key in pairs(ns.db) do
@@ -158,6 +169,22 @@ local function candidate(text)
     local name = tonumber(clean) and spellName(tonumber(clean)) or clean
     return name and books[name:lower()]
 end
+function B.resolve(text)
+    if not books then buildBook() end
+    local spell = candidate(text)
+    return spell and spell.id
+end
+
+function B.alternatives(targetClass)
+    local selected = {}
+    local saved = ns.db[B.key(targetClass, "Alternatives")] or ""
+    for name in saved:gmatch("[^,]+") do
+        local trimmed = name:match("^%s*(.-)%s*$")
+        if trimmed ~= "" then selected[#selected + 1] = trimmed end
+    end
+    return selected
+end
+
 local function choose()
     if not (call(UnitExists, "target") and call(UnitIsPlayer, "target")
         and call(UnitCanAssist, "player", "target")) or call(UnitIsDeadOrGhost, "target")
@@ -174,8 +201,7 @@ local function choose()
     if primary == nil or primary == "" then primary = defaultSpell(targetClass) end
     if primary and primary:lower() == "none" then return nil, "Buffs are disabled for this target class." end
     local queue = {primary or ""}
-    local alternatives = ns.db[B.key(targetClass, "Alternatives")] or ""
-    for name in alternatives:gmatch("[^,]+") do queue[#queue + 1] = name end
+    for _, name in ipairs(B.alternatives(targetClass)) do queue[#queue + 1] = name end
     for _, name in ipairs(queue) do
         local spell = candidate(name)
         if spell then
@@ -242,35 +268,67 @@ function B.refresh()
     end
     if not button:IsShown() then button:Show() end
 end
-local function invalidate() books, families = nil, nil; B.refresh() end
+local function invalidate()
+    books, families = nil, nil
+    B.refresh()
+    if B.refreshPicker then B.refreshPicker() end
+end
 local queued
 local function schedule()
     if queued then return end
     queued = ns.after(0.1, function() queued = nil; B.refresh() end)
 end
+local BIND_ACTION = "CLICK QuestSharingAutoBuffButton:LeftButton"
+local keyStatus
+function B.keyStatus() return keyStatus or "Choose an unused key." end
+
 function ns.autoBuffKeyName()
-    return GetBindingKey and GetBindingKey("CLICK QuestSharingAutoBuffButton:LeftButton")
+    return GetBindingKey and GetBindingKey(BIND_ACTION)
 end
+
+local function reportKey(text)
+    keyStatus = text
+    if ns.refreshSettings then ns.refreshSettings() end
+end
+
 function ns.setAutoBuffKey(key)
-    if combat() then return ns.print("Buff keys cannot be changed in combat.") end
-    if not (SetBindingClick and createButton()) then return ns.print("Secure buff keys are unavailable.") end
+    if combat() then return reportKey("Change your buff key after combat.") end
+    if not (SetBinding and GetBindingAction and GetBindingKey) then
+        return reportKey("This client cannot change the buff key from Settings.")
+    end
     key = tostring(key or ""):upper()
     if key == "" then return end
-    local refused = key ~= "NONE" and ns.keyRefused and ns.keyRefused(key)
-    if refused then return ns.print(refused) end
-    local action = GetBindingAction and GetBindingAction(key) or ""
-    if action == "CLICK QuestSharingAutoBuffButton:LeftButton" then return end
-    if key ~= "NONE" and action ~= "" then
-        return ns.print("That key is already bound; choose a free key or clear it in WoW Key Bindings first.")
+    local existing = GetBindingAction(key) or ""
+    if key ~= "NONE" and existing ~= "" and existing ~= BIND_ACTION then
+        local name = GLOBAL_STRINGS and GLOBAL_STRINGS["BINDING_NAME_" .. existing]
+            or _G["BINDING_NAME_" .. existing] or existing
+        return reportKey(key .. " is assigned to " .. name .. ". Choose a free key.")
     end
-    local old = {GetBindingKey("CLICK QuestSharingAutoBuffButton:LeftButton")}
-    if key ~= "NONE" and not SetBindingClick(key, "QuestSharingAutoBuffButton", "LeftButton") then
-        return ns.print("Could not bind that buff key.")
+    local old = {GetBindingKey(BIND_ACTION)}
+    if key ~= "NONE" then
+        if not createButton() then return reportKey("Secure buff keys are unavailable.") end
+        if existing ~= BIND_ACTION then
+            if SetBindingClick then pcall(SetBindingClick, key, "QuestSharingAutoBuffButton", "LeftButton") end
+            if GetBindingAction(key) ~= BIND_ACTION then pcall(SetBinding, key, BIND_ACTION) end
+            if GetBindingAction(key) ~= BIND_ACTION then
+                return reportKey("WoW did not bind " .. key .. ". Your previous key is still assigned.")
+            end
+        end
     end
-    for _, previous in ipairs(old) do if previous ~= key and SetBinding then SetBinding(previous) end end
+    local retained
+    for _, previous in ipairs(old) do
+        if previous ~= key then
+            pcall(SetBinding, previous)
+            if GetBindingAction(previous) == BIND_ACTION then retained = previous end
+        end
+    end
     local save = SaveBindings or AttemptToSaveBindings
-    if save then save(GetCurrentBindingSet and GetCurrentBindingSet() or 1) end
-    if ns.refreshSettings then ns.refreshSettings() end
+    if save then
+        local ok, result = pcall(save, GetCurrentBindingSet and GetCurrentBindingSet() or 1)
+        if not ok or result == false then return reportKey("Binding changed for this session. WoW did not save it.") end
+    end
+    if retained then return reportKey("WoW kept your previous buff key " .. retained .. ".") end
+    if key == "NONE" then reportKey("Buff key cleared.") else reportKey(key .. " casts the prepared buff out of combat.") end
 end
 
 -- Range checks do not necessarily emit events for arbitrary buff spells. Poll only

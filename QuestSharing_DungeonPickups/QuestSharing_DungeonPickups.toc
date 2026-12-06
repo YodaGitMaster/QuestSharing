@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Quest Sharing: Dungeon Quests
 ## Author: YodaGitMaster
-## Version: 0.4.48
+## Version: 0.4.49
 ## Dependencies: QuestSharing
 
 DungeonQuestData.lua

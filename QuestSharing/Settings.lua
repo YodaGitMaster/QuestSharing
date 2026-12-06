@@ -139,7 +139,7 @@ ns.settingRows = {
       desc = "Unbind the key used for the prepared buff without changing other key bindings.",
       action = function() ns.setAutoBuffKey("NONE") end },
     { tab = "autoBuffs", kind = "info", label = "Buff status", desc = "Shows the current buff choice or why no buff is prepared.", info = function() return ns.autoBuffs.status() end },
-    { tab = "autoBuffs", kind = "info", label = "Your learned target buffs", desc = "Copy names from this list into the class profiles below; the list updates when you learn spells.", info = function() return ns.autoBuffs.available() end },
+    { tab = "autoBuffs", kind = "info", label = "Buff key status", info = function() return ns.autoBuffs.keyStatus() end },
     { tab = "autoBuffs", kind = "info", label = "Classes without targeted buffs",
       desc = "Only spells that can buff a selected friendly player are offered.",
       info = function() return "Warrior shouts, hunter aspects, rogue poisons and shaman totems are not spells for an arbitrary selected player. Earth Shield is offered only if learned." end },
@@ -147,21 +147,26 @@ ns.settingRows = {
       desc = "Arrange the native bars and enable the custom layout. Turn off to restore the game layout." },
     { tab = "actionBars", kind = "info", label = "Layout status",
       info = function() return ns.actionBars.status() end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsCombatSwap", label = "Swap rows in combat",
-      desc = "Show the main bar, health and power orbs, and compact XP in combat. Show Character and Spellbook while exploring. Enabled extra bars stay visible." },
+    { tab = "actionBars", kind = "bool", key = "actionBarsHideMainOutOfCombat", label = "Hide main spell bar while exploring",
+      desc = "Turn off to keep the same main bar visible while exploring. Enabled extra bars always stay above it." },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUnlock", label = "Unlock bar position",
+      desc = "Drag the action bar handle outside combat to move the layout." },
     { tab = "actionBars", kind = "header", label = "Appearance" },
     actionBarNumber("Bar opacity (%)", function() return "actionBarsOpacity" end, 5, 100,
-      "Lower the opacity to make the spell and utility rows more transparent."),
+      "Lower the opacity of the spell rows."),
     { tab = "actionBars", kind = "bool", key = "actionBarsCompactXP", label = "Compact experience bar",
-      desc = "Show a thin experience bar under the health orb in combat. With combat swap off, show it below the utility row." },
-    { tab = "actionBars", kind = "bool", key = "actionBarsHideArt", label = "Hide decorative bar art" },
+      desc = "Show a thin experience bar under the health orb during combat." },
+    { tab = "actionBars", kind = "bool", key = "actionBarsHideArt", label = "Hide native bar decorations" },
     { tab = "actionBars", kind = "bool", key = "actionBarsHideBorders", label = "Hide spell slot backgrounds and borders" },
     { tab = "actionBars", kind = "header", label = "Spell bars" },
     { tab = "actionBars", kind = "number", key = "actionBarsSelected", label = "Bar to configure", min = 1, max = 8 },
     { tab = "actionBars", kind = "bool", label = "Show selected bar",
       get = function() return ns.db[actionBarKey("Enabled")] end,
       set = function(value)
-          if ns.db.actionBarsSelected ~= 1 then ns.setSetting(actionBarKey("Enabled"), value) end
+          if ns.db.actionBarsSelected ~= 1 then
+              ns.db.actionBarsExtraDefaultsApplied = true
+              ns.setSetting(actionBarKey("Enabled"), value)
+          end
       end,
       inactive = function(d) return d.actionBarsSelected == 1 end,
       desc = "Select an extra bar above, then turn it on or off. Bar 1 is the main spell bar." },
@@ -169,8 +174,8 @@ ns.settingRows = {
     barNumber("Buttons per row (maximum)", "Columns", 1, 12, "The game provides up to 12 spell slots per bar."),
     barNumber("Button scale (%)", "Scale", 40, 160, "Resize the icons on this bar."),
     barNumber("Button spacing", "Gap", 0, 20, "Change the gap between buttons."),
-    barNumber("Horizontal position", "X", -2000, 2000, "The main bar stays centered when combat swap is on. Extra bars use this position in both modes."),
-    barNumber("Vertical position", "Y", 0, 1200, "Height above the bottom of the screen."),
+    barNumber("Horizontal position", "X", -2000, 2000, "Move the selected bar horizontally. Extra bars use an offset from the main bar."),
+    barNumber("Vertical position", "Y", 0, 1200, "Height above the bottom. Enabled extras stack above the main bar and orbs."),
     { tab = "actionBars", kind = "header", label = "Utility row" },
     utilityNumber("Utility scale (%)", "Scale", 40, 160, "Resize the utility buttons."),
     utilityNumber("Utility button spacing", "Gap", 0, 20, "Change the gap between utility buttons."),
@@ -178,18 +183,12 @@ ns.settingRows = {
     utilityNumber("Utility vertical position", "Y", 0, 1200, "Height above the bottom of the screen."),
     { tab = "actionBars", kind = "bool", key = "actionBarsUtility1", label = "Character button" },
     { tab = "actionBars", kind = "bool", key = "actionBarsUtility2", label = "Spellbook button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility3", label = "Talents button",
-      inactive = function(d) return d.actionBarsCombatSwap end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility4", label = "Quest log button",
-      inactive = function(d) return d.actionBarsCombatSwap end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility5", label = "Guild button",
-      inactive = function(d) return d.actionBarsCombatSwap end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility6", label = "Group finder button",
-      inactive = function(d) return d.actionBarsCombatSwap end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility7", label = "Game menu button",
-      inactive = function(d) return d.actionBarsCombatSwap end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility8", label = "Open All Bags button",
-      inactive = function(d) return d.actionBarsCombatSwap end },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility3", label = "Talents button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility4", label = "Quest log button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility5", label = "Guild button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility6", label = "Group finder button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility7", label = "Game menu button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility8", label = "Open All Bags button" },
     { tab = "chatVisibility", kind = "action", label = "Chat windows", button = "Hide / show",
       desc = "Toggle the chat windows for this session.",
       action = function() ns.chatVisibility.toggle() end },
@@ -199,11 +198,13 @@ ns.settingRows = {
       desc = "Show one notice per arrival in a zone with dungeon quests you can pick up now." },
     { tab = "zoneSuggestions", kind = "action", label = "Zone XP rankings", button = "Open rankings",
       action = function() ns.zoneSuggestions.open() end },
-    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxFarm", label = "Maximum kills for item drops", clean = numericFilter("zoneMaxFarm", 10000),
+    { tab = "zoneSuggestions", kind = "bool", key = "zoneIncludeDrops", label = "Include item-drop quests",
+      desc = "Include quests that require items dropped by mobs. Turn off to exclude those quests, even when the drop chance is unknown; direct kill quests and items obtainable from objects stay eligible." },
+    { tab = "zoneSuggestions", kind = "slider", key = "zoneMaxFarm", label = "Maximum kills for item drops", min=0, max=10000, step=1,
       desc = "Exclude quests with more estimated item-drop kills. 0 turns off this filter." },
-    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxKills", label = "Maximum required kills", clean = numericFilter("zoneMaxKills", 10000),
+    { tab = "zoneSuggestions", kind = "slider", key = "zoneMaxKills", label = "Maximum required kills", min=0, max=10000, step=1,
       desc = "Exclude quests with more explicitly required kills. 0 turns off this filter." },
-    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxTravel", label = "Maximum travel minutes", clean = numericFilter("zoneMaxTravel", 300),
+    { tab = "zoneSuggestions", kind = "slider", key = "zoneMaxTravel", label = "Maximum travel minutes", min=0, max=300, step=1,
       desc = "Exclude quests with longer or unmeasurable pickup-to-turn-in travel. 0 turns off this filter." },
     { tab = "zoneSuggestions", kind = "bool", key = "zoneExcludeUnknown", label = "Exclude unknown drops and kill counts",
       desc = "Leave out quests with an unknown required mob drop rate or kill count." },
@@ -538,21 +539,77 @@ do
     end
 end
 
+-- Zone filters use only switches, selection buttons and sliders.
+do
+    local rows=ns.settingRows
+    local function add(kind,key,label,desc,extra)
+        local row={tab="zoneSuggestions",kind=kind,key=key and ("zoneFilter"..key),label=label,desc=desc}
+        for k,v in pairs(extra or {}) do row[k]=v end
+        rows[#rows+1]=row
+    end
+    local function section(label) add("header",nil,label,"") end
+    local function toggle(key,label,desc) add("bool",key,label,desc) end
+    local function slider(key,label,max,step,unit)
+        add("slider",key,label,"0 disables this limit. Drag the slider or use − / + for fine adjustment.",
+            {min=0,max=max,step=step or 1,unit=unit})
+    end
+    local function picker(key,label,values,names,desc)
+        add("picker",key,label,desc or "Click the selection button to choose from a list; use its pages or browse slider.",{values=values,names=names})
+    end
+    section("XP and efficiency")
+    slider("MinXP","Minimum quest XP",50000,50,"XP")
+    toggle("HideZero","Hide zero-XP quests","Quests with unknown reward XP are always excluded; this also removes known zero-XP quests.")
+    slider("MinRate","Minimum estimated XP per minute",10000,10,"XP/min")
+    section("Money and reward items")
+    slider("MinMoney","Minimum guaranteed coin reward",10000,1,"silver")
+    slider("MinVendor","Minimum reward-item vendor value",10000,1,"silver")
+    picker("RewardType","Reward type",{"any","items","currency","none"},{any="Any",items="Items",currency="Currencies",none="No items or currencies"})
+    picker("ItemType","Item category",{"any","equipment","consumable","recipe"},{any="Any",equipment="Equipment",consumable="Consumables",recipe="Recipes"})
+    add("picker","ItemID","Specific reward item","Choose a known reward item from the paged list. Open rankings once to load the catalogue.",
+        {options=function() return ns.zoneFilters and ns.zoneFilters.options("item") or {{value=0,label="Any"}} end})
+    picker("Slot","Equipment slot",{"any","INVTYPE_HEAD","INVTYPE_NECK","INVTYPE_SHOULDER","INVTYPE_CLOAK","INVTYPE_CHEST","INVTYPE_ROBE","INVTYPE_WRIST","INVTYPE_HAND","INVTYPE_WAIST","INVTYPE_LEGS","INVTYPE_FEET","INVTYPE_FINGER","INVTYPE_TRINKET","INVTYPE_WEAPON","INVTYPE_2HWEAPON","INVTYPE_WEAPONMAINHAND","INVTYPE_WEAPONOFFHAND","INVTYPE_SHIELD","INVTYPE_HOLDABLE","INVTYPE_RANGED","INVTYPE_RANGEDRIGHT","INVTYPE_THROWN","INVTYPE_RELIC"},
+        {any="Any",INVTYPE_HEAD="Head",INVTYPE_NECK="Neck",INVTYPE_SHOULDER="Shoulder",INVTYPE_CLOAK="Back",INVTYPE_CHEST="Chest",INVTYPE_ROBE="Robe",INVTYPE_WRIST="Wrist",INVTYPE_HAND="Hands",INVTYPE_WAIST="Waist",INVTYPE_LEGS="Legs",INVTYPE_FEET="Feet",INVTYPE_FINGER="Finger",INVTYPE_TRINKET="Trinket",INVTYPE_WEAPON="One-hand weapon",INVTYPE_2HWEAPON="Two-hand weapon",INVTYPE_WEAPONMAINHAND="Main hand",INVTYPE_WEAPONOFFHAND="Off-hand weapon",INVTYPE_SHIELD="Shield",INVTYPE_HOLDABLE="Held off-hand",INVTYPE_RANGED="Ranged",INVTYPE_RANGEDRIGHT="Ranged weapon",INVTYPE_THROWN="Thrown",INVTYPE_RELIC="Relic"})
+    picker("Quality","Minimum item quality",{0,1,2,3,4,5},{[0]="Any",[1]="Common",[2]="Uncommon",[3]="Rare",[4]="Epic",[5]="Legendary"})
+    toggle("Usable","Equipment usable by my class","Requires a matching reward usable by your class and level. Native usability takes priority; otherwise checks known weapon and armor families. Unknown item details follow the data choice below.")
+    section("Chains and prerequisites")
+    picker("Chain","Quest chain",{"any","standalone","chain"},{any="Either",standalone="Standalone only",chain="Chains only"})
+    picker("Position","Chain position",{"any","start","middle","end"},{any="Any",start="Start",middle="Intermediate",["end"]="Final"},"Uses prerequisite links, child quests and reverse links. Filtered-out prerequisites still block dependent quests.")
+    toggle("Ready","Available now only","Keep quests already in your log or whose prerequisites are met now; exclude future chain steps.")
+    picker("Prereqs","Has prerequisite quests",{"any","with","without"},{any="Either",with="Has prerequisites",without="No prerequisites"})
+    picker("Repeatability","Repeatability",{"once","all","repeatable"},{once="One-time only",all="Include repeatables",repeatable="Repeatables only"},"Each quest is counted at most once; repeatable quests are never treated as unlimited XP.")
+    section("Objective types")
+    for _,entry in ipairs({{"kill","Kill quests"},{"loot","Mob-drop objectives"},{"gather","Gathering and objects"},{"delivery","Delivery quests"},{"explore","Exploration quests"},{"other","Other, event and escort objectives"}}) do
+        toggle("Objective_"..entry[1],"Include "..entry[2],"Turn off to exclude quests containing this objective type. Mixed-objective quests must pass every enabled type filter.")
+    end
+    section("Difficulty and effort")
+    slider("MinLevel","Minimum quest level",100,1,"level")
+    slider("MaxLevel","Maximum quest level",100,1,"level")
+    toggle("NoElite","Exclude elite quests","Uses cached native quest difficulty. Unknown difficulty follows the data choice below.")
+    toggle("NoDungeon","Exclude dungeon and raid quests","Uses native quest tags and known dungeon associations where available; missing tags remain unknown.")
+    slider("MaxGroup","Maximum recommended group size",40,1,"players")
+    slider("MaxObjectives","Maximum objectives",20,1,"objectives")
+    slider("MaxMinutes","Maximum estimated completion time",300,1,"minutes")
+    section("Required costs")
+    toggle("NoMoney","Exclude quests requiring money","Requires known zero required money. Unknown costs follow the data choice below.")
+    toggle("NoPurchased","Exclude required purchased items","Exclude objectives whose known sources are vendors only; do not treat optional vendor sources as mandatory purchases.")
+    toggle("NoItems","Exclude quests requiring items","Exclude item turn-ins and additional required source items, including items you could otherwise farm.")
+    section("Reputation and data")
+    add("picker","Faction","Reward reputation faction","Select a faction from known quest rewards; Any applies the minimum to all positive reputation gains.",
+        {options=function() return ns.zoneFilters and ns.zoneFilters.options("faction") or {{value=0,label="Any"}} end})
+    slider("MinRep","Minimum reputation gain",10000,25,"reputation")
+    toggle("AllowUnknown","Include unknown values for active filters","Off excludes quests whose selected reward, difficulty or time criteria cannot be verified. On includes them with an incomplete estimate. Known values that fail a filter are always excluded.")
+    add("info",nil,"Estimate and data limits","Money and reward details require cached native quest data; item links alone cannot establish reward value. The specific-item list uses QuestieDB reward-item links. Time uses straight-line walking, kill pace and two interactions; unknown event or gathering time is not treated as zero.",
+        {info=function() return "Unknown quest XP is always excluded. Reward and item data refresh when the game supplies it." end})
+end
+
 -- Per-target-class settings are stored separately for each casting class.
 for _, target in ipairs({{"WARRIOR", "Warrior"}, {"PALADIN", "Paladin"}, {"HUNTER", "Hunter"},
     {"ROGUE", "Rogue"}, {"PRIEST", "Priest"}, {"SHAMAN", "Shaman"}, {"MAGE", "Mage"},
     {"WARLOCK", "Warlock"}, {"DRUID", "Druid"}}) do
     local token, label = target[1], target[2]
-    local function key(suffix)
-        if ns.autoBuffs then return ns.autoBuffs.key(token, suffix) end
-        return "autoBuff_UNKNOWN_" .. token .. "_" .. suffix
-    end
-    ns.settingRows[#ns.settingRows + 1] = {tab = "autoBuffs", kind = "text", label = label .. ": primary buff",
-        keyFor = function() return key("Primary") end, maxLetters = 100,
-        desc = "Enter a spell name from Your learned target buffs (or its spell ID). Blank uses the class default; none disables buffs for this target class."}
-    ns.settingRows[#ns.settingRows + 1] = {tab = "autoBuffs", kind = "text", label = label .. ": alternative buffs",
-        keyFor = function() return key("Alternatives") end, maxLetters = 300,
-        desc = "Optional comma-separated spell names, in order. Uses the first learned missing buff after the primary. Blank means no alternative. Your own paladin blessing is kept."}
+    ns.settingRows[#ns.settingRows + 1] = {tab = "autoBuffs", kind = "action", label = label .. ": buff profile",
+        button = "Choose buffs", desc = "Choose a primary buff and ordered alternatives from learned spell icons.",
+        action = function() ns.autoBuffs.openPicker(token, label) end}
 end
 
 for _, row in ipairs(ns.settingRows) do
@@ -583,6 +640,70 @@ local function limit(v) if type(v) == "function" then return v() end return v en
 local function boolOn(row) if row.get then return row.get() and true or false end return ns.db[row.key or row.sourceKey] end
 ns.settingOn = boolOn
 
+local function pickerOptions(row)
+    if row.options then return row.options() end
+    local out={}
+    for _,value in ipairs(row.values or {}) do out[#out+1]={value=value,label=(row.names and row.names[value]) or tostring(value)} end
+    return out
+end
+local function pickerLabel(row)
+    for _,item in ipairs(pickerOptions(row)) do if item.value==ns.db[row.key] then return item.label end end
+    return "Selected value unavailable"
+end
+
+local pickerWindow
+function ns.openSettingPicker(index)
+    local row=ns.settingRows[index]
+    if not row or row.kind~="picker" then return end
+    if not pickerWindow then
+        local f=ns.optionalUI.window("QuestSharingFilterChoices",420,490,"Choose a filter")
+        if not f then return end
+        pickerWindow={frame=f,page=1,buttons={}}
+        local p=pickerWindow
+        local function paint()
+            local options=pickerOptions(ns.settingRows[p.index])
+            local pages=math.max(1,math.ceil(#options/12))
+            p.page=math.max(1,math.min(pages,p.page))
+            for i,b in ipairs(p.buttons) do
+                local value=options[(p.page-1)*12+i]
+                b.option=value
+                if value then b:SetLabel(value.label); b:Show() else b:Hide() end
+            end
+            p.count:SetText("Page "..p.page.." / "..pages)
+            p.slider.painting=true; p.slider:SetMinMaxValues(1,pages); p.slider:SetValue(p.page); p.slider.painting=nil
+        end
+        p.paint=paint
+        for i=1,12 do
+            local b=S.button(f,"",370,function(self)
+                if self.option then ns.setSetting(ns.settingRows[p.index].key,self.option.value); f:Hide(); ns.refreshSettings() end
+            end)
+            b:SetPoint("TOPLEFT",f,"TOPLEFT",25,-45-(i-1)*29); b:SetHeight(25)
+            p.buttons[i]=b
+        end
+        local prev=S.button(f,"Previous",100,function() p.page=p.page-1; paint() end)
+        prev:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",25,50)
+        local nextPage=S.button(f,"Next",100,function() p.page=p.page+1; paint() end)
+        nextPage:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-25,50)
+        p.count=f:CreateFontString(nil,"OVERLAY","GameFontNormal")
+        p.count:SetPoint("BOTTOM",f,"BOTTOM",0,59)
+        local slider=CreateFrame("Slider",nil,f)
+        slider:SetWidth(370); slider:SetHeight(20); slider:SetPoint("BOTTOM",f,"BOTTOM",0,24)
+        slider:SetOrientation("HORIZONTAL"); slider:SetValueStep(1); slider:EnableMouse(true)
+        slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+        local track=S.fill(slider,"BACKGROUND",0.5,0.4,0.2,0.7)
+        track:SetHeight(4); track:SetPoint("LEFT",slider,"LEFT",0,0); track:SetPoint("RIGHT",slider,"RIGHT",0,0)
+        slider:SetScript("OnValueChanged",function(self,value)
+            if not self.painting then p.page=math.floor(value+0.5); paint() end
+        end)
+        p.slider=slider
+        f:EnableMouseWheel(true)
+        f:SetScript("OnMouseWheel",function(_,delta) p.page=p.page-delta; paint() end)
+    end
+    local p=pickerWindow; p.index=index; p.page=1
+    p.frame.title:SetText(row.label)
+    p.paint(); p.frame:Show()
+end
+
 local function keyName(row)
     if row and row.which == "autoBuffs" then return ns.autoBuffKeyName and ns.autoBuffKeyName() end
     if row and row.which == "item" then return ns.itemKeyName and ns.itemKeyName() end
@@ -598,6 +719,10 @@ function ns.rowText(row)
     elseif row.kind == "choice" then
         local v = d[row.key]
         return row.label .. ": |cffffffff" .. ((row.names and row.names[v]) or tostring(v)) .. "|r"
+    elseif row.kind == "picker" then
+        return row.label .. ": " .. pickerLabel(row)
+    elseif row.kind == "slider" then
+        return row.label .. ": " .. tostring(d[row.key] or 0)
     elseif row.kind == "number" then
         return string.format("%s: |cffffffff%d|r", row.label, d[row.key] or 0)
     elseif row.kind == "key" then
@@ -657,7 +782,15 @@ function ns.settingsClick(i, button)
         for j, v in ipairs(row.values) do if v == d[row.key] then idx = j end end
         idx = back and (idx - 2) % #row.values + 1 or idx % #row.values + 1
         ns.setSetting(row.key, row.values[idx])
-    elseif row.kind == "number" then
+    elseif row.kind == "picker" then
+        local options=pickerOptions(row)
+        if #options>0 then
+            local index=1
+            for j,item in ipairs(options) do if item.value==d[row.key] then index=j end end
+            index=back and (index-2)%#options+1 or index%#options+1
+            ns.setSetting(row.key,options[index].value)
+        end
+    elseif row.kind == "number" or row.kind == "slider" then
         local base = row.step or 1
         local step = (IsShiftKeyDown and IsShiftKeyDown()) and base * 5 or base
         local v = (d[row.key] or 0) + (back and -step or step)
@@ -668,6 +801,16 @@ function ns.settingsClick(i, button)
         ns.captureKey(row.which)
     end
     if ns.refreshSettings then ns.refreshSettings() end
+end
+
+function ns.settingsSlider(i,value)
+    local row=ns.settingRows[i]
+    if not row or row.kind~="slider" or type(value)~="number" or value~=value then return end
+    local tool=rowTool(row)
+    if tool and not ns.moduleOn(tool) then return end
+    local step=row.step or 1
+    value=math.max(row.min,math.min(row.max,math.floor(value/step+0.5)*step))
+    if ns.db[row.key]~=value then ns.setSetting(row.key,value) end
 end
 
 function ns.settingsAction(i)
@@ -815,10 +958,13 @@ function ns.captureKey(which)
     if tool and not ns.moduleOn(tool) then return ns.print(ns.moduleOffText(tool)) end
     if InCombatLockdown and InCombatLockdown() then return ns.print("key bindings cannot be changed in combat") end
     W.captureFor = which
+    if W.search then W.search:ClearFocus() end
     if not capture then
         local ok, f = pcall(CreateFrame, "Frame", "QuestSharingKeyCapture", UIParent)
         if not (ok and f) then return ns.print("this client does not allow it: use /qs key E") end
         f:SetFrameStrata("FULLSCREEN_DIALOG")
+        f:SetAllPoints(UIParent)
+        f:EnableMouse(false)
         f:SetScript("OnKeyDown", function(_, key) ns.captureKeyPressed(key) end)
         f:Hide()
         capture = f
@@ -1135,6 +1281,7 @@ local function paintRow(r, row)
     showCard(r, false); r.note:Hide(); r.toggle:Hide(); r.toggleText:Hide()
     r.note:ClearAllPoints()
     r.less:Hide(); r.more:Hide()
+    if r.slider then r.slider:Hide() end
     for _, b in ipairs(r.choices) do b:Hide() end
     r.text:ClearAllPoints()
     r.desc:ClearAllPoints()
@@ -1154,7 +1301,7 @@ local function paintRow(r, row)
         return HEADER_H
     end
     local inset = row.kind == "bool" and 30 or 0
-    local reserved = (row.kind == "bool" and 56) or ((row.kind == "number" or row.kind == "action" or row.kind == "key") and 150) or 0
+    local reserved = (row.kind == "bool" and 56) or ((row.kind == "number" or row.kind == "slider" or row.kind == "picker" or row.kind == "action" or row.kind == "key") and 150) or 0
     r.text:SetPoint("TOPLEFT", r.frame, "TOPLEFT", inset, -4)
     local labelH = textHeight(r.text, row.label, CONTENT - inset - reserved, 14)
     r.text:SetText(GOLD .. row.label .. "|r")
@@ -1180,6 +1327,33 @@ local function paintRow(r, row)
             b:Show()
         end
         y = y + 30
+    elseif row.kind == "picker" then
+        r.button:SetLabel(pickerLabel(row)); r.button:Show()
+    elseif row.kind == "slider" then
+        r.value:SetText(WHITE .. tostring(d[row.key] or 0) .. (row.unit and " "..row.unit or "") .. "|r")
+        r.value:ClearAllPoints(); r.value:SetPoint("TOPRIGHT",r.frame,"TOPRIGHT",-6,-y)
+        r.less:Show(); r.more:Show()
+        if not r.slider then
+            local slider=CreateFrame("Slider",nil,r.frame)
+            slider:SetOrientation("HORIZONTAL"); slider:SetHeight(20); slider:EnableMouse(true)
+            slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+            local track=S.fill(slider,"BACKGROUND",0.5,0.4,0.2,0.7)
+            track:SetHeight(4); track:SetPoint("LEFT",slider,"LEFT",0,0); track:SetPoint("RIGHT",slider,"RIGHT",0,0)
+            slider:SetScript("OnValueChanged",function(self,value)
+                if not self.painting and r.index then
+                    ns.settingsSlider(r.index,value)
+                    local setting=ns.settingRows[r.index]
+                    r.value:SetText(WHITE .. tostring(ns.db[setting.key]) .. (setting.unit and " "..setting.unit or "") .. "|r")
+                end
+            end)
+            r.slider=slider
+        end
+        local slider=r.slider; slider.painting=true
+        slider:ClearAllPoints(); slider:SetPoint("TOPLEFT",r.frame,"TOPLEFT",4,-(y+18))
+        slider:SetWidth(CONTENT-12); slider:SetMinMaxValues(row.min,row.max); slider:SetValueStep(row.step or 1)
+        if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
+        slider:SetValue(math.max(row.min,math.min(row.max,d[row.key] or 0)))
+        slider.painting=nil; slider:Show(); y=y+48
     elseif row.kind == "number" then
         r.value:SetText(WHITE .. tostring(d[row.key] or 0) .. "|r")
         r.value:ClearAllPoints(); r.value:SetPoint("TOPRIGHT", r.frame, "TOPRIGHT", -52, -5)
@@ -1203,7 +1377,7 @@ local function paintRow(r, row)
     end
     -- An option used by only one choice (e.g. the minutes of the Time limit goal) is greyed while another is picked.
     if (row.inactive and row.inactive(d)) or needsOff(row) then r.text:SetText(GREY .. row.label .. "|r") end
-    if row.kind ~= "number" then
+    if row.kind ~= "number" and row.kind ~= "slider" then
         r.value:ClearAllPoints(); r.value:SetPoint("TOPRIGHT", r.frame, "TOPRIGHT", -6, -5)
     end
     local desc = description(row)
@@ -1353,6 +1527,7 @@ buildRow = function(f, n)
     r.button = S.button(frame, "", 140, function(_, which)
         local row = r.index and ns.settingRows[r.index]
         if row and row.card and row.action then ns.settingsAction(r.index)
+        elseif row and row.kind=="picker" then ns.openSettingPicker(r.index)
         elseif row then ns.settingsClick(r.index, which) end
     end)
     r.button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -1)

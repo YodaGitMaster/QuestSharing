@@ -1,6 +1,15 @@
 # Schema
 Last updated: 2026-12-06
 
+## Action bar visibility migration — 2026-12-06
+- New `actionBarsHideMainOutOfCombat` replaces `actionBarsCombatSwap` and `actionBarsShowMainOutOfCombat`. Either previous way of showing Bar 1 in exploration migrates to false. Existing new values win. Old keys are cleared.
+- All display holders retain their owners when the new setting changes. Only the main action bar visibility driver changes. The native layout is restored on full opt-out and for native special layouts.
+
+## Auto Buffs picker and Action Bars — 2026-12-06
+- Class buff selections continue to use `autoBuff_<caster>_<target>_Primary` and `autoBuff_<caster>_<target>_Alternatives`. New selections write spell IDs as strings, with comma-separated ordered alternatives and the existing `none`/empty conventions.
+- `actionBarsShowMainOutOfCombat` controls Bar 1 independently of the combat orbs. `actionBarsUnlock` enables the noncombat drag handle. `actionBarsExtraDefaultsApplied` records initialization or explicit bar selection so disabled bars stay disabled after reload.
+- In swap mode, Bar 1 X/Y locate the HUD. Extra bar X is relative to Bar 1 and Y is stacked above the previous enabled row while respecting its configured minimum.
+
 ## Orb HUD assets and state — 2026-12-06
 - `QuestSharing_ActionBars.toc` loads PlayerHUD.lua ahead of ActionBars.lua and declares its local `X-QuestSharing-Textures` list. The release builder accepts named flat-folder TGA assets and verifies their bytes alongside Lua files.
 - PlayerHUD holds one health status bar and one active power status bar. ActionBars owns secure holders and native frame snapshots. No SavedVariables additions. The existing Compact experience bar boolean controls whether the XP strip is visible in combat.
@@ -313,3 +322,9 @@ Last updated: 2026-12-06
 
 - 2026-12-06: Auto Buffs: `autoBuffsEnabled` boolean defaults false. Sparse saved keys `autoBuff_<CASTER_CLASS>_<TARGET_CLASS>_Primary` and `_Alternatives` are strings (localized spell names or IDs; alternatives comma-separated). Blank primary selects the class default, `none` disables the target class. No alternatives by default. `books[lowercaseLocalizedName]={name,id,family}` contains learned spellbook entries; family.names includes group equivalents. Key is a native `CLICK QuestSharingAutoBuffButton:LeftButton` binding; no default key. Secure macro uses `[@target,help,nodead,nocombat]`.
 - 2026-12-06: Reset settings deletes sparse `autoBuff_` class profile keys and disables Auto Buffs; native binding removal is separately available in Auto Buffs Settings.
+
+- 2026-12-06: zoneIncludeDrops boolean defaults true; rank filters.includeDrops=false excludes remaining loot objectives with NPC sources and no object alternative. Nil preserves existing direct rank callers.
+
+- 2026-12-06: Expanded Zone Suggestions settings use `zoneFilter` keys: MinXP, HideZero, MinRate (XP/min), MinMoney and MinVendor (silver), RewardType, ItemType, ItemID, Slot (INVTYPE token), Quality, Usable, Chain, Position, Ready, Prereqs, Repeatability, MinLevel, MaxLevel, NoElite, NoDungeon, MaxGroup, MaxObjectives, MaxMinutes, NoMoney, NoPurchased, NoItems, Faction, MinRep, AllowUnknown, Objective_<kill|loot|gather|delivery|explore|other>. Limits default zero/off; selectors any/zero, Repeatability=once; objective switches true; AllowUnknown=false.
+- ZoneFilters: `graph[id]={before,after}` uses forward prerequisite and reverse child links. `itemQuests[questID]={itemIDs}` from ItemDB.questRewards proves positive reward links only. Native metadata fields money/cost/vendor are copper or nil; itemsKnown distinguishes a complete cached native list from partial inverse evidence. Vendor total=fixed-item sum + best single reward choice. Row extension: mobXP, objectiveUnknown, mobXPUnknown, minutes, xpPerMinute, chain, filterUnknown. `filters.extra` is optional for legacy rank callers.
+- Settings control kinds: slider (`min,max,step,unit`, settingsSlider quantizes/clamps, −/+ fine adjustment), picker (static values/names or options callback producing `{value,label}` rows, shared paged window with browse slider). No Zone Suggestions text fields. Item and faction values remain IDs, labels localized when available. Reset defaults cover all filter settings.

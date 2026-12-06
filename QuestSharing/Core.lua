@@ -13,7 +13,9 @@ BINDING_NAME_QUESTSHARING_LFGSCAN = "Party finder: search and invite"
 
 ns.defaults = {
     actionBarsEnabled = false,
-    actionBarsCombatSwap = true,
+    actionBarsHideMainOutOfCombat = true,
+    actionBarsUnlock = false,
+    actionBarsExtraDefaultsApplied = false,
     actionBarsCompactXP = true,
     actionBarsHideArt = true,
     actionBarsHideBorders = true,
@@ -24,10 +26,22 @@ ns.defaults = {
     actionBarsUtilityScale = 90,
     actionBarsUtilityGap = 4,
     dungeonArrivalAlerts = false,
+    zoneIncludeDrops = true,
     zoneMaxFarm = 0,
     zoneMaxKills = 0,
     zoneMaxTravel = 0,
     zoneExcludeUnknown = false,
+    zoneFilterMinXP=0, zoneFilterHideZero=false, zoneFilterMinRate=0,
+    zoneFilterMinMoney=0, zoneFilterMinVendor=0, zoneFilterRewardType="any", zoneFilterItemType="any",
+    zoneFilterItemID=0, zoneFilterSlot="any", zoneFilterQuality=0, zoneFilterUsable=false,
+    zoneFilterChain="any", zoneFilterPosition="any", zoneFilterReady=false, zoneFilterPrereqs="any",
+    zoneFilterRepeatability="once", zoneFilterMinLevel=0, zoneFilterMaxLevel=0,
+    zoneFilterNoElite=false, zoneFilterNoDungeon=false, zoneFilterMaxGroup=0,
+    zoneFilterMaxObjectives=0, zoneFilterMaxMinutes=0, zoneFilterNoMoney=false,
+    zoneFilterNoPurchased=false, zoneFilterNoItems=false, zoneFilterFaction=0, zoneFilterMinRep=0,
+    zoneFilterAllowUnknown=false,
+    zoneFilterObjective_kill=true, zoneFilterObjective_loot=true, zoneFilterObjective_gather=true,
+    zoneFilterObjective_delivery=true, zoneFilterObjective_explore=true, zoneFilterObjective_other=true,
     dbVersion = 3,
     enabled = true,     -- master switch
     auto = true,        -- share automatically when you join / form a party, or a new member joins
@@ -346,6 +360,11 @@ ns.on("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     ns.newInstall = (QuestSharingDB == nil) or (next(QuestSharingDB) == nil)
     QuestSharingDB = QuestSharingDB or {}
+    if QuestSharingDB.actionBarsHideMainOutOfCombat == nil then
+        QuestSharingDB.actionBarsHideMainOutOfCombat = QuestSharingDB.actionBarsCombatSwap ~= false
+            and QuestSharingDB.actionBarsShowMainOutOfCombat ~= true
+    end
+    QuestSharingDB.actionBarsCombatSwap, QuestSharingDB.actionBarsShowMainOutOfCombat = nil, nil
     for k, v in pairs(ns.defaults) do
         if QuestSharingDB[k] == nil then QuestSharingDB[k] = v end
     end
@@ -473,8 +492,7 @@ function ns.setSetting(key, value)
         if ns.autoBuffs and (key == "enabled" or (type(key) == "string" and key:match("^autoBuff"))) then ns.autoBuffs.settingChanged() end
         if key == "enabled" and ns.chatVisibility then ns.chatVisibility.enabledChanged() end
         if ns.dungeonPickups and (key == "enabled" or key == "dungeonArrivalAlerts") then ns.dungeonPickups.refresh() end
-        if ns.zoneSuggestions and (key == "enabled" or key == "zoneMaxFarm"
-            or key == "zoneMaxKills" or key == "zoneMaxTravel" or key == "zoneExcludeUnknown") then
+        if ns.zoneSuggestions and (key == "enabled" or (type(key)=="string" and key:match("^zone"))) then
             ns.zoneSuggestions.invalidate()
         end
         if key == "debug" and value and ns.logSession then ns.logSession("debug log on") end

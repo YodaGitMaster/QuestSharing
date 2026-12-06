@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.4.49
+- Expanded Zone Suggestions with XP, money, reward-item, chain, objective, difficulty, effort, cost and reputation filters using checkboxes, sliders and paged selection lists, with no typed filter values.
+- Zone Suggestions adds an Include item-drop quests checkbox alongside the kill-count limit.
+- Auto Buffs verifies key assignments before replacing the old key, reports the result in Settings, and lets you choose each class's primary and ordered alternatives by clicking learned spell icons.
+- The main spell row uses the same layout in both visibility modes. Enabled extra bars stack above the combat HUD, and the exploration shortcuts stay readable below without bringing back the stock player frame, XP bar or menu. Unlock the layout to move it.
+- Refined the combat HUD with cool metal orb rims and a narrow backing behind the main spell row.
+
+The ZIP contains the core and 16 optional addons. In **Settings → Action Bars**, clear **Hide main spell bar while exploring** to show the same main bar out of combat.
+
+500 focused automated checks passed, including extracted installation and the new Zone Suggestions filters. The broader Settings and module suites retain the same failing tests as 0.4.48. Live WoW Forever testing is pending.
+
+
 ## 0.4.48
 - Added the optional Auto Buffs sub-addon: prepare learned missing buffs for selected friendly players, configure primaries and alternatives per target/caster class, and cast with one click or a chosen key out of combat.
 - Zone Suggestions excludes quests with unknown reward XP and replaces the minimum drop percentage with a maximum item-drop kill count.
@@ -11,7 +23,6 @@
 The ZIP contains the core and 16 optional addons. Enable the HUD under **Settings → Action Bars** using **Use the Quest Sharing bar layout** and **Swap rows in combat**.
 
 478 focused automated checks passed, including loading the addon from the ZIP. The broader Settings and module suites have the same failing tests as 0.4.47. Live WoW Forever testing is pending.
-
 
 ## 0.4.47
 - Added a Players tab inside Party Finder for matching listings, reported areas and click-to-lookup Who buttons.

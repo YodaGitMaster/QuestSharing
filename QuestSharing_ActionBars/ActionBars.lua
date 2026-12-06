@@ -20,7 +20,8 @@ local layoutFields = {"numRows", "numButtonsShowable", "isHorizontal", "addButto
     "buttonPadding", "hideBarArt", "visibility"}
 local barArt = {"EndCaps", "BorderArt", "ActionBarPageNumber", "Background", "LayoutArt", "LeftEndCap", "RightEndCap"}
 local snapshots, holders, rules = {}, {}, {}
-local utility, nativeUtility, auxiliary, experience, combatHUD, nativePlayer
+local utility, nativeUtility, auxiliary, experience, combatHUD, nativePlayer, spellRail
+local dragHandle
 local compactXP, hideNativeXP, xpArtwork, xpHooks = false, false, {art = {}}, {}
 local queued, pending = false, false
 local special = "[petbattle][vehicleui][overridebar][possessbar]"
@@ -119,13 +120,8 @@ local function restoreExperience()
 end
 
 local function layoutExperience(health)
-    local swap = ns.db.actionBarsCombatSwap
     compactXP = ns.db.actionBarsCompactXP and UnitXP and UnitXPMax and true or false
-    hideNativeXP = swap or compactXP
-    if not hideNativeXP then
-        restoreExperience()
-        return
-    end
+    hideNativeXP = true
     setArt(MainMenuExpBar, true, xpArtwork)
     local manager = StatusTrackingBarManager
     for _, container in ipairs(manager and manager.barContainers or {}) do
@@ -142,9 +138,8 @@ local function layoutExperience(health)
         if experience then experience:Hide() end
         return
     end
-    local parent = swap and combatHUD or utility
     if not experience then
-        experience = CreateFrame("Frame", "QuestSharingCompactXP", parent)
+        experience = CreateFrame("Frame", "QuestSharingCompactXP", combatHUD)
         experience:SetHeight(3)
         local track = experience:CreateTexture(nil, "BACKGROUND")
         track:SetAllPoints()
@@ -154,17 +149,13 @@ local function layoutExperience(health)
         experience.fill:SetPoint("BOTTOMLEFT")
         experience.fill:SetColorTexture(0.93, 0.69, 0.27, 1)
     end
-    if experience:GetParent() ~= parent then experience:SetParent(parent) end
     experience:ClearAllPoints()
     if health then
         experience:SetWidth(health:GetWidth())
         experience:SetPoint("TOPLEFT", health, "BOTTOMLEFT", 0, -4)
-    elseif swap then
+    else
         experience:SetWidth(72)
         experience:SetPoint("TOPLEFT", MainActionBar, "BOTTOMLEFT", 0, -4)
-    else
-        experience:SetWidth(160)
-        experience:SetPoint("TOP", utility, "BOTTOM", 0, -5)
     end
     refreshExperience()
 end
@@ -187,6 +178,7 @@ local function placeNative(frame, holder)
 end
 
 local function reset(preserveVisibility)
+    if dragHandle then dragHandle:Hide() end
     HUD.reset()
     restoreExperience()
     for frame, old in pairs(snapshots) do
@@ -249,8 +241,8 @@ local function value(key, fallback, low, high)
     return math.max(low, math.min(high, n))
 end
 
-local function layoutSpell(frame, index)
-    if not (frame and frame.UpdateGridLayout and frame.UpdateShownButtons) then return end
+local function layoutSpell(frame, index, previousTop, mainX, mainY, orbHeight)
+    if not (frame and frame.UpdateGridLayout and frame.UpdateShownButtons) then return previousTop end
     local d = ns.db
     local key = "actionBar" .. index
     local visible = index == 1 or d[key .. "Enabled"]
@@ -265,15 +257,14 @@ local function layoutSpell(frame, index)
     placeNative(frame, holder)
     if not visible then
         setRule(holder, "hide")
-        return
+        return previousTop
     end
     holder:ClearAllPoints()
-    local x = value(key .. "X", 0, -2000, 2000)
-    local y = value(key .. "Y", 42 + (index - 1) * 42, 0, 1200)
-    local swapMainBar = index == 1 and d.actionBarsCombatSwap
-    if swapMainBar then
-        x = 0
-        y = math.max(y, 10)
+    local x, y = mainX, mainY
+    if index ~= 1 then
+        x = mainX + value(key .. "X", 0, -2000, 2000)
+        local preferredY = value(key .. "Y", 42 + (index - 1) * 42, 0, 1200)
+        y = math.max(mainY + preferredY - 42, previousTop + 7)
     end
     holder:SetPoint("BOTTOM", UIParent, "BOTTOM", x, y)
     local rows = value(key .. "Rows", 1, 1, 12)
@@ -296,7 +287,22 @@ local function layoutSpell(frame, index)
     end
     setActive(frame, true)
     if frame.UpdateVisibility then frame:UpdateVisibility() end
-    setRule(holder, swapMainBar and (special .. "[combat] show; hide") or "show")
+    local hideOutsideCombat = index == 1 and d.actionBarsHideMainOutOfCombat
+    setRule(holder, hideOutsideCombat and (special .. "[combat] show; hide") or "show")
+    local height = frame:GetHeight() * frame:GetScale()
+    if index == 1 then
+        if not spellRail then
+            local backing = ns.style.fill(holder, "BACKGROUND", 0.028, 0.035, 0.043, 0.70)
+            backing:SetPoint("TOPLEFT", frame, "TOPLEFT", -5, 4)
+            backing:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 5, -4)
+            spellRail = ns.style.fill(holder, "BORDER", 0.38, 0.46, 0.50, 0.55)
+            spellRail:SetPoint("TOPLEFT", backing, "TOPLEFT", 0, 0)
+            spellRail:SetPoint("TOPRIGHT", backing, "TOPRIGHT", 0, 0)
+            spellRail:SetHeight(1)
+        end
+        height = math.max(height + 4, orbHeight)
+    end
+    return y + height
 end
 
 local function layoutAuxiliary()
@@ -310,22 +316,10 @@ local function layoutAuxiliary()
             if frame:GetParent() ~= auxiliary then frame:SetParent(auxiliary) end
         end
     end
-    setRule(auxiliary, ns.db.actionBarsCombatSwap and (special .. "[combat] show; hide") or "show")
+    setRule(auxiliary, special .. "[combat] show; hide")
 end
 
 local function layoutPlayer()
-    if not ns.db.actionBarsCombatSwap then
-        HUD.reset()
-        if combatHUD then setRule(combatHUD, "hide") end
-        local old = PlayerFrame and snapshots[PlayerFrame]
-        if old then
-            PlayerFrame:SetParent(old.parent)
-            restorePoints(PlayerFrame, old.points)
-            snapshots[PlayerFrame] = nil
-        end
-        if nativePlayer then setRule(nativePlayer, "hide") end
-        return
-    end
     if not combatHUD then
         combatHUD = CreateFrame("Frame", "QuestSharingCombatHUD", UIParent, "SecureHandlerStateTemplate")
     end
@@ -359,7 +353,7 @@ local function utilityCommand(item)
     if button then return button.Click, button end
 end
 
-local function layoutUtility()
+local function layoutUtility(mainX)
     if not utility then
         utility = CreateFrame("Frame", "QuestSharingActionBarUtility", UIParent, "SecureHandlerStateTemplate")
         utility:SetWidth(1)
@@ -368,14 +362,17 @@ local function layoutUtility()
         for i, item in ipairs(utilityItems) do
             local label = item[1]
             local button = CreateFrame("Button", nil, utility)
-            button:SetWidth(math.max(48, #label * 7 + 12))
             button:SetHeight(24)
             button:RegisterForClicks("LeftButtonUp")
-            local text = button:CreateFontString(nil, "OVERLAY", i <= 2 and "GameFontHighlight" or "GameFontNormal")
+            local text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             text:SetPoint("CENTER")
             text:SetText(label)
+            if text.SetShadowColor then text:SetShadowColor(0, 0, 0, 1) end
+            if text.SetShadowOffset then text:SetShadowOffset(1, -1) end
+            local width = text.GetStringWidth and text:GetStringWidth() or 0
+            button:SetWidth(math.max(48, width + 14, #label * 8 + 10))
             button:SetScript("OnClick", function()
-                if fighting() and ns.db.actionBarsCombatSwap then return end
+                if fighting() then return end
                 local command, argument = utilityCommand(item)
                 if not command then return end
                 if argument ~= nil then command(argument) else command() end
@@ -392,26 +389,105 @@ local function layoutUtility()
         if frame:GetParent() ~= nativeUtility then frame:SetParent(nativeUtility) end
     end
     setRule(nativeUtility, special .. " show; hide")
-    local width, gap = 0, value("actionBarsUtilityGap", 4, 0, 20)
+    local gap = value("actionBarsUtilityGap", 4, 0, 20)
+    local scale = value("actionBarsUtilityScale", 90, 40, 160) / 100
+    local halfScreen = math.max(1, UIParent:GetWidth() / 2 - 8)
+    local lineLimit = math.max(110, halfScreen * 2 / scale)
+    local lines, totalWidth = {}, 0
+    local line
     for i, item in ipairs(utilityItems) do
         local button = utility.buttons[i]
-        local show = ns.db["actionBarsUtility" .. i] and (not ns.db.actionBarsCombatSwap or i <= 2)
-            and utilityCommand(item)
-        button:ClearAllPoints()
-        if show then
-            button:SetPoint("LEFT", utility, "LEFT", width, 0)
-            width = width + button:GetWidth() + gap
-            button:Show()
-        else button:Hide() end
+        if ns.db["actionBarsUtility" .. i] and utilityCommand(item) then
+            local width = button:GetWidth()
+            if not line or line.width + gap + width > lineLimit then
+                line = {width = 0, labels = {}}
+                lines[#lines + 1] = line
+            end
+            line.width = line.width + (#line.labels > 0 and gap or 0) + width
+            line.labels[#line.labels + 1] = button
+            totalWidth = math.max(totalWidth, line.width)
+        else
+            button:Hide()
+        end
     end
-    utility:SetWidth(math.max(1, width - gap))
+    for row, contents in ipairs(lines) do
+        local x = (totalWidth - contents.width) / 2
+        for _, button in ipairs(contents.labels) do
+            button:ClearAllPoints()
+            button:SetPoint("BOTTOMLEFT", utility, "BOTTOMLEFT", x, (row - 1) * 24)
+            x = x + button:GetWidth() + gap
+            button:Show()
+        end
+    end
+    local offset = value("actionBarsUtilityX", 0, -2000, 2000)
+    local maxCenter = math.max(0, halfScreen - totalWidth * scale / 2)
+    local x = math.max(-maxCenter, math.min(maxCenter, mainX + offset))
+    local y = value("actionBarsUtilityY", 14, 0, 1200)
+    local height = #lines * 24
+    utility:SetWidth(math.max(1, totalWidth))
     utility:ClearAllPoints()
-    utility:SetPoint("BOTTOM", UIParent, "BOTTOM", value("actionBarsUtilityX", 0, -2000, 2000),
-        value("actionBarsUtilityY", 14, 0, 1200))
-    utility:SetHeight(24)
-    utility:SetScale(value("actionBarsUtilityScale", 90, 40, 160) / 100)
-    utility:SetAlpha(value("actionBarsOpacity", 85, 5, 100) / 100)
-    setRule(utility, special .. (ns.db.actionBarsCombatSwap and "[combat] hide; show" or " hide; show"))
+    utility:SetPoint("BOTTOM", UIParent, "BOTTOM", x, y)
+    utility:SetHeight(math.max(1, height))
+    utility:SetScale(scale)
+    utility:SetAlpha(1)
+    setRule(utility, special .. "[combat] hide; show")
+    return height > 0 and (y + height * scale) or 0
+end
+
+local function initializeExtraBars()
+    if ns.db.actionBarsExtraDefaultsApplied then return end
+    ns.db.actionBarsExtraDefaultsApplied = true
+    for index = 2, #frames do
+        if ns.db["actionBar" .. index .. "Enabled"] then return end
+    end
+    local originals = ns.db.actionBarsNativeVisibility
+    local found
+    for index = 2, #frames do
+        local visible = originals and originals[index]
+        if visible == nil and Settings then visible = U.call(Settings.GetValue, "PROXY_SHOW_ACTIONBAR_" .. index) end
+        if visible == true and _G[frames[index]] then
+            ns.db["actionBar" .. index .. "Enabled"], found = true, true
+        end
+    end
+    if not found and MultiBarBottomLeft then ns.db.actionBar2Enabled = true end
+end
+
+local function positionHandle(x, y)
+    if not ns.db.actionBarsUnlock then
+        if dragHandle then dragHandle:Hide() end
+        return
+    end
+    if not dragHandle then
+        dragHandle = ns.style.button(UIParent, "Drag action bars", 130)
+        dragHandle:SetFrameStrata("DIALOG")
+        dragHandle:SetMovable(true)
+        dragHandle:SetClampedToScreen(true)
+        dragHandle:RegisterForDrag("LeftButton")
+        dragHandle:SetScript("OnDragStart", function(self)
+            if fighting() then return end
+            self.dragging = true
+            self:StartMoving()
+        end)
+        dragHandle:SetScript("OnDragStop", function(self)
+            self.dragging = false
+            self:StopMovingOrSizing()
+            if fighting() then return end
+            local center, screenCenter = self:GetCenter(), UIParent:GetCenter()
+            local bottom, screenBottom = self:GetBottom(), UIParent:GetBottom()
+            if center and screenCenter and bottom and screenBottom then
+                ns.setSetting("actionBar1X", math.max(-2000, math.min(2000, math.floor(center - screenCenter + 0.5))))
+                ns.setSetting("actionBar1Y", math.max(18, math.min(1200, math.floor(bottom - screenBottom + 0.5))))
+            end
+        end)
+        dragHandle:SetScript("OnHide", function(self)
+            self.dragging = false
+            self:StopMovingOrSizing()
+        end)
+    end
+    if dragHandle.dragging then return end
+    dragHandle:ClearAllPoints()
+    dragHandle:SetPoint("BOTTOM", UIParent, "BOTTOM", x, y)
+    dragHandle:Show()
 end
 
 local function apply()
@@ -429,12 +505,20 @@ local function apply()
         if next(snapshots) then reset(true) end
         return
     end
-    for index, name in ipairs(frames) do layoutSpell(_G[name], index) end
+    initializeExtraBars()
+    local x = value("actionBar1X", 0, -2000, 2000)
+    local shortcutTop = layoutUtility(x)
+    local y = math.max(value("actionBar1Y", 42, 18, 1200), shortcutTop + 6)
+    local health = layoutPlayer()
+    local orbHeight = health and health:GetHeight() or 0
+    local previousTop = y
+    for index, name in ipairs(frames) do
+        previousTop = layoutSpell(_G[name], index, previousTop, x, y, orbHeight)
+    end
     syncNativeBarFlags(false)
     layoutAuxiliary()
-    layoutUtility()
-    local health = layoutPlayer()
     layoutExperience(health)
+    positionHandle(x, y)
 end
 
 function A.schedule()
@@ -454,7 +538,7 @@ end
 
 for _, event in ipairs({"PLAYER_ENTERING_WORLD", "SETTINGS_LOADED", "EDIT_MODE_LAYOUTS_UPDATED", "UPDATE_OVERRIDE_ACTIONBAR",
     "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_POSSESS_BAR", "ACTIONBAR_PAGE_CHANGED", "PLAYER_REGEN_ENABLED",
-    "PET_BATTLE_OPENING_START", "PET_BATTLE_CLOSE"}) do
+    "PET_BATTLE_OPENING_START", "PET_BATTLE_CLOSE", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED"}) do
     ns.on(event, A.schedule)
 end
 
@@ -462,6 +546,10 @@ for _, event in ipairs({"PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_LEVEL_CHA
     "ENABLE_XP_GAIN", "DISABLE_XP_GAIN"}) do
     ns.on(event, refreshExperience)
 end
+
+ns.on("PLAYER_REGEN_DISABLED", function()
+    if dragHandle then dragHandle:Hide() end
+end)
 
 ns.on("PLAYER_LOGIN", function()
     local manager = EditModeManagerFrame

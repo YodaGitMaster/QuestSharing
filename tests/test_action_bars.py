@@ -6,6 +6,8 @@ PRE = r'''
 local newFrame = CreateFrame
 function CreateFrame(kind, name, parent, template)
     local frame = newFrame(kind, name, parent, template)
+    function frame:GetAlpha() return self.alpha or 1 end
+    function frame:SetAlpha(value) self.alpha = value end
     if kind == "StatusBar" then
         local newTexture = frame.CreateTexture
         function frame:CreateTexture(...)
@@ -91,6 +93,15 @@ CharacterMicroButton = fixtureFrame("CharacterMicroButton")
 function CharacterMicroButton:Click() CHARACTER_OPENED = true end
 function ToggleSpellBook(tab) SPELLBOOK_OPENED = tab end
 function ToggleAllBags() ALL_BAGS_OPENED = true end
+GuildMicroButton = fixtureFrame("GuildMicroButton")
+function GuildMicroButton:Click() GUILD_OPENED = true end
+for _, name in ipairs({"TalentMicroButton", "QuestLogMicroButton", "LFDMicroButton", "MainMenuMicroButton"}) do
+    local button = fixtureFrame(name)
+    function button:Click() end
+end
+function UIParent:GetCenter() return 500, 300 end
+function UIParent:GetWidth() return SCREEN_WIDTH or 1000 end
+function UIParent:GetBottom() return 0 end
 local nativeFlags = {PROXY_SHOW_ACTIONBAR_2=false}
 Settings = {
     GetValue=function(key) return nativeFlags[key] end,
@@ -146,7 +157,7 @@ def test_settings_select_and_restore_native_bars(style):
                 error(label)
             end
             NS.settingsClick(ROW("Use the Quest Sharing bar layout"))
-            assert(NS.db.actionBarsCombatSwap)
+            assert(NS.db.actionBarsHideMainOutOfCombat)
             NS.settingsClick(ROW("Bar to configure"))
             NS.settingsClick(ROW("Show selected bar"))
             NS.settingsText(ROW("Rows"), "2")
@@ -171,7 +182,7 @@ def test_settings_select_and_restore_native_bars(style):
             assert(not MicroMenuContainer:GetParent():IsShown() and not BagsBar:GetParent():IsShown())
             assert(QuestSharingCompactXP:GetHeight()==3 and not EFFECTIVELY_SHOWN(QuestSharingCompactXP))
             assert(QuestSharingCompactXP:GetParent()==QuestSharingCombatHUD and QuestSharingCompactXP.point[2]==QuestSharingHealthOrb)
-            assert(QuestSharingCompactXP.fill:GetWidth()==18)
+            assert(QuestSharingCompactXP.fill:GetWidth()==22)
             assert(not EFFECTIVELY_SHOWN(QuestSharingHealthOrb) and not EFFECTIVELY_SHOWN(QuestSharingPowerOrb))
             assert(not EFFECTIVELY_SHOWN(PlayerFrame))
             assert(QuestSharingHealthOrb.point[2]==MainActionBar and QuestSharingPowerOrb.point[2]==MainActionBar)
@@ -186,9 +197,9 @@ def test_settings_select_and_restore_native_bars(style):
             NativeTracking.pendingBarToShowIndex=1
             NativeTracking:ApplyPendingBarToShow()
             assert(NativeTracking.BarFrameTexture:GetAlpha()==0)
-            for i, button in ipairs(QuestSharingActionBarUtility.buttons) do
-                assert(button:IsShown()==(i<=2))
-            end
+            assert(QuestSharingActionBarUtility.buttons[5]:IsShown())
+            QuestSharingActionBarUtility.buttons[5].scripts.OnClick()
+            assert(GUILD_OPENED)
             QuestSharingActionBarUtility.buttons[1].scripts.OnClick()
             QuestSharingActionBarUtility.buttons[2].scripts.OnClick()
             assert(CHARACTER_OPENED and not ALL_BAGS_OPENED)
@@ -224,7 +235,7 @@ def test_settings_select_and_restore_native_bars(style):
         assert g.eval("MultiBarBottomLeft:GetScale()") == .6
         g.run("XP=75; IN_COMBAT=false; APPLY_DRIVERS()")
         g.fire("PLAYER_XP_UPDATE", "player")
-        assert g.eval("QuestSharingCompactXP.fill:GetWidth()") == 54
+        assert g.eval("QuestSharingCompactXP.fill:GetWidth()") == 66
         assert not g.eval("EFFECTIVELY_SHOWN(QuestSharingCompactXP)")
         assert g.eval("EFFECTIVELY_SHOWN(MultiBarBottomLeft)")
         g.run("MAX_XP=0")
@@ -238,26 +249,29 @@ def test_settings_select_and_restore_native_bars(style):
         assert g.eval("MultiBarBottomLeft:GetScale()") == 1
         g.run('NS.settingsText(ROW("Vertical position"), "42")')
         g.advance(1)
-        assert g.eval("MultiBarBottomLeft:GetParent().point[5]") == 42
+        assert g.eval("MultiBarBottomLeft:GetParent().point[5] > MainActionBar:GetParent().point[5]")
         g.run('NS.settingsClick(ROW("Compact experience bar"))')
         g.advance(1)
         assert g.eval("MainMenuExpBar:GetAlpha()") == 0
-        g.run('NS.settingsClick(ROW("Swap rows in combat"))')
+        g.run('NS.settingsClick(ROW("Hide main spell bar while exploring"))')
         g.advance(1)
         g.run('''
-            assert(MainMenuExpBar:GetAlpha()==1 and NativeTracking.bars[1]:GetAlpha()==1)
+            assert(MainMenuExpBar:GetAlpha()==0 and NativeTracking.bars[1]:GetAlpha()==0)
             assert(not QuestSharingCompactXP:IsShown())
-            assert(PlayerFrame:GetParent()==UIParent and PlayerFrame.point[4]==15 and PlayerFrame.point[5]==30)
-            assert(not EFFECTIVELY_SHOWN(QuestSharingHealthOrb) and EFFECTIVELY_SHOWN(PlayerFrame))
+            assert(not EFFECTIVELY_SHOWN(QuestSharingHealthOrb) and not EFFECTIVELY_SHOWN(PlayerFrame))
+            assert(EFFECTIVELY_SHOWN(MainActionBar) and not EFFECTIVELY_SHOWN(MicroMenu))
+            assert(QuestSharingActionBarUtility:GetAlpha()==1)
             assert(QuestSharingActionBarUtility.buttons[8]:IsShown())
             QuestSharingActionBarUtility.buttons[8].scripts.OnClick()
             assert(ALL_BAGS_OPENED)
-            assert(MultiBarBottomLeft:GetParent().point[4]==130 and MultiBarBottomLeft:GetParent().point[5]==42)
+            assert(MultiBarBottomLeft:GetParent().point[4]==130 and MultiBarBottomLeft:GetParent().point[5]>=MainActionBar:GetParent().point[5]+QuestSharingHealthOrb:GetHeight())
             NS.settingsClick(ROW("Use the Quest Sharing bar layout"))
         ''')
         g.advance(1)
         g.run('''
             assert(MainActionBar:GetParent()==UIParent and MainActionBar.point[5]==30)
+            assert(PlayerFrame:GetParent()==UIParent and PlayerFrame.point[4]==15 and PlayerFrame.point[5]==30)
+            assert(MainMenuExpBar:GetAlpha()==1 and NativeTracking.bars[1]:GetAlpha()==1)
             assert(MainActionBar:GetAlpha()==1 and MainActionBar.EndCaps:GetAlpha()==1)
             assert(MainActionBar.actionButtons[1].SlotBackground:GetAlpha()==1)
             assert(MultiBarBottomLeft:GetParent()==UIParent and not MultiBarBottomLeft:IsShown())
@@ -267,7 +281,66 @@ def test_settings_select_and_restore_native_bars(style):
             assert(Settings.GetValue("PROXY_SHOW_ACTIONBAR_2")==false)
         ''')
 
+
+def test_default_extra_main_visibility_and_move(style):
+    with installed(style, PRE, "actionBarsEnabled=true") as g:
+        g.advance(1)
+        g.run('''
+            assert(EFFECTIVELY_SHOWN(MultiBarBottomLeft) and not EFFECTIVELY_SHOWN(MainActionBar))
+            NS.setSetting("actionBarsHideMainOutOfCombat", false)
+            NS.setSetting("actionBarsUnlock", true)
+        ''')
+        g.advance(1)
+        g.run('''
+            assert(EFFECTIVELY_SHOWN(MainActionBar) and not EFFECTIVELY_SHOWN(QuestSharingHealthOrb))
+            for _,f in ipairs(FRAMES) do
+                if f.text=="Drag action bars" then HANDLE=f; break end
+            end
+            assert(HANDLE and HANDLE:IsShown())
+            function HANDLE:GetCenter() return 570, 220 end
+            function HANDLE:GetBottom() return 85 end
+            HANDLE.scripts.OnDragStop(HANDLE)
+            assert(NS.db.actionBar1X==70 and NS.db.actionBar1Y==85)
+        ''')
+        g.advance(1)
+        g.run('''
+            assert(MainActionBar:GetParent().point[4]==70 and MainActionBar:GetParent().point[5]==85)
+            assert(MultiBarBottomLeft:GetParent().point[4]==70 and MultiBarBottomLeft:GetParent().point[5]>85)
+            IN_COMBAT=true
+            APPLY_DRIVERS()
+            FIRE("PLAYER_REGEN_DISABLED")
+            assert(not HANDLE:IsShown())
+        ''')
+
+
+
+def test_old_visibility_preferences_keep_one_hud_and_clear_shortcuts(style):
+    for legacy in ("actionBarsCombatSwap=false", "actionBarsCombatSwap=true,actionBarsShowMainOutOfCombat=true"):
+        with installed(style, PRE, "actionBarsEnabled=true,actionBar1Y=10,actionBar2Y=12," + legacy) as g:
+            g.run("SCREEN_WIDTH=230")
+            g.advance(1)
+            g.run('''
+                assert(not NS.db.actionBarsHideMainOutOfCombat and NS.db.actionBarsCombatSwap==nil)
+                assert(EFFECTIVELY_SHOWN(MainActionBar) and not EFFECTIVELY_SHOWN(PlayerFrame))
+                assert(QuestSharingActionBarUtility:GetHeight()>24 and QuestSharingActionBarUtility:GetScale()==.9)
+                for _, button in ipairs(QuestSharingActionBarUtility.buttons) do
+                    assert(EFFECTIVELY_SHOWN(button))
+                end
+                local utilityTop=QuestSharingActionBarUtility.point[5]+QuestSharingActionBarUtility:GetHeight()*.9
+                assert(MainActionBar:GetParent().point[5]>utilityTop)
+                assert(MultiBarBottomLeft:GetParent().point[5]>=MainActionBar:GetParent().point[5]+QuestSharingHealthOrb:GetHeight())
+                assert(not EFFECTIVELY_SHOWN(MicroMenu) and not EFFECTIVELY_SHOWN(BagsBar))
+                assert(not EFFECTIVELY_SHOWN(QuestSharingCompactXP))
+                IN_COMBAT=true
+                APPLY_DRIVERS()
+                assert(EFFECTIVELY_SHOWN(MainActionBar) and not EFFECTIVELY_SHOWN(QuestSharingActionBarUtility))
+                assert(EFFECTIVELY_SHOWN(QuestSharingHealthOrb) and EFFECTIVELY_SHOWN(QuestSharingCompactXP))
+            ''')
+
+
 if __name__ == "__main__":
     for style in ("modern", "classic"):
         test_settings_select_and_restore_native_bars(style)
-    print("Action Bars: 2 passed")
+        test_default_extra_main_visibility_and_move(style)
+        test_old_visibility_preferences_keep_one_hud_and_clear_shortcuts(style)
+    print("Action Bars: 6 passed")

@@ -113,9 +113,9 @@ def test_zone_xp_filters_chains_and_shared_kills(style):
             assert(NS.settingPath("zoneMaxFarm"):find("Zone Suggestions",1,true))
             for i, row in ipairs(NS.settingRows) do
                 if row.key == "zoneMaxFarm" then
-                    NS.settingsText(i, "99999")
+                    NS.settingsSlider(i, 99999)
                     assert(NS.db.zoneMaxFarm==10000)
-                    NS.settingsText(i, "50")
+                    NS.settingsSlider(i, 50)
                     assert(NS.db.zoneMaxFarm==50)
                 end
             end
@@ -155,9 +155,53 @@ def test_zone_unknown_xp_and_count_filter(style):
             end
         ''')
 
+def test_zone_include_item_drops_checkbox(style):
+    with installed(style, FIXTURE, "minimap=true") as g:
+        g.run("QuestSharingZoneSuggestionsButton.scripts.OnClick(QuestSharingZoneSuggestionsButton)")
+        g.advance(4)
+        g.run('''
+            local records=NS.questCatalog.get()
+            local me=NS.questCatalog.character()
+            local filters={maxFarm=0,maxKills=0,maxTravel=0,includeDrops=false}
+            local function rows()
+                local found={}
+                for _,zone in ipairs(NS.zoneSuggestions.rank(records,me,filters)) do
+                    for _,row in ipairs(zone.rows) do found[row.q.id]=row end
+                end
+                return found
+            end
+            assert(not rows()[9200], "item-drop quest must be excluded when unchecked")
+            assert(not rows()[9201], "follow-up must respect the excluded prerequisite")
+            assert(rows()[9202] and rows()[9203], "direct kill quests must remain")
+            filters.includeDrops=true
+            assert(rows()[9200] and rows()[9201], "checking includes drops and their follow-ups")
+            filters.includeDrops=false
+            records[9200].targets[1].dropRates={}
+            assert(not rows()[9200], "unknown drop rates must also respect the checkbox")
+            local sources=records[9200].targets[1].sources
+            sources[#sources+1]={kind="object",id=900}
+            assert(rows()[9200], "an object source avoids required mob drops")
+            sources[#sources]=nil
+            me.active[9200]={complete=true}
+            assert(rows()[9200], "a completed drop objective needs no additional mob drops")
+            me.active[9200]=nil
+            local rowIndex
+            for i,row in ipairs(NS.settingRows) do
+                if row.key=="zoneIncludeDrops" then rowIndex=i; assert(row.kind=="bool" and row.tab=="zoneSuggestions") end
+            end
+            assert(rowIndex, "Include item-drop quests checkbox must exist")
+            assert(NS.db.zoneIncludeDrops==true)
+            NS.settingsClick(rowIndex,"LeftButton")
+            assert(NS.db.zoneIncludeDrops==false)
+        ''')
+        g.advance(2)
+        assert not any("17530 XP" in (child.text or "") for child in g.eval("QuestSharingZoneSuggestions.children").values())
+        assert any("2430 XP" in (child.text or "") for child in g.eval("QuestSharingZoneSuggestions.children").values())
+
 if __name__ == "__main__":
     for style in ("modern", "classic"):
         test_dungeon_pickups_update_alert_and_pin(style)
         test_zone_xp_filters_chains_and_shared_kills(style)
         test_zone_unknown_xp_and_count_filter(style)
-    print("Quest suggestions: 6 passed")
+        test_zone_include_item_drops_checkbox(style)
+    print("Quest suggestions: 8 passed")
