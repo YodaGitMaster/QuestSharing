@@ -2,74 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.46)
-
-## Beta waypoint navigation
-
-Install [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) with API 2.6 or later and enable its Journeys. Open `/qs settings` > **Beta**, turn on **Navigate to my map waypoint**, then place a normal waypoint on the world map. SPF draws the walking route on the map and minimap and supplies its direction arrow. For automatic keyboard steering on Windows, install the separate companion below.
-
-Changing the waypoint changes the destination. Clearing it or pressing **Stop** ends Beta navigation; Stop also turns the switch off. **Navigate now** enables navigation or retries the current waypoint. The Beta page shows waiting, unavailable, failed and arrival status. Combat delays starting the route. After arrival, manual cancellation or another guide taking over, the same pin does not start again until you retry or change it. Enabling this tool or choosing a new destination replaces current SPF guidance; stopping it cancels only its own route.
-
-This is experimental and off by default. Walking routes exclude transport and may take off-road shortcuts; roads-only travel is not guaranteed. Quest guide planning is unchanged, and this feature works with the Quest guide and World map tools switched off. Automated lifecycle checks pass in Lua 5.1; the native waypoint/SPF map-and-arrow behavior still needs in-game confirmation.
-
-### Windows keyboard steering (experimental)
-
-Download [the Windows companion ZIP](https://github.com/YodaGitMaster/QuestSharing/releases/download/v0.4.46/QuestSharing-WindowsNavigation-0.4.46.zip), extract it and keep all **eleven files** together. Close older copies, then double-click **StartNavigation.cmd** on the PC running WoW. The launcher installs Python 3.11 with Tk through Windows Package Manager if a suitable Python is missing; no pip packages or virtual environment are required.
-
-1. In WoW, use windowed/borderless mode. Under **Settings > Beta**, enable **Navigate to my map waypoint** and **Enable Windows controller data strip**.
-2. Press **M**, **Ctrl-left-click** a destination, and wait for SPF’s route and arrow.
-3. Click **Start**, then return to WoW during the five-second countdown. **W** moves forward; **A/D** must be bound to Turn Left/Turn Right, and **S** to Move Backward for recovery.
-4. Click **Stop**, press **Escape**, or close the menu to release movement. Starting again requires an explicit Start.
-
-The menu provides **Start**, **Stop**, **Diagnostic**, **Copy diagnostic**, and **Tuning**. It shows route feedback and an optional **AI assistance: obstacles and nearby mobs** switch. **Diagnostic** opens setup progress, remediation instructions and advanced controls; **Copy diagnostic** copies the full current report. Keyboard shortcuts default off, so F8 can keep its bag binding.
-
-#### Automatic AI setup and remediation
-
-Click **Diagnostic** to automatically check and repair AI requirements without starting navigation. The tool checks the local Ollama service, the shared **qwen2.5vl:3b** model and its vision capability. When missing, it installs Ollama with Windows Package Manager, starts its local service and downloads the model. AI **Start** performs the same check before its five-second countdown. Healthy installations are reused; basic navigation does not require a model.
-
-First AI setup needs internet, about **3.2 GB for the model plus Ollama**, and at least **10 GB free** for a fresh install. Windows may show installer prompts. **Stop** cancels pending setup/navigation and ignores late results; a Windows installer already launched may finish independently. If winget/App Installer is unavailable, disk space is low or installation fails, Diagnostic shows the required fix. Automatic installer execution on Windows remains unverified on the development Mac.
-
-Setup uses [Microsoft’s Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) and [Ollama’s local Windows service](https://docs.ollama.com/windows). A successful dependency check confirms availability, not scene accuracy or GPU performance. **Game checks** separately list missing Beta settings, ground-state feedback or camera confirmation; without current WoW data they remain pending. **Copy diagnostic** preserves the last navigation stop and its packet snapshot even after another Diagnostic run. Optional manual repair:
-
-```powershell
-ollama pull qwen2.5vl:3b
-```
-
-WoW, Quest Sharing and Shortest Path Forever still need to be installed normally; Diagnostic explains missing in-game data/settings and does not modify game settings.
-
-#### Tuning the corrections
-
-The menu's **Tuning** button opens sliders for how often and how hard it corrects (heading sensitivity, turn strength, wait after a correction, slow-down distance), the stop/stuck/falling timers, enemy-check spacing and the AI confidence thresholds and picture width. Changes apply at once, also while steering. **Save to JSON** writes `companion/navigation_tuning.json`, which loads on every start; **Load JSON** re-reads it and **Defaults** resets. Editing the JSON by hand while the companion runs also applies within about a second. Out-of-range values are clamped and unknown keys ignored.
-
-#### AI assistance and advanced controls
-
-For AI assistance, enable **Settings > Beta > Probe nearby walking detours** (SPF API 2.7+) and **Watch nearby hostile mobs**, and enable enemy nameplates with **V**. In the companion, select **AI assistance**, face the camera forward and confirm **My camera faces forward** before Start. The menu hides during vision navigation; **Escape stops and restores it**. Right-mouse camera control stops navigation and clears confirmation.
-
-Inside **Diagnostic**, use **Stopped scene preview (5 seconds)** to test actual screenshot processing and model inference without movement. Advanced options also contain basic stuck recovery, separate AI recovery/mob preferences, optional short jumping and unused function-key shortcuts.
-
-AI scans are stopped, occasional estimates, not continuous collision detection. Terrain candidates must pass nearby SPF path/cost checks and visual ground checks; water, drops, unknown/low-confidence ground and stale views block recovery. [SPF’s API](https://github.com/cjber/shortest-path-forever/blob/main/docs/api.md) supplies 2D paths and costs, not certified water/cliff clearance. Screenshots stay in memory and go only to the local service at `127.0.0.1:11434`; no cloud API/key is used.
-
-Enemy spacing is a soft preference: center gaps win; marginal or similarly crowded alternatives keep the yellow route and accept possible engagements. A clearly better checked side can follow a fixed entry/parallel/rejoin corridor about **2.5 yards from the route**. Hidden or moving enemies and unknown aggro ranges can defeat estimates. The separate addon **Stop movement in combat** setting defaults on; turning it off permits continuing an existing route through combat.
-
-Basic recovery briefly backs up, turns aside and tries the route after two seconds without forward progress, at most twice per Start. AI recovery adds local terrain checks; optional jumping is a bounded Space+W pulse with ground/landing guards. Focus loss, stale/missing feedback, typing, death/taxi travel and failed progress stop input. Real Windows/WoW movement, installer execution and model scene accuracy remain unverified here; begin with a short clear route and a stopped preview.
-
-**Controller disarmed** means no movement keys are sent. **Waiting for the Beta data strip** means usable colored-square feedback has not been decoded: keep the upper-left corner uncovered, focus WoW, then use **Diagnostic** and **Copy diagnostic**. Update both packages for the current strip protocol; the companion retains older reader formats.
-
-Optional PowerShell launch from the extracted folder (no environment activation needed):
-
-```powershell
-py -3 .\navigate.py
-py -3 .\navigate.py --dry-run
-```
-
-For a virtual environment, run its Python directly; no packages need installing:
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe .\navigate.py
-```
-
-Console mode is available with `--no-gui --start-key F10 --stop-key F11`; choose unused WoW bindings. It shares the setup/countdown and movement guards. Escape exits console mode; it stops and restores the menu in graphical mode.
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.47)
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -261,28 +194,7 @@ the game's tracker still tells the party you are done, because that is your own 
    - **The game's quest marker prefers a quest you share:** in a party it follows the nearest quest someone else also
      has, otherwise simply your nearest quest.
 
-8. **Pings the quest target for the party** (where the game has its ping system: `/qs doctor` says so).
-   Bind a **ping key** (*Settings > Pings > Key to target and ping a quest enemy*: click, press the key; or `/qs pingkey G`). Each press:
-   - **the nearest creature one of your quests needs** becomes your target and gets the game's **Attack** ping, so
-     the party sees what to kill ("nearest" = within about 28 yards, then the one closest to the middle of your
-     screen: the game gives addons no distance to enemies);
-   - with no such creature in sight, **the quest object you are facing** (the thing to pick up or use, with the gear or
-     hand icon) gets the game's **"look here"** ping (*Ping quest objects too*, on by default).
-   - **Anti-spam:** a new ping only once the creature you pinged is **dead** (or no longer your target), or, outside
-     combat, after **5, 10 or 15 seconds** (*Ping again after*, default 10). **Shift** + the key pings anyway.
-   - **Every press says what happened** (pinged, nothing to ping, held back), and the game's own ping errors are
-     shown. **`/qs ping`** checks every step and says where it stops (the ping system, the key, quest creatures,
-     enemy nameplates, what the next press does).
-   - A message `@ping` on the quick chat ring is a **ping slot** (`/qs quick add Ping | @ping`): click it outside
-     combat.
-
-   Why a key and not fully automatic: the game lets an addon neither ping nor choose a target by itself; both only
-   happen as the direct result of your key press or click. So the addon keeps a hidden secure button loaded with
-   the nearest quest creature (outside combat; in combat it keeps the last one) and your key presses it. The
-   anti-spam check runs inside the game's secure code, so it also works in combat (there it has no clock: in
-   combat only "dead or no longer your target" and Shift unlock it).
-
-9. **Quest items you can use, one click away.** The game's tracker shows a button only for the quest items it calls
+8. **Quest items you can use, one click away.** The game's tracker shows a button only for the quest items it calls
    "special"; Quest Sharing adds an **icon next to the quest in the tracker** for the other usable quest items in your
    bags (a torch to light, a flare to throw...). Click it to use the item. Which item goes with which quest: the bag's
    own quest info, an objective that names the item, or (with Questie) the item the quest gives you or needs; items
@@ -291,30 +203,10 @@ the game's tracker still tells the party you are done, because that is your own 
      has one, also in combat (the item it had before the fight). It does not add a floating button.
    - Using an item is protected by the game, so these are secure buttons prepared outside combat; during a fight they
      keep what they had and the tracker icons are put in place again afterwards.
-   - **Quest items marked in your bags** (*Settings > Quest items > Mark quest items in my bags*, `/qs bagmarks
-     on|off`, on by default): a **gold** border on items for a quest of the zone you are in, a **blue** one on items
-     for one of your quests somewhere else, so the bank can keep those and you only carry what this zone needs. The
-     item's tooltip says which quest and where. An item counts for a quest when an objective names it ("Wolf Pelt:
-     2/4"), when the bag says it belongs to that quest, or (with QuestieDB) when the quest asks for, hands out or
-     needs that exact item. The game's own bags and the bank's main slots; bag replacement addons (Bagnon, ...) use
-     their own buttons and are not marked. Clicks go through to the item.
-   - **Bag helpers** (*Settings > Bags*, all work on the game's own bags only):
-     **Bookmark** an item by pointing at it in your bags and pressing **Space** (again to remove; `/qs bookmarks
-     list|clear`, on by default). A bookmarked item shows a small note icon and its tooltip says so; it is never sold
-     by this addon, even if the Space key is switched off later. The bookmark belongs to the item type, so it stays
-     when you move the item. **Sell gray items** (off by default, `/qs sellgray on|off`) sells every gray item when a
-     vendor opens, except bookmarked ones and gray items one of your quests still needs; the game's Buyback tab keeps
-     the last 12. **Arrange by topic** (`/qs sort` once, or *Arrange my bags automatically*, off by default)
-     treats all bags, the backpack included, as one long bag: quest items, consumables, equipment, materials,
-     recipes, other, then gray items last, each group by type, quality and name. *How to arrange my bags* chooses
-     the order (Topic, Quality best first, or Name A to Z; `/qs sort by topic|quality|name`), which bags (all, all but
-     the backpack, or the backpack only; `/qs sort bags all|bags|backpack`), where the items gather (start or end of the
-     bags; `/qs sort from start|end`) and whether bookmarked items stay in their slot (`/qs sort keep on|off`). It waits until your bags have been
-     quiet for 3 seconds, never runs in a fight or while you hold an item, leaves quivers and profession bags alone
-     and never splits or merges stacks. Every helper has its switch in Settings; the *Arrange my bags now* and
-     *Remove all my bookmarks* buttons sit beside them, so no command is needed.
+   - **Sell gray items** (*Settings > Bags*, off by default) sells eligible gray items when a vendor opens.
+     Active quest items and old sale exclusions are kept.
 
-10. **Keeps your quest tracker on what is near you.** It is on by default; `/qs near off` stops it. **Hide the game's
+9. **Keeps your quest tracker on what is near you.** It is on by default; `/qs near off` stops it. **Hide the game's
     tracker** altogether: *Settings > Quest list > Hide the game's quest list on the right* (`/qs hidetracker on`; outside fights, as
     the game requires; the Party quests window still shows your quests). It fills the
    tracker (the list on the right) with the quests closest to you and **re-checks every 2 seconds as you
@@ -330,7 +222,7 @@ the game's tracker still tells the party you are done, because that is your own 
      during combat and inside instances.
    - Note this fills the tracker list. It does not touch the single highlighted "waypoint" quest.
 
-11. **(Beta) Adds the people you group with to your friends list.** `/qs friends` adds everybody in your
+10. **(Beta) Adds the people you group with to your friends list.** `/qs friends` adds everybody in your
    party now. `/qs friends on` also does it automatically when a party forms or someone joins; this is
    **off by default** because it changes a list that matters to you. Safeguards: people already on your
    list and ignored players are skipped; players from another realm are skipped where the client cannot
@@ -339,7 +231,7 @@ the game's tracker still tells the party you are done, because that is your own 
    <zone>"). The game's answers (added, already a friend, not found, list full, other faction) are read and
    summarised for you.
 
-12. **A quick chat ring, like in Diablo 4.** Bind a key (Game Menu > Options > Key Bindings > Quest Sharing,
+11. **A quick chat ring, like in Diablo 4.** Bind a key (Game Menu > Options > Key Bindings > Quest Sharing,
    or `/qs key V`). **Hold the key**: a clean ring of up to 8 messages opens around the mouse, each with a short
    label (14 letters at most) outside the ring. **Point at one**: its full text appears in the middle. Then
    **release the key** or **click** it. By default the ring has:
@@ -382,7 +274,7 @@ the game's tracker still tells the party you are done, because that is your own 
    **Test the whole ring:** `/qs quick test` (or **Settings > Quick chat > Test the ring**) runs every slot of every ring,
    one every 3 seconds, and shows what the game really did: emotes are done for real and the game's line awaited
    ("You dance."); messages are **whispered to yourself** (nobody else gets them) and the game's "To you" awaited.
-   Pings and invites are skipped. The window lists `[OK]` / `[--]` for each slot with the game's answer, ready to
+   Invites are skipped. The window lists `[OK]` / `[--]` for each slot with the game's answer, ready to
    copy. `/qs quick test emotes` or `messages` runs only those, `/qs quick test fast` runs the emotes back to back (to
    see whether the game holds quick ones back), `/qs quick test stop` ends it. Emotes are seen by players near you.
    A refusal during the test is only reported, nothing is switched off for it. The game's own chat log is another
@@ -427,15 +319,15 @@ the game's tracker still tells the party you are done, because that is your own 
    play. Or by command: `/qs quick` lists them; `/qs quick add [label |] <text>`, `edit N <text>`, `label N <label>`,
    `remove N`, `move N M`, `reset`.
 
-13. **A minimap button.** Left click opens the settings window, right click shows or hides the
+12. **A minimap button.** Left click opens the settings window, right click shows or hides the
    Party quests window (hiding it says how to bring it back), drag it around the minimap edge to move it (`/qs minimap off` hides it).
-   Three shortcut buttons sit beside it: a map icon opens the Quest guide, a key icon opens Dungeon quests, a
+   Shortcut buttons open Dungeon Quests, Zone Suggestions and the Quest guide, and a
    spyglass opens the Party finder picker (see below).
-14. **An "Invite" action on the wheel.** A message that starts with `@invite` invites the player you target to
+13. **An "Invite" action on the wheel.** A message that starts with `@invite` invites the player you target to
     your party and whispers them the rest of the text. The last default wheel slot is
     `@invite Sending you a party invite - let's quest together!`. It checks first that you have a target, are
     the party leader (if you are in one) and that the party is not full.
-15. **Built-in help for problems.** Diagnostic recording is **on by default**, including once for existing
+14. **Built-in help for problems.** Diagnostic recording is **on by default**, including once for existing
     installs when updating to this change. `/qs debug off` stops recording and that choice is preserved afterward.
     Errors are always captured. Open `/qs log`, `/qs errors`, `/qs doctor`, or **Settings > Errors & logs > Check my setup, errors and logs** (**Open report**):
     they open **one window with a readable issue overview**: newest issues first, plain-language headings,
@@ -455,7 +347,7 @@ the game's tracker still tells the party you are done, because that is your own 
     clear only their respective list. **Clear errors**, **Clear logs** and **Reset settings** in Settings > Errors & logs
     also ask for a second click. The ring test is in **Settings > Quick chat > Test the ring**.
 
-16. **Quest objectives are easier to find.**
+15. **Quest objectives are easier to find.**
     - **Quest icons over creatures:** every creature that is part of one of your quests gets a gold quest icon
       above its nameplate (the game itself tells the addon which creatures those are).
     - **The nearest quest is pinned in the world:** while "tracker follows me" is on, the game's own
@@ -466,18 +358,12 @@ the game's tracker still tells the party you are done, because that is your own 
       settings): turns on enemy nameplates (the icons need them) and the game's icons over objects you can
       interact with. Switching it off puts your own values back.
     - `/qs highlight mobs|pin|cvars [on|off]`; the same switches are in `/qs settings`.
-17. **Aggro for tanks** (off by default: Settings > General > During a fight, or `/qs aggro on|off`). While you
-    fight, every enemy shows your share of its aggro as a number right above its nameplate: `73%`
-    (100% = it is attacking you). Nothing else, no colours or marks. Needs enemy nameplates (press V).
-    Switching it on prints what the addon can see (threat data, nameplates on/off), to check a client quickly.
-
 ## Settings window
 Open `/qs settings`, left-click the minimap button, click **Settings** in the Party quests window, or use
 *Game Menu > Options > AddOns > Quest Sharing*. Choose what you want to change from the left-hand menu, or type a word
-in **Search settings** at the top (for example *sort*, *key* or *map*): every matching setting from every page shows under
+in **Search settings** at the top (for example *vendor*, *key* or *map*): every matching setting from every page shows under
 its page and section, works right there, and a click on the gold page line opens that page. A setting that has no effect
-until another switch is on is greyed and says which switch (for example *Wait before arranging automatically* needs
-*Arrange my bags automatically*).
+until another switch is on is greyed and says which switch.
 
 Every tool is its own addon, so you turn **whole tools** on and off in the game's **AddOns** list (see
 [Modular addon](#modular-addon-one-addon-per-tool)). Open **Settings > Tools** (or type `/qs tools`) to see which tool
@@ -494,17 +380,16 @@ The categories are grouped by topic:
 | **Questing** | **Quest markers** | **Show ! above quest enemies**, turn on the enemy health bars those marks need, follow the nearest quest with a waypoint |
 | | **Quest list** | Hide the game's tracker or automatically fill it with nearby quests; choose how many and how long to pause after your own edits |
 | | **Accept & turn in** | Automatically accept quest offers and turn in ready quests; each has its own switch |
-| | **Quest items** | Mark quest items in your bags, usable item buttons, the quest-item key, and the leftover-items review (Bag cleanup) |
-| | **Bags** | Space-bar bookmarks, selling gray items, arranging bags automatically or now, the order, which bags, where items gather, the wait before arranging, keeping bookmarked items in place |
+| | **Quest items** | Usable item buttons and the quest-item key |
+| | **Bags** | Gray-item auto-sell |
 | **Party** | **Quest sharing** | Offer quests to your party, require a manual Share click, announce progress, sync quest information, mark shared quests in the quest log, write a quest invitation |
 | | **Party window** | Show/hide/resize the separate Party quests window, restore its position, post progress by clicking, add party friends and the friend slots to keep free |
-| | **Party finder** | Who to invite (roles, supercharge, levels, item level, re-invite wait, whisper), the picker and its key, one switch per class, item levels of other players |
-| | **Pings** | Bind the target-ping key and choose the ping delay |
+| | **Party finder** | Who to invite (roles, supercharge, levels, re-invite wait, whisper), the picker and its key, one switch per class |
 | | **Quick chat** | Set the ring key, preview the ring, choose hold/press, choose where messages go, edit each message or emote |
-| **Map & route** | **Map** | Show zone level ranges, dungeon entrances, boats, zeppelins, your trainers and party members on the world map; a faction choice and shared item-location waypoints |
+| **Map & route** | **Map** | Show dungeon entrances, boats, zeppelins, your trainers and party members on the world map; a faction choice and shared item-location waypoints |
 | | **Quest guide** | The quest route guide, its goal, camps, learned pace and report |
-| **Look up** | **Items & dungeons** | The Adventurer's Journal (Quest rewards, Instance drops, Dungeon quests), item/vendor search and item source tooltips |
-| | **Professions & character** | Spell ranks, saved fishing spots |
+| **Look up** | **Item lookup** | Item and vendor search, gathering marks and item source tooltips |
+| | **Professions & character** | Spell ranks |
 | **Help** | **Errors & logs** | Open one report with your setup, errors and logs (copy it for a bug report), clear the recorded errors or the logs, switch log recording, reset all settings (each clear or reset asks for a second click) |
 
 Every option has a visible explanation of what turning it on does and any requirements.
@@ -519,7 +404,7 @@ For a key binding, click **Set key**, then press the key; Escape cancels. Action
 
 Long pages scroll, including the Quick chat message editor. Use your mouse wheel or the visible **Scroll up** /
 **Scroll down** buttons. Changing a setting keeps your reading position; changing category starts at the top.
-Your existing saved choices and defaults are kept. Quest automation, map extras, spell-rank automation, fishing,
+Your existing saved choices and defaults are kept. Quest automation, map extras, spell-rank automation,
 reward browsing, friend automation, and the game-settings helper remain opt-in.
 
 **The map button's tooltip** shows how things are right now: your party and how many quests you share, whether the
@@ -535,7 +420,7 @@ For a group leader who wants a healer (or a tank, or damage dealers) without scr
 1. List your group in the game's party finder for a dungeon. The addon only searches and invites while you are
    listed, and only players listed for that same dungeon.
 2. Click the **spyglass** beside the minimap button. A small picker opens: tick **Healer**, **Tank** or **Damage**,
-   untick classes you do not want (e.g. healers only Paladin and Priest), set the lowest item level.
+   and untick classes you do not want (e.g. healers only Paladin and Priest).
 3. Click **Find**. The game allows one search per click (or per press of the "Party finder: search and invite" key),
    so click again to search again. Invited players get a whisper: "Hi! I invited you to my group for The Deadmines
    as healer."
@@ -546,17 +431,16 @@ members with an unknown role count as damage); per role only what is still open,
 listed for two roles takes whichever is open. Only people really in your party count: an invite nobody answers never blocks the next Find. Tick **Supercharge** to invite every match at once (up to 10 per Find): the first to accept gets the spot, and extra players who accept may need to be removed. A decline frees the
 spot at once. Anyone you invited (no answer, declined, joined or left) is not invited again for an hour
 (`/qs lfg history`, `/qs lfg forget`). **Who goes first**: level and nearness to the dungeon (the zone each player is in,
-from the party finder), or only level, or only nearness. Item levels: the party finder shows none, so the addon remembers players you inspected nearby and
-asks other Quest Sharing users; with a lowest item level set, unknown players are invited or skipped as you choose.
+from the party finder), or only level, or only nearness.
+Open **Players** in the same Party Finder window to browse the named players returned for your listed activities. **Search players** refreshes the list without sending invites. Players with a reported area show it under their name. Use **Who** on a row with a missing area to ask the game for that character's area. The result appears on the row when the game supplies it. You can also open the tab with `/qs lfg players`.
+
 All options: right click the spyglass, or **Settings > Party finder**.
 
 ## Tools and lookups
 
-Open `/qs settings` > **Quest items** for bag cleanup, **Quest sharing** for quest invitations, **Professions & character** for spell ranks and fishing spots, and **Quest guide** for the quest route. **Items & dungeons** collects the equipment, dungeon quest and item/vendor lookups; **Map** contains zone level ranges, dungeon entrances, boats, zeppelins, your trainers and party locations (its **More map features on other pages** section opens the map search, gathering marks and fishing spots). Quest automation stays under **Accept & turn in**.
+Open `/qs settings` > **Quest sharing** for quest invitations, **Professions & character** for spell ranks, and **Quest guide** for the quest route. **Item lookup** collects the item and vendor lookups; **Map** contains dungeon entrances, boats, zeppelins, your trainers and party locations (its **More map features on other pages** section opens the map search, and gathering marks). Quest automation stays under **Accept & turn in**.
 
 Each tool has a card with its purpose, data requirements and a named Open action where available. Its persistent switch appears below the description. Clicking a card description does not change a setting. Database searches run when you use a tool, not when you browse settings; map search explains how to use the world map search box.
-
-**Leftover quest items.** Open **Quest items > Bag cleanup** or type `/qs cleanup`. QuestieDB is required. The tool checks carried bags against every quest in your log, including completed quests awaiting hand-in and quests in other zones. It keeps known active objective/source/special items and items that start quests; unknown and locked items are skipped. Review each possible leftover, then confirm **Delete stack** to permanently remove that whole stack. These are candidates, and may still have a use in a future quest. Each confirmation rechecks current quests and the exact bag slot/item/count before deletion. After a deletion the list stays, so you can review the next stack; other bag or quest changes cancel the review; click **Refresh bags**. Cleanup waits during combat, never scans the bank, and runs only when opened/refreshed or after a confirmed deletion. If the client refuses deletion, it returns the picked-up item and explains how to delete it manually.
 
 **Quest guide.** Open **Quest guide** or type `/qs plan`. It is off by default. Open it when you need it; saving the enabled switch does not open it or scan the database on login. While the guide is visible, it updates when you enter a different zone or your quest log changes. Closing it stops database work until you open it again. Use it outdoors in a zone: it will not scan in towns, cities, dungeons, or continent maps, and it clears or rebuilds the plan if you enter a town or change zones. Questie and a recent QuestieDB are needed for its quest catalogue, prerequisites and locations. If Questie is missing or too old, the guide says what to do; type `/qs questie` to check. To keep memory use down, each quest first gets one small check (your race, faction and class, your level, and whether its zone is on this continent): a quest that fails it is not loaded further. `/qs plan why` says how many were left out.
 
@@ -640,22 +524,6 @@ icon. Hover for names and places; click to set a waypoint. It is on by default, 
 list once in the background after you first open a map) and is switched with **Show my class and profession trainers
 on the map** in Map. The search box's pins use the same icons per kind of NPC.
 
-**Zone levels on the world map.** Open the map normally with `M`: continent maps display level badges
-over outdoor zones, and a small **Zone levels** panel shows the range for the zone you view or hover.
-Badges are coloured like quests for your level (yellow: your level, orange/red: above you, green/grey: below you; grey ? = unknown), and the panel shows your level.
-Choose a continent/zone from the world overview to see its details. This is **off by default**; enable
-**Show zone questing level ranges** in Map to display it. Labels do not intercept map clicks and
-follow map resizing/zoom.
-When upgrading from v0.4.11, the option is switched off once; your subsequent choice stays saved across reloads.
-
-Valid player-level map data from the client takes priority. When it is missing or zero, built-in **Zone guide**
-ranges cover the 39 Classic questing zones, Zephras Isle and Riverglades, without another addon. Mount Hyjal
-and Shen'dralas have explicitly labelled **Known quests** spans from verified quest records; these show the
-levels of known quests, rather than claiming a complete recommended bracket. Hover/view a zone to see the
-source label. Cities and Moonglade show **City** or **Sanctuary**. Native data arriving later replaces a guide.
-**?** or **range unavailable** is reserved for areas without either valid native data or a verified fallback.
-Ranges do not guarantee quest availability for your class or faction. Quest/minimap symbols remain removed.
-
 **Highest learned spell ranks on your action bars.** Enable **Auto-update spells to highest learned rank**
 in Professions & character (off by default). It upgrades existing player spell buttons across normal action-bar pages,
 including hidden/form pages and duplicate copies, to the highest rank you have learned. It checks when enabled,
@@ -689,174 +557,27 @@ draft is kept and the invitation is appended only if it fits; changing channels 
 first. Completed/abandoned quests cannot be advertised. Generated invitations fit the 255-byte chat limit; unusually
 long quest links fall back to a shortened plain title. This works without a party or Questie.
 
-**Fishing spots on the big map.** `/qs fishing` opens the Fishing spots window. Add a lake, river, coast or fishing pool by name,
-map ID (the zone name shows beside it) and X/Y coordinates (0–100); **Use my position** fills the coordinates of where you stand.
-On clients with map cursor support, enable the fishing layer and **Alt-click a body of water on the big map** to
-start a new marker at that exact location.
-Enter its minimum fishing skill, skill needed to avoid getaways, fish list and notes such as season or time of day. Leave unknown
-skills blank. **Save water**, then turn on **Show saved spots on the world map** (Settings > Professions & character): the map has a fishing icon,
-water name and minimum skill (or skill unknown) at that location. Hover for the fish and other details; click the icon to edit it.
-Use the editor's saved-water list to revisit any location, with Previous/Next for more waters. Each body of water
-has its own record, including multiple waters in the same zone. Your notes persist across sessions and settings
-resets; **Delete selected** removes just that water.
+## Action Bars
 
-Installing [AnglerAtlas](https://www.curseforge.com/wow/addons/angler-atlas) adds a scrollable **zone overview** with
-the zone's fishing skill and fish. That overview is read from the installed addon; zone estimates and provisional
-Forever data remain labelled. **There is no built-in verified catalogue of every individual water:** markers and
-their specific fish/skill values are entered by you, and zone summaries are not copied onto individual waters.
-The fishing layer works alongside Questie.
+Open **Quest Sharing > Settings > Action Bars** or type `/qs actionbars`. Turn on **Use the Quest Sharing bar layout**, then select a bar to set its rows, button count, size, spacing and position. Bar 1 is the main spell bar. Enable the extra bars you want. Set opacity and hide decorative art or slot borders under **Appearance**.
 
-**One search window.** `/qs rewards`, `/qs loot` and `/qs dungeons` open the same **Adventurer's Journal** window. Switch between
-**Quest rewards**, **Instance drops** and **Dungeon quests** with its tabs. Item rows have icons, quality colors, item/required levels
-and a source line; hover for the game's comparison tooltip. Click a row to update the route or drop-source pane
-on the right. Selecting more items never opens additional route/source windows.
-Each equipment name appears **once**, with every matching mob or quest listed together in its details.
-The Adventurer's Journal has a WoW-style look: native red/gold buttons and tabs, warm framed lists,
-item-slot borders, gold selection highlights and readable parchment source/quest pages with dark text.
-The look is shared by all three tabs, including their search fields and dropdowns; existing filters and actions are retained.
-Different item IDs sharing a name are grouped too; details show each version's level, and the comparison
-tooltip uses the highest-level matching version. Filters apply before grouping, so only matching sources remain.
-**Only Rare (blue) quality and above are listed** in both tabs; green, white and grey items are excluded.
-Items with unknown quality stay hidden until their details load. Clear filters keeps this quality minimum, and an
-empty list says so: most quest rewards at levelling levels are green, so the Quest rewards tab often has few or no
-results below the last levels.
+Choose the panels to show on the utility row, including one button for **Open All Bags**. **Swap rows in combat** shows the utility row while exploring and the spell rows in combat. While configuring bars or dragging spells for setup, turn off the swap to see both rows. Protected layout edits apply after combat. Turn off **Use the Quest Sharing bar layout** to restore the native layout before removing the sub-addon.
 
-The filter bar applies to both tabs. Click a **dropdown** and choose directly; type in its search field to
-find an option, scroll for more choices, or use Up/Down and Enter. Escape dismisses the list. Choose **Weapons**,
-**Armor** or **Accessories**, then a specific **Item type** and/or **Slot**. Changing category clears an incompatible
-slot/type selection. Class, faction and dungeon source also use direct dropdowns.
+## Chat Visibility
 
-**Search as you type** for an item, quest, boss, zone or dungeon; Enter still applies immediately. The **Clear**
-button or Escape in a search field clears it. Scroll over results or the dungeon list with the **mouse wheel**;
-Up/Down while the result search field has focus selects items and moves between pages. Previous/Next are still
-available and become inactive at list boundaries. Details open automatically for the first visible result;
-click or arrow to another item, and selection stays put across item-data refreshes when still visible.
+Click the small **<** beside chat to hide it. Click **>** at the left edge of the screen to bring it back. The minimap button, **Settings > Chat Visibility**, and `/qs hidechat` also toggle chat for the session.
 
-For **Level range measures**, choose **Required level** or **Item level**, then enter **Min**/**Max**. Bounds update
-while typing; Enter or **Apply** works too. Bounds are inclusive and blank means unrestricted. Invalid or reversed
-ranges keep the last valid range and explain the problem. **My level** sets the required-level maximum to your
-current level without a lower bound. **Sort** by highest item level, lowest required level, or name.
+## Dungeon Quests and Zone Suggestions
 
-**Stat filters** work in both tabs. Choose up to three bonuses from the searchable stat dropdowns and enter a
-**Min bonus** for each: for example, **Intellect ≥ 10** and **Stamina ≥ 5**. Every selected condition must match;
-minimums are inclusive, blank means 1, and choosing **Any stat** removes that condition. Minimums update while
-typing or on Enter; invalid values keep the last valid filter. Primary attributes, armor, attack/spell bonuses,
-healing, regeneration, combat ratings and resistances are available. Ratings use points, not percentages.
-Only bonuses reported by the client's item-stat API can match; procs and unreported bonuses are not evaluated.
-Missing stat data stays hidden while a condition is active; clients without the API show an explanation.
+Both tools have their own minimap button and Settings page. They read the installed Forever edition of QuestieDB.
 
-**Clear filters** clears the shared type/slot/range/stat/sort controls and the active tab's searches. On the dungeon tab
-it also returns to All dungeons/All encounters; on the quest tab it shows all quest levels while keeping completed
-quests hidden and preserving character/class/faction. Blue quality and above remains enforced. Empty results
-explain how to broaden the search; pending item data is labelled as loading.
-
-**Find quest equipment for your character.** `/qs rewards` opens the Adventurer's Journal on its **Quest rewards** tab. It starts with your
-class, current level and faction. Change class or faction with their buttons, edit the character level and
-wait briefly or press Enter, or search for an item, quest or zone. **Quest levels: near** shows quests from ten levels below to three
-above your selected level, while still requiring their minimum acceptance level and the item's required level to
-be within reach. Switch that filter off to browse lower-level rewards too; untick **Hide completed quests** to include quests you already completed. **My character** restores your own filters.
-
-Each result shows the item, its item/required levels, quest and starting zone; the details pane includes the slot and quest level. Hover to see the
-game's item tooltip and equipped-item comparison. Click for the quest giver, coordinates and prerequisite quests.
-For example, a level-20 Alliance Druid sees the few blue staffs, leather and cloth rewards of ordinary and Druid
-quests; the many green rewards at that level are not listed. Results start sorted by item level; compare the actual stats for healing, casting or feral play.
-Class equipment families follow Classic rules, so item-specific restrictions and any Forever proficiency changes
-must be checked in the tooltip. Race restrictions use QuestieDB's active faction masks and your own race when
-browsing your faction. Prerequisites, reputation, skills and other quest conditions may still block acceptance;
-the list is a planning tool, not a promise that every quest is immediately available. Reward choices are alternatives.
-
-The Quest rewards tab needs a recent **QuestieDB** (its item list, quest rewards and class/race data); without it the
-tab says "Install or update QuestieDB (see /qs questie)". It scans only when opened/refreshed, in batches,
-and stops if disabled or its tab/window is closed. Uncached item details update when the game supplies them. **Refresh data** rereads the source.
-**Mark quest giver (then press M)** puts a map pin on the first listed quest's giver, the same as in Dungeon quests;
-open the map yourself with `M`, avoiding this client's protected-map restrictions.
-Both tools are covered by Lua mock tests; their rendering and item tooltips still need verification in the game.
-
-**All quests for a dungeon, inside and outside.** `/qs dungeons` (or **Items & dungeons → Dungeon quests**)
-opens the **Dungeon quests** tab. Inside a dungeon it opens on that dungeon. Choose a dungeon to see its known quests, including pickups outside the entrance,
-outdoor preparation chains and explicit follow-ups. This lists quests regardless of their rewards; equipment quality,
-slot and stat filters apply only to the equipment tabs. The tab opens for your character: your faction, class and level,
-including completed quests, and reads only the quests that match (a quest for the other faction or class, or one that needs
-a higher level, is not loaded, which keeps memory use down). Select **Alliance/Horde**, a **class**, or enter your
-**character level** to change the list; a filter that reaches past what was read (another faction or class, a higher level,
-**Quest levels: all**) reads the rest, and a narrower one reuses what was read. **My character** applies your current
-faction/class/level; **All quests** broadens these filters while keeping the selected dungeon.
-Tick **Hide completed quests** or **Hide quests in my log** to shorten the list. **Plan route to get them all** opens a read-only route: the shortest way from where you stand to pick up every quest of the chosen dungeon you can take now, with your known flight paths, boats/zeppelins/tram and your hearthstone, ending at the dungeon entrance (click a step for a map pin; times are estimates). Each row uses the game's own quest-giver marks: a yellow **!** for a quest you can still pick up, a yellow **?**
-for one already in your quest log, and a green tick for a done quest. A quest you cannot take yet (level, faction)
-keeps a plain note icon and shows its level requirement in red. Gold only marks the selected row.
-Search by quest name, ID or dungeon; scroll or use Previous/Next. Preparation and follow-up entries are labelled.
-Each row labels **Chain quest** (prerequisite, dungeon step or follow-up) or **Standalone quest**, separately from its
-**Task**: **Talk only — speak to [NPC]**, collect items, defeat enemies, explore, deliver an item, or complete an event.
-A chain step can also be talk-only. Chain steps are nested in the list (each step under the earlier one it needs, one tab
-deeper; a chain that fits on one page stays on one page). A done step gets a green check mark and grey text, and so does an earlier step whose later step you finished
-(nobody offers it any more). Click a step: the right panel shows its status, what to do, where (click the giver or the hand-in NPC for a map pin), rewards (hover an item for its stats) and its previous/next quests.
-Unknown tasks are labelled for checking the quest details.
-**Pickup** and **Turn-in** giver/location lines remain visible; five taller rows fit each page.
-Hover for **base XP**, all known item rewards (including non-equipment), and full pickup/turn-in locations.
-XP is before character-level/bonus adjustments; listed items can be reward choices. Missing data stays labelled unknown.
-Item rewards load on the first hover, in small background slices, and refresh the tooltip when ready.
-Click a quest for its pickup giver/item, coordinates, requirements, chain and objective/turn-in directions.
-Right-click for the usual Quest Sharing menu plus **Where to pick it up** and **Mark quest giver (then press M)**.
-Pickup actions mark a native waypoint when supported and print directions; open the map yourself with `M`.
-Quest-log actions explain when you must accept the quest first; unknown dungeon coordinates are never pinned at `-1,-1`.
-Needs a recent QuestieDB (see `/qs questie`). Association uses dungeon categories and known quest-source/objective locations;
-common materials also dropped outdoors do not associate unrelated quests with a dungeon. The list depends on installed
-data, and filters do not check every reputation, profession, event or acceptance condition. Scans run only on explicit
-open/refresh (reward links on first hover), share the small data-work budget, pause in combat and cancel when the tab closes;
-no login scan or new saved setting.
-
-**Dungeon journal look.** Dungeon quests opens on a home page of dungeon cards (art, level range, open/total
-quests, faction crests, and a tick when all are done). The search box above the cards finds a dungeon by its name or by one of
-its quest titles; the Alliance and Horde crests show one faction (click again for all). Click a card for the dungeon page:
-**Quests**, **Bosses** (encounter order, portraits, levels and drops: full with AtlasLoot, partial from QuestieDB),
-**Map** (the client's dungeon map with floors, mouse-wheel zoom and drag; without map art, a button pins the entrance)
-and **Route** (the pickup route inside the page). **< Dungeons** goes back. All textures come from the game client.
-Boss descriptions and abilities come from the Encounter Journal text shipped with the addon (classic dungeons only): the
-Bosses page shows a facts line, the description, up to four abilities with their spell icons (hover: the full text) and
-**Needed for**, the quests of the dungeon that ask you to kill that boss (click one to open it on the Quests tab).
-Bosses of Forever-only dungeons get their portraits from the game itself: the first time you open their Bosses page
-the addon asks the client for each boss's model (out of combat, one at a time) and remembers it; `/qs bossdump` lists the found IDs.
-
-**Instance drops and who drops them.** Opening the **Instance drops** tab inside a recognized dungeon selects that dungeon
-and brings its navigation row into view. This also works after the catalogue finishes loading. Old item/dungeon
-searches and encounter choices are cleared; an explicit `/qs loot [search]` keeps that query inside your current
-dungeon. Shared equipment and stat filters remain. Browse other dungeons normally afterward; unknown or
-ambiguous locations, raids and outdoor areas keep your browsing context.
-
-Click **Browse drops** under *Settings > Items & dungeons > Instance drops*, click the
-**Instance drops** tab in the Adventurer's Journal, or type `/qs loot`. Use **Find dungeon** to narrow
-the list on the left, then click a dungeon to browse its drops. **Search item, ID, boss or dungeon** searches
-within the selected dungeon; **All dungeons** searches the dungeon catalogue. You can also start with
-`/qs loot VanCleef` or `/qs loot 5191`. The **Source** dropdown lets you choose an encounter directly, including
-trash and chest groups with equipment drops. Both instance and item lists have Previous/Next pages.
-Only weapons and wearable equipment are shown: armor, shields, necklaces, rings, trinkets and offhands;
-materials, consumables, bags and other non-equipment are excluded.
-
-Every result shows the item, instance, boss/creature or loot group, and difficulty when supplied. Hover for its item
-tooltip and equipped-item comparison; click for all matching sources. Multiple bosses share one item row,
-with each mob listed once and its difficulty labels combined. Shared quest rewards likewise list every eligible
-quest route in one pane; **Mark quest giver** uses the first quest listed. Trash tables describe a shared group rather than a particular creature; the Adventurer's Journal does not invent a
-specific NPC or a drop percentage when the catalogue does not provide one.
-
-For encounter loot tables, install/enable a compatible **AtlasLoot** and its **DungeonsAndRaids** module, such as
-[AtlasLootClassic (Forever & Era Fix)](https://www.curseforge.com/wow/addons/atlaslootclassic-forever-era-fix).
-The **Instance drops** tab reads the installed catalogue at runtime and includes **Classic and Forever dungeons**.
-**Raids, world bosses and unidentified encounter collections are excluded**, even if they contain equipment.
-Dungeon classification comes from AtlasLoot's content category or known dungeon IDs; coverage follows the installed
-catalogue. Dire Maul wings without InstanceID are supported by their known dungeon area. Without compatible AtlasLoot tables, **QuestieDB** provides a clearly labelled **partial**
-list of item sources whose creatures or objects are known to be inside recognized dungeons; raid interiors and
-unknown instance areas are excluded. Some Forever areas cannot be identified by that fallback. QuestieDB alone is not a complete
-dungeon loot database. Without either source, the tab's status line says what to install. No loot database is bundled here.
-
-Indexing and game item-name requests happen only while the Adventurer's Journal is open, in small batches. Names update when the
-game supplies cached data; items stay hidden until a recognized equipment slot is available. **Refresh data** rereads the catalogue.
-If an unloaded AtlasLoot module cannot load during combat, it is retried after combat. These flows are tested with
-Lua mocks and actual AtlasLoot source data; the GUI still needs an in-game check.
+- **Dungeon Quests** (`/qs dungeonpickups`) lists pickups across dungeons in your current city or zone, including known prerequisites. **Where to go** lists places with pickups you can take now. Click a quest to pin its starter. Optional arrival alerts announce a zone with available pickups. Coverage depends on database records with usable locations and dungeon associations.
+- **Zone Suggestions** (`/qs zonesuggestions`) ranks pickup zones by estimated quest XP plus required mob XP. Click a zone for its quests and click a quest to pin its pickup. **XP filters** lets you change minimum item drop chance, maximum estimated farming kills, required kills and travel minutes, and whether to exclude unknown drop rates or kill counts. A filtered-out prerequisite also removes dependent quests unless another prerequisite path is met. Shared kills in the same zone and prerequisite stage count once. Travel is a straight-line walking estimate. XP uses known quest rewards, mob levels, current character level and available objectives, with no rested, group, route or bonus assumptions. Unavailable data is flagged as partial.
 
 ## Install
 
-Version 0.4.46 restores the core and all 17 tool addons and opens completed quests from NPC lists for automatic turn-in; multiple reward choices and money costs remain manual. Published versions 0.4.44–0.4.45 omitted seven folders, including World map tools (search) and Bags (autosell); those downloads do not contain the fix.
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.46), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+Version 0.4.47 includes the core and 15 optional tools in one ZIP. Party Finder, Dungeon Quests, Zone Suggestions, Chat Visibility, and Action Bars are configured in Quest Sharing Settings.
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.47), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the
@@ -879,30 +600,30 @@ Version 0.4.46 restores the core and all 17 tool addons and opens completed ques
 5. In game type `/qs probe`. It tells you what your game client supports. **If something looks wrong,
    open an issue at https://github.com/YodaGitMaster/QuestSharing/issues and paste that output.**
 
+When upgrading, remove the old `QuestSharing_Cleanup`, `QuestSharing_Fishing`, `QuestSharing_Combat`, `QuestSharing_Dungeons`, `QuestSharing_Rewards`, and `QuestSharing_Beta` folders from `Interface/AddOns`. Saved fishing notes remain in Quest Sharing's saved variables.
+
 ## Modular addon: one addon per tool
 Quest Sharing is a **core addon plus one addon per tool**. Each tool is a folder with its own `.toc`, so it has its own line
 in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only what you want. Each tool depends on the core.
 
 | Folder | Tool | Needs |
 |---|---|---|
+| `QuestSharing_ActionBars` | Spell bars, utility row and combat swap | - |
+| `QuestSharing_ChatVisibility` | Hide and reopen chat | - |
+| `QuestSharing_DungeonPickups` | Dungeon quest pickups and destinations | QuestieDB |
+| `QuestSharing_ZoneSuggestions` | Filtered quest and mob XP rankings by zone | QuestieDB |
 | `QuestSharing` | **Core**: settings window, saved settings, minimap button, `/qs` commands, key binding names, diagnostics, shared helpers and data | - |
 | `QuestSharing_Sharing` | Quest sharing & party window, progress messages, party map pins, quest invitation, party friends | - |
-| `QuestSharing_Markers` | The ! above quest enemies, object highlights, the ping key | - |
+| `QuestSharing_Markers` | The ! above quest enemies and object highlights | - |
 | `QuestSharing_Tracker` | Quest list helper: nearest quests, the waypoint, hiding the game's tracker | - |
 | `QuestSharing_Automation` | Accept & turn in | - |
 | `QuestSharing_Items` | Quest item buttons and key, item source and gathering tips | - |
-| `QuestSharing_Cleanup` | Bag cleanup | - |
-| `QuestSharing_Bags` | Bag marks, bookmarks, selling gray items, arranging the bags | - |
-| `QuestSharing_Combat` | Fight tools: chat lock, tank aggro on nameplates | - |
+| `QuestSharing_Bags` | Gray-item auto-sell | - |
 | `QuestSharing_Guide` | The quest route guide, its learned pace, shared camps | - |
-| `QuestSharing_Maps` | World map tools: zone levels, travel links, your trainers, vendor search | - |
-| `QuestSharing_Dungeons` | Dungeon journal and instance loot | - |
-| `QuestSharing_Rewards` | Quest reward browser | - |
-| `QuestSharing_Fishing` | Saved fishing spots | - |
+| `QuestSharing_Maps` | World map tools: dungeon entrances, travel links, your trainers, vendor search | - |
 | `QuestSharing_SpellRanks` | Update spells to the highest rank you know | - |
-| `QuestSharing_Finder` | Party finder and item level | - |
+| `QuestSharing_Finder` | Party finder | - |
 | `QuestSharing_Quick` | Quick chat ring and its key | - |
-| `QuestSharing_Beta` | Experimental waypoint navigation and the Windows companion data strip | Shortest Path Forever |
 
 - **The core is required.** Without a tool, its settings rows are greyed (they say *Needs the "Quest Sharing: &lt;tool&gt;"
   addon*), its buttons and `/qs` commands say how to turn it on, and nothing else is affected: any combination of tools works.
@@ -917,17 +638,14 @@ in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only wh
   are named once in chat; turn them off in the AddOns list now. The old `module_<tool>` switches are removed from your
   saved settings; all other settings and saved data are kept.
 - A few shared helpers live in the core so that tools do not need each other: the Questie reader, optional-tool controls,
-  the equipment window used by Rewards and Dungeons, the journal theme, travel data and the settings window itself. The few
-  tool-to-tool links are optional: for example the Dungeon journal's right-click quest menu comes from *Quest sharing*, and
-  the Quick chat ring's ping slot from *Quest markers*; the missing one is simply left out.
+  travel data and the settings window itself.
 
 ## Commands (`/qs` or `/questsharing`)
 | Command | What it does |
 |---|---|
 | `/qs lfg` | party finder: search your listing's dungeon and invite (needs your group listed) |
 | `/qs lfg healer\|tank\|dps on\|off` | which roles the party finder invites |
-| `/qs lfg ilvl <n>` / `level <low> <high>` / `unknown invite\|skip` / `watch on\|off` | party finder filters |
-| `/qs ilvl` | your item level and how many players' item levels are remembered |
+| `/qs lfg level <low> <high>` or `/qs lfg watch on/off` | party finder level range and watching |
 | `/qs share` | share your quests in this area with the party now, repeating earlier offers and declines (one quest per use where the game only allows sharing on a click) |
 | `/qs shareclick on\|off` | share only when you click Share (comes on by itself where the game refuses automatic sharing) |
 | `/qs stop` | cancel a share in progress |
@@ -960,24 +678,15 @@ in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only wh
 | `/qs quick ...` | the quick chat messages: `add [label \|] <text>`, `edit`, `label`, `route`, `remove`, `move`, `reset`, `editor`, `mode hold\|toggle`, `channel auto\|say\|party\|whisper`, `on\|off` |
 | `/qs highlight mobs\|pin\|cvars [on\|off]` | quest icons over creatures / pin the nearest quest / the game-settings helper |
 | `/qs doctor` | readable issue overview; Copy all includes setup, settings, errors and logs |
-| `/qs memory` | memory used by Quest Sharing and QuestieDB, and which catalogues (dungeon quests, rewards, dungeon loot, map search) are loaded; they are kept until you log out |
-| `/qs memory purge` | free everything read from QuestieDB and delete the saved ID lists (same as Settings > Items & dungeons > Purge); each reads again the next time you use it |
+| `/qs memory` | memory used by Quest Sharing and QuestieDB, and which catalogues (map search and quest guide data) are loaded; they are kept until you log out |
+| `/qs memory purge` | free everything read from QuestieDB and delete the saved ID lists (same as Settings > Item lookup > Purge); each reads again the next time you use it |
 | `/qs errors [clear]` | open the combined diagnostic report; `clear` empties only recorded errors |
-| `/qs bagmarks on\|off` | quest items marked in your bags: gold for quests of this zone, blue for quests elsewhere (default on) |
-| `/qs bookmarks [on\|off\|list\|clear]` | Space on a bag item bookmarks it so it is never sold (default on); `list` and `clear` manage the bookmarks |
-| `/qs sellgray on\|off` | sell gray items when a vendor opens; bookmarked and quest items stay (default off) |
-| `/qs sort [on\|off]` | arrange all bags by topic now; `on`/`off` switches doing it automatically when the bags change (default off) |
-| `/qs chatlock on\|off` | no chat typing box while you are in a fight (default off) |
-| `/qs cleanup` | review leftover quest item stacks in carried bags and confirm individual deletions; requires Questie |
+| `/qs sellgray on\|off` | sell gray items when a vendor opens; protected items stay (default off) |
 | `/qs hidetracker on\|off` | hide the game's quest tracker, outside fights (default off) |
-| `/qs fishing [on\|off]` | open the Fishing spots window; on/off switches its world-map layer |
-| `/qs rewards` | open quest reward equipment for your class, level and faction |
-| `/qs loot [search]` | search instance drops by item/name/ID, boss or instance and inspect who drops each item |
-| `/qs dungeons [search]` | the Adventurer's Journal's **Dungeon quests** tab: every quest of a dungeon, inside and outside, with pickup places and chains |
 | `/qs debug on\|off` | the debug log: every action and its outcome, saved to the addon's file on `/reload` or logout (default on) |
 | `/qs log [clear]` | open the combined diagnostic report; `clear` empties only the debug log |
 | `/qs minimap on\|off` | the minimap button (default on) |
-| `/qs reset` | put every setting and the quick chat messages back to their defaults (saved fishing notes are kept) |
+| `/qs reset` | put every setting and the quick chat messages back to their defaults |
 | `/qs probe` | show what this game client supports |
 
 ## How it knows
@@ -1011,11 +720,9 @@ If the game's sound goes away, check `/qs doctor` and `/qs errors`; another prog
 computer's audio can also take the sound device away from the game.
 
 ## Known limits (please read)
-- **Party finder.** Searches need a click or key press (the game blocks timed searches); no gear or item level of
-  listed players comes from the game (only remembered or shared numbers); the armory cannot be read from inside the
-  game; roles of party members who did not join through the finder are only known for damage-only classes.
+- **Party finder.** Searches need a click or key press (the game blocks timed searches); location-based sorting uses the area supplied by the listing. Roles of party members who did not join through the finder are only known for damage-only classes.
 - **Not tested in the real game.** Everything is tested in a Lua 5.1 interpreter against a mock of the WoW
-  API (both the modern `C_QuestLog` style and the classic `GetQuestLogTitle` style, 1043 tests), but I could
+  API (both the modern `C_QuestLog` style and the classic `GetQuestLogTitle` style), but I could
   not run it inside your client. The risky parts are what only the real game can show: whether the tracker
   click hook and the quest-log markers match your client's interface, whether the "right away" check works,
   and the exact wording of the game's replies. `/qs probe` is there to find out quickly.
@@ -1029,7 +736,7 @@ computer's audio can also take the sound device away from the game.
   `/qs probe` shows `distance to quests: yes/NO` and which mode is in use. Quests whose next step is on
   another continent are ignored.
 - **Quick chat key:** an addon cannot press a key for you, so you choose the key yourself. Pick one you do
-  not need: for example **E is "strafe right" by default**; `/qs key E` (and the quest item, ping and party finder keys) tells you what the key used to do, in plain words,
+  not need: for example **E is "strafe right" by default**; `/qs key E` (and the quest item and party finder keys) tells you what the key used to do, in plain words,
   before it takes it over. Chat to everybody nearby (`/say`) is only allowed from a key press or a click, so the
   ring waits for one (see the quick chat section). The ring needs a free mouse pointer (not mouse-look). It is untested in the real game: `/qs probe` shows `quick chat wheel: key ...`.
 - **Quest icons over creatures** only appear where the game shows nameplates: enemy nameplates must be on
@@ -1076,29 +783,18 @@ python tests/test_where.py            # 18 tests: no raid mark, map icons, a tea
 python tests/test_menu.py             # 62 tests: the right-click menu, Questie's where-to-get-it and chain, the sound-key guard
 python tests/test_done.py             # 20 tests: a quest you finished is never shared, announced or listed
 python tests/test_box.py              # 46 tests: messages into the chat box, refused calls written down (line, stack), sharing on your clicks
-python tests/test_ping.py             # 27 tests: the ping key, nearest quest creature, anti-spam, the ring's ping slot
 python tests/test_usability.py        # 30 tests: direct choices, live searches, sorting, scrolling, selection and recovery
 python tests/test_vendor_map.py       # 108 tests: roles, local sellers/trainers, missing/late data, scope, flags and loading
 python tests/test_travel_map.py       # 20 tests (x2 styles): dungeon/boat/zeppelin pins, hover lines, nearest town per faction, my trainers
 python tests/test_zone.py             # 10 tests: only the quests of where you are (Teldrassil vs Stormwind)
 python tests/test_items.py            # 24 tests: quest item icons in the tracker and the item key
 python tests/test_emotes.py           # 34 tests: the emote rings behind the mouse wheel, editing them, only the ones that work
-python tests/test_bags.py             # 16 tests: quest items marked in the bags, hiding the game's quest tracker
-python tests/test_quest_cleanup.py    # 38 checks: cleanup candidates, active/starter protection, fresh confirmation, cursor safeguards and keeping the list after your own delete
 python tests/test_questmap.py         # 15 tests: How to do it, and guards against the retired quest map symbols
 python tests/test_ringtest.py         # 14 tests: /qs quick test: every slot run, checked against what the game did
 python tests/test_log.py              # 47 tests: the debug log: every action and its outcome, kept small, the log window
-python tests/test_optional.py         # 42 tests: fishing water notes, map drawing, reward filters and item comparisons
 python tests/test_native_professions.py # native profession windows stay untouched; bag tooltips still work
 python tests/test_adventure.py        # 44 tests: direct quest questions, role-play invitations, channels and preserved drafts
-python tests/test_equipment.py        # 36 tests: one window, shared filters, rare+ quality, dungeon/raid identity and cancellation
-python tests/test_equipment_grouping.py # 28 tests: unique names, merged sources/routes, variants, filtering, counts and selection
-python tests/test_instance_focus.py   # 24 tests: current dungeon, batched loads, manual browsing, wing identity and settings tab labels
-python tests/test_stats.py            # 20 tests: combined stat minimums, native APIs, cache refresh, live inputs and reset
 python tests/test_spell_ranks.py      # 54 tests: learned rank upgrades, normal pages, cursor/combat guards, client APIs and the one-time Update ranks button
-python tests/test_ux_b5.py             # 19 tests: Adventurer's Journal wording, row marks, map buttons and README accuracy
-python tests/test_zone_levels.py      # 48 tests: native/fallback ranges, full-map missing data, hover, geometry, lifecycle and opt-in overlays
-python tests/test_loot.py             # 58 tests: equipment-only instance loot, item/boss searches, source catalogues and asynchronous names
 python tests/test_quest_planner_path.py # 4 tests: SPF API detection, the Follow hand-off, fallbacks and no walking estimates in planning
 python tests/test_quest_planner_ui.py   # 6 tests: movable panel, wrapped rows, level filter, pickup list and map actions
 python tests/test_quest_planner_zone_steps.py # 56 tests: zone isolation, grouped travel/actions, prerequisites, refresh, camp choice, busy camps and planning without SPF
@@ -1134,27 +830,19 @@ the core's namespace (`Core.lua` sets that global), and `ns.inModule("<tool>")`,
 | `build_release.py`, `CHANGELOG.md` | builds `dist/QuestSharing-<version>.zip` from the .toc allowlist (plus `Bindings.xml`) and verifies it; versions must progress one step from the last `vX.Y.Z` tag (`--bump` starts the next release, `--check` writes nothing, `--force` rebuilds a tagged version) |
 | `QuestSharing_Quick/Quick.lua`, `QuestSharing/Bindings.xml` | the quick chat ring, its placeholders, the message commands and the key binding |
 | `QuestSharing_Sharing/Friends.lua` | (beta) adds party members to your friends list, with safeguards |
-| `QuestSharing_Finder/ItemLevel.lua` | item levels of other players: inspect nearby, remember 14 days, ask/share with Quest Sharing users |
-| `QuestSharing_Finder/LFGFinderUI.lua` | the party finder picker (roles, classes per role, lowest item level, Find) |
+| `QuestSharing_Finder/LFGFinderUI.lua` | the party finder picker (roles, classes per role, Find) |
 | `QuestSharing_Finder/LFGInvite.lua` | party finder: one click searches, solo players with the chosen roles are invited |
 | `QuestSharing_Items/QuestItems.lua` | usable quest items: icons next to the quests in the tracker and the item key |
-| `QuestSharing_Bags/Bags.lua` | quest items marked in the bags: gold for quests of this zone, blue for quests elsewhere |
-| `QuestSharing_Cleanup/QuestCleanup.lua` | on-demand leftover quest item review and confirmed per-stack bag deletion |
-| `QuestSharing_Markers/Ping.lua` | the ping key: Attack ping on the nearest quest creature, "look here" on quest objects, anti-spam |
 | `QuestSharing_Sharing/Menu.lua` | the right-click menu of the Party quests window |
 | `QuestSharing/Questie.lua` | reads Questie's quest database (when installed): where a quest starts, which quests come first, where objectives are done and quests turned in |
-| `QuestSharing_Fishing/Fishing.lua` | optional world-map water markers, saved water editor and AnglerAtlas zone summaries |
-| `QuestSharing_Rewards/Rewards.lua` | optional QuestieDB equipment rewards, filters, item comparisons and quest routes |
 | `QuestSharing/EquipmentUI.lua` | one equipment window, shared item type/slot/level/stat filters, item cards and inline details |
 | `QuestSharing_SpellRanks/SpellRanks.lua` | opt-in highest learned spell ranks on existing normal action-bar buttons |
 | `QuestSharing/TravelData.lua` | typed-in dungeon entrances, boat/zeppelin/tram stops and routes, and flight-master towns per faction |
 | `QuestSharing_Maps/TrainerIndex.lua` | one background scan of QuestieDB for class/profession trainers, and which of them are yours |
 | `QuestSharing_Guide/CampMap.lua` | the Quest guide's shared camps: world-map circles (blue = 2+ quests) and the camps table |
 | `QuestSharing_Maps/TravelMap.lua` | world-map pins for dungeons and transports, hover lines and the closest town per faction |
-| `QuestSharing_Maps/ZoneLevels.lua` | native outdoor-zone questing ranges, click-through map badges and hover panel |
 | `QuestSharing/OptionalUI.lua` | shared controls for the optional tools |
 | `QuestSharing_Sharing/Adventure.lua` | role-play quest invitation preview and chat preparation in a chosen channel |
-| `QuestSharing_Dungeons/Loot.lua` | searchable instance loot, encounter sources, AtlasLoot adapter and partial QuestieDB fallback |
 | `QuestSharing_Sharing/Marker.lua` | positions on the world map, a pin where a teammate found the items |
 | `QuestSharing_Sharing/Team.lua` | "picked up a quest someone has - let's do it together?" (once per quest, not for shared ones) |
 | `QuestSharing_Automation/QuestAutomation.lua` | optional quest acceptance and safe quest turn-ins |
