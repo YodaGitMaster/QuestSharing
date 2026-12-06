@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.47)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.48)
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -432,7 +432,7 @@ listed for two roles takes whichever is open. Only people really in your party c
 spot at once. Anyone you invited (no answer, declined, joined or left) is not invited again for an hour
 (`/qs lfg history`, `/qs lfg forget`). **Who goes first**: level and nearness to the dungeon (the zone each player is in,
 from the party finder), or only level, or only nearness.
-Open **Players** in the same Party Finder window to browse the named players returned for your listed activities. **Search players** refreshes the list without sending invites. Players with a reported area show it under their name. Use **Who** on a row with a missing area to ask the game for that character's area. The result appears on the row when the game supplies it. You can also open the tab with `/qs lfg players`.
+Open **Players** in the same Party Finder window to browse the named players returned for your listed activities. **Search players** refreshes the list without sending invites. Players with a reported area show it under their name. Use **Who** on a row with a missing area to open chat with `/who z-"Character Name"` prefilled. Press Enter to run it. WoW interprets `z-` as a zone filter. You can also open the tab with `/qs lfg players`.
 
 All options: right click the spyglass, or **Settings > Party finder**.
 
@@ -561,7 +561,9 @@ long quest links fall back to a shortened plain title. This works without a part
 
 Open **Quest Sharing > Settings > Action Bars** or type `/qs actionbars`. Turn on **Use the Quest Sharing bar layout**, then select a bar to set its rows, button count, size, spacing and position. Bar 1 is the main spell bar. Enable the extra bars you want. Set opacity and hide decorative art or slot borders under **Appearance**.
 
-Choose the panels to show on the utility row, including one button for **Open All Bags**. **Swap rows in combat** shows the utility row while exploring and the spell rows in combat. While configuring bars or dragging spells for setup, turn off the swap to see both rows. Protected layout edits apply after combat. Turn off **Use the Quest Sharing bar layout** to restore the native layout before removing the sub-addon.
+**Swap rows in combat** puts your health and mana or current power in orbs on either side of the centered main spell bar. The compact XP strip sits under health. While exploring, **Character** and **Spellbook** are plain text links. Enabled extra bars stay visible in both modes at their configured positions.
+
+Turn off combat swap to configure spells out of combat or use the full utility row, including **Open All Bags**. Protected layout edits apply after combat. Turn off **Use the Quest Sharing bar layout** to restore the native layout before removing the sub-addon.
 
 ## Chat Visibility
 
@@ -572,12 +574,14 @@ Click the small **<** beside chat to hide it. Click **>** at the left edge of th
 Both tools have their own minimap button and Settings page. They read the installed Forever edition of QuestieDB.
 
 - **Dungeon Quests** (`/qs dungeonpickups`) lists pickups across dungeons in your current city or zone, including known prerequisites. **Where to go** lists places with pickups you can take now. Click a quest to pin its starter. Optional arrival alerts announce a zone with available pickups. Coverage depends on database records with usable locations and dungeon associations.
-- **Zone Suggestions** (`/qs zonesuggestions`) ranks pickup zones by estimated quest XP plus required mob XP. Click a zone for its quests and click a quest to pin its pickup. **XP filters** lets you change minimum item drop chance, maximum estimated farming kills, required kills and travel minutes, and whether to exclude unknown drop rates or kill counts. A filtered-out prerequisite also removes dependent quests unless another prerequisite path is met. Shared kills in the same zone and prerequisite stage count once. Travel is a straight-line walking estimate. XP uses known quest rewards, mob levels, current character level and available objectives, with no rested, group, route or bonus assumptions. Unavailable data is flagged as partial.
+- **Auto Buffs** is a separate `QuestSharing_AutoBuffs` tool. Enable **Settings → Auto Buffs → Prepare buffs for selected players** (off by default). Selecting a living friendly player prepares a missing buff; click the **Buff:** button near the lower center or bind an unused key in the same Settings page. Each click casts once, out of combat only. Nothing casts merely from changing target.
+- **Buff configuration:** the page lists your learned targeted buffs. For each target class, enter a primary spell name from that list (or its spell ID) and optional comma-separated alternative names in priority order. Blank primary uses the caster's default; `none` disables that target class; blank alternatives means no fallback. Profiles are separate for each caster class. For example, a priest can set Mage primary to Power Word: Fortitude and alternatives to Divine Spirit, Shadow Protection. Spell names follow your client's language. Only learned, supported targeted buff families are offered; party buffs count as their single-target equivalents. Warrior shouts, hunter aspects, rogue poisons and shaman totems do not buff an arbitrary selected player, so those classes do not get invented target actions. Earth Shield appears only if learned. Your own paladin blessing and an existing Dampen/Amplify Magic are kept to avoid replacement loops. Unreadable aura data pauses suggestions. WoW controls mana, rank suitability, line of sight and cast success; native Forever verification is pending.
+- **Zone Suggestions** (`/qs zonesuggestions`) ranks pickup zones by estimated quest XP plus required mob XP. Click a zone for its quests and click a quest to pin its pickup. **XP filters** lets you change maximum estimated kills for item drops, required kills and travel minutes, and whether to exclude unknown drop rates or kill counts. Quests with unknown reward XP are always excluded; known zero XP remains valid. A filtered-out prerequisite also removes dependent quests unless another prerequisite path is met. Shared kills in the same zone and prerequisite stage count once. Travel is a straight-line walking estimate. XP uses known quest rewards, mob levels, current character level and available objectives, with no rested, group, route or bonus assumptions. Unavailable data is flagged as partial.
 
 ## Install
 
-Version 0.4.47 includes the core and 15 optional tools in one ZIP. Party Finder, Dungeon Quests, Zone Suggestions, Chat Visibility, and Action Bars are configured in Quest Sharing Settings.
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.47), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+Version 0.4.48 includes the core and 16 optional tools in one ZIP. Action Bars, Auto Buffs, Party Finder, Dungeon Quests, Zone Suggestions, and Chat Visibility are configured in Quest Sharing Settings.
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.48), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the
@@ -611,6 +615,7 @@ in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only wh
 | `QuestSharing_ActionBars` | Spell bars, utility row and combat swap | - |
 | `QuestSharing_ChatVisibility` | Hide and reopen chat | - |
 | `QuestSharing_DungeonPickups` | Dungeon quest pickups and destinations | QuestieDB |
+| `QuestSharing_AutoBuffs` | Missing friendly-player buffs with per-class alternatives and one-click casting | None |
 | `QuestSharing_ZoneSuggestions` | Filtered quest and mob XP rankings by zone | QuestieDB |
 | `QuestSharing` | **Core**: settings window, saved settings, minimap button, `/qs` commands, key binding names, diagnostics, shared helpers and data | - |
 | `QuestSharing_Sharing` | Quest sharing & party window, progress messages, party map pins, quest invitation, party friends | - |
