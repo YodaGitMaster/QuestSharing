@@ -197,7 +197,7 @@ def test_retired_features_are_absent_from_clean_install(style):
     saved = ("autoSortBags=true, fishingMap=true, fishingWaters={[1]={name='saved'}}, "
              "chatLock=true, aggroPlates=true, betaWaypointNavigation=true, betaControlTelemetry=true")
     with installed(style, WORLD, saved) as g:
-        assert len(list(g.eval("NS.MODULES").values())) == 15
+        assert len(list(g.eval("NS.MODULES").values())) == 16
         for module in ("combat", "dungeons", "rewards", "beta", "professions"):
             assert g.eval(f"NS.moduleById.{module}") is None
         for api in ("aggro", "chatLock", "dungeonQuests", "loot", "rewards", "betaNavigation",

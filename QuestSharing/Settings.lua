@@ -82,6 +82,7 @@ ns.settingTabs = {
     { id = "sharing", group = "Party", title = "Quest sharing", intro = "Offer your quests to party members, choose which updates go to party chat and look for people to quest with." },
     { id = "party", title = "Party window", intro = "Show who has each quest, choose what clicks do, and manage party friends." },
     { id = "finder", title = "Party finder", intro = "List your group in the game's party finder first; then the addon invites solo players who fit what you choose here. The minimap spyglass or the key below opens the picker." },
+    { id = "autoBuffs", title = "Auto Buffs", intro = "Select a friendly player to prepare a missing buff. Click the buff button or press its key to cast once. Pauses in combat. Profiles are separate for each caster class." },
     { id = "actionBars", title = "Action Bars", intro = "Set up the spell bars and utility row here. Changes to layout apply out of combat." },
     { id = "chatVisibility", title = "Chat Visibility", intro = "Hide or show your chat windows." },
     { id = "quick", title = "Quick chat", intro = "Send a saved message from a ring of choices. Set the key and edit messages below." },
@@ -130,15 +131,29 @@ end
 
 -- Every setting explains the visible result; choices also explain the selected value.
 ns.settingRows = {
+    { tab = "autoBuffs", kind = "bool", key = "autoBuffsEnabled", label = "Prepare buffs for selected players",
+      desc = "Show a cast button for a missing buff on your living friendly target. Each cast requires your click or keypress." },
+    { tab = "autoBuffs", kind = "key", which = "autoBuffs", label = "Buff cast key",
+      desc = "Choose an unused key. The same key casts the prepared buff; no action in combat." },
+    { tab = "autoBuffs", kind = "action", label = "Remove buff cast key", button = "Clear key",
+      desc = "Unbind the key used for the prepared buff without changing other key bindings.",
+      action = function() ns.setAutoBuffKey("NONE") end },
+    { tab = "autoBuffs", kind = "info", label = "Buff status", desc = "Shows the current buff choice or why no buff is prepared.", info = function() return ns.autoBuffs.status() end },
+    { tab = "autoBuffs", kind = "info", label = "Your learned target buffs", desc = "Copy names from this list into the class profiles below; the list updates when you learn spells.", info = function() return ns.autoBuffs.available() end },
+    { tab = "autoBuffs", kind = "info", label = "Classes without targeted buffs",
+      desc = "Only spells that can buff a selected friendly player are offered.",
+      info = function() return "Warrior shouts, hunter aspects, rogue poisons and shaman totems are not spells for an arbitrary selected player. Earth Shield is offered only if learned." end },
     { tab = "actionBars", kind = "bool", key = "actionBarsEnabled", label = "Use the Quest Sharing bar layout",
-      desc = "Arrange the native spell buttons and replace the utility row. Turn off to restore the original arrangement." },
+      desc = "Arrange the native bars and enable the custom layout. Turn off to restore the game layout." },
     { tab = "actionBars", kind = "info", label = "Layout status",
       info = function() return ns.actionBars.status() end },
     { tab = "actionBars", kind = "bool", key = "actionBarsCombatSwap", label = "Swap rows in combat",
-      desc = "Show spells in combat. Out of combat, show only the utility row." },
+      desc = "Show the main bar, health and power orbs, and compact XP in combat. Show Character and Spellbook while exploring. Enabled extra bars stay visible." },
     { tab = "actionBars", kind = "header", label = "Appearance" },
     actionBarNumber("Bar opacity (%)", function() return "actionBarsOpacity" end, 5, 100,
       "Lower the opacity to make the spell and utility rows more transparent."),
+    { tab = "actionBars", kind = "bool", key = "actionBarsCompactXP", label = "Compact experience bar",
+      desc = "Show a thin experience bar under the health orb in combat. With combat swap off, show it below the utility row." },
     { tab = "actionBars", kind = "bool", key = "actionBarsHideArt", label = "Hide decorative bar art" },
     { tab = "actionBars", kind = "bool", key = "actionBarsHideBorders", label = "Hide spell slot backgrounds and borders" },
     { tab = "actionBars", kind = "header", label = "Spell bars" },
@@ -154,7 +169,7 @@ ns.settingRows = {
     barNumber("Buttons per row (maximum)", "Columns", 1, 12, "The game provides up to 12 spell slots per bar."),
     barNumber("Button scale (%)", "Scale", 40, 160, "Resize the icons on this bar."),
     barNumber("Button spacing", "Gap", 0, 20, "Change the gap between buttons."),
-    barNumber("Horizontal position", "X", -2000, 2000, "Offset from the center of the screen. Negative moves left."),
+    barNumber("Horizontal position", "X", -2000, 2000, "The main bar stays centered when combat swap is on. Extra bars use this position in both modes."),
     barNumber("Vertical position", "Y", 0, 1200, "Height above the bottom of the screen."),
     { tab = "actionBars", kind = "header", label = "Utility row" },
     utilityNumber("Utility scale (%)", "Scale", 40, 160, "Resize the utility buttons."),
@@ -163,12 +178,18 @@ ns.settingRows = {
     utilityNumber("Utility vertical position", "Y", 0, 1200, "Height above the bottom of the screen."),
     { tab = "actionBars", kind = "bool", key = "actionBarsUtility1", label = "Character button" },
     { tab = "actionBars", kind = "bool", key = "actionBarsUtility2", label = "Spellbook button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility3", label = "Talents button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility4", label = "Quest log button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility5", label = "Guild button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility6", label = "Group finder button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility7", label = "Game menu button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility8", label = "Open All Bags button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility3", label = "Talents button",
+      inactive = function(d) return d.actionBarsCombatSwap end },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility4", label = "Quest log button",
+      inactive = function(d) return d.actionBarsCombatSwap end },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility5", label = "Guild button",
+      inactive = function(d) return d.actionBarsCombatSwap end },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility6", label = "Group finder button",
+      inactive = function(d) return d.actionBarsCombatSwap end },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility7", label = "Game menu button",
+      inactive = function(d) return d.actionBarsCombatSwap end },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility8", label = "Open All Bags button",
+      inactive = function(d) return d.actionBarsCombatSwap end },
     { tab = "chatVisibility", kind = "action", label = "Chat windows", button = "Hide / show",
       desc = "Toggle the chat windows for this session.",
       action = function() ns.chatVisibility.toggle() end },
@@ -178,9 +199,7 @@ ns.settingRows = {
       desc = "Show one notice per arrival in a zone with dungeon quests you can pick up now." },
     { tab = "zoneSuggestions", kind = "action", label = "Zone XP rankings", button = "Open rankings",
       action = function() ns.zoneSuggestions.open() end },
-    { tab = "zoneSuggestions", kind = "text", key = "zoneMinDrop", label = "Minimum drop chance (%)", clean = numericFilter("zoneMinDrop", 100),
-      desc = "Exclude required mob drops below this chance. 0 turns off this filter." },
-    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxFarm", label = "Maximum estimated farming kills", clean = numericFilter("zoneMaxFarm", 10000),
+    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxFarm", label = "Maximum kills for item drops", clean = numericFilter("zoneMaxFarm", 10000),
       desc = "Exclude quests with more estimated item-drop kills. 0 turns off this filter." },
     { tab = "zoneSuggestions", kind = "text", key = "zoneMaxKills", label = "Maximum required kills", clean = numericFilter("zoneMaxKills", 10000),
       desc = "Exclude quests with more explicitly required kills. 0 turns off this filter." },
@@ -519,6 +538,23 @@ do
     end
 end
 
+-- Per-target-class settings are stored separately for each casting class.
+for _, target in ipairs({{"WARRIOR", "Warrior"}, {"PALADIN", "Paladin"}, {"HUNTER", "Hunter"},
+    {"ROGUE", "Rogue"}, {"PRIEST", "Priest"}, {"SHAMAN", "Shaman"}, {"MAGE", "Mage"},
+    {"WARLOCK", "Warlock"}, {"DRUID", "Druid"}}) do
+    local token, label = target[1], target[2]
+    local function key(suffix)
+        if ns.autoBuffs then return ns.autoBuffs.key(token, suffix) end
+        return "autoBuff_UNKNOWN_" .. token .. "_" .. suffix
+    end
+    ns.settingRows[#ns.settingRows + 1] = {tab = "autoBuffs", kind = "text", label = label .. ": primary buff",
+        keyFor = function() return key("Primary") end, maxLetters = 100,
+        desc = "Enter a spell name from Your learned target buffs (or its spell ID). Blank uses the class default; none disables buffs for this target class."}
+    ns.settingRows[#ns.settingRows + 1] = {tab = "autoBuffs", kind = "text", label = label .. ": alternative buffs",
+        keyFor = function() return key("Alternatives") end, maxLetters = 300,
+        desc = "Optional comma-separated spell names, in order. Uses the first learned missing buff after the primary. Blank means no alternative. Your own paladin blessing is kept."}
+end
+
 for _, row in ipairs(ns.settingRows) do
     row.card = row.card == true or ((row.tab == "optional" or row.tab == "browser" or row.title ~= nil) and row.kind ~= "header")
 end
@@ -548,6 +584,7 @@ local function boolOn(row) if row.get then return row.get() and true or false en
 ns.settingOn = boolOn
 
 local function keyName(row)
+    if row and row.which == "autoBuffs" then return ns.autoBuffKeyName and ns.autoBuffKeyName() end
     if row and row.which == "item" then return ns.itemKeyName and ns.itemKeyName() end
     if row and row.which == "lfg" then return ns.lfgKeyName and ns.lfgKeyName() end
     return ns.quickKeyName and ns.quickKeyName()
@@ -771,7 +808,7 @@ local function stopCapture()
 end
 
 -- the tool (Modules.lua) each key belongs to: a key of a tool that is not loaded cannot be set
-local KEY_TOOL = { item = "items", lfg = "finder", quick = "quick" }
+local KEY_TOOL = { autoBuffs = "autoBuffs", item = "items", lfg = "finder", quick = "quick" }
 
 function ns.captureKey(which)
     local tool = KEY_TOOL[which or "quick"]
@@ -799,7 +836,8 @@ function ns.captureKeyPressed(key)
     if key ~= "ESCAPE" then
         local prefix = ((IsAltKeyDown and IsAltKeyDown()) and "ALT-" or "") .. ((IsControlKeyDown and IsControlKeyDown()) and "CTRL-" or "")
                     .. ((IsShiftKeyDown and IsShiftKeyDown()) and "SHIFT-" or "")
-        if W.captureFor == "item" then ns.setItemKey(prefix .. key)
+        if W.captureFor == "autoBuffs" then ns.setAutoBuffKey(prefix .. key)
+        elseif W.captureFor == "item" then ns.setItemKey(prefix .. key)
         elseif W.captureFor == "lfg" then ns.setLfgKey(prefix .. key)
         else ns.setQuickKey(prefix .. key) end
     end
@@ -1079,7 +1117,7 @@ local function textBox(r)
     b:SetScript("OnEditFocusLost", function(self) if self.rowIndex then ns.settingsText(self.rowIndex, self:GetText()) end end)
     b:SetScript("OnEscapePressed", function(self)
         local row = self.rowIndex and ns.settingRows[self.rowIndex]
-        if row then self:SetText(tostring(ns.db[row.key] or "")) end
+        if row then self:SetText(tostring(ns.db[rowKey(row)] or "")) end
         self:ClearFocus()
     end)
     r.edit = b

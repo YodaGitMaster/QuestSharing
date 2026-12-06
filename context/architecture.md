@@ -7,7 +7,7 @@ Last updated: 2026-12-06
 questsharing-retirement/
 ├── .gitignore                                        # Exclude caches and release output
 ├── bugs.txt                                          # User-provided v0.4.26 Stormwind diagnostic report
-├── build_release.py                                  # Allowlist build + verify of the install ZIP and release notes (--check, --force)
+├── build_release.py                                  # Verify allowlisted Lua, assets and release notes for the install ZIP
 ├── CHANGELOG.md                                      # Release history
 ├── companion/ # Archived Windows navigation companion source; excluded from addon ZIP (tuning.py: shared tunable values, saved to navigation_tuning.json)
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
@@ -24,7 +24,8 @@ questsharing-retirement/
 │   ├── algo-plan-2026-11-17.md                       # Planner algorithm tuning plan (streams E-opt/E-plan: stability, horizon, calibration, yards) with outcome
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
-│   ├── BUGS/                                         # Verified bug methodology and regressions (62 files, collapsed)
+│   ├── BUGS/                                         # Verified bug methodology and regressions (collapsed)
+│   │   ├── 2026-12-06-native-micro-menu-escapes-combat-holder.md # Stable native menu container during combat swap
 │   │   ├── 2026-11-24-auto-turnin-npc-list.md # NPC-list entry to safe automatic turn-in
 │   │   ├── 2026-11-24-split-release-omitted-tools.md # Missing install folders and extracted-flow regression methodology
 │   │   ├── 2026-11-23-navigation-f8-bag-binding.md # Mandatory key conflict and menu/refocus methodology
@@ -81,6 +82,9 @@ questsharing-retirement/
 │   ├── Settings.lua # Settings.lua: plain-language settings grouped by the thing the player wants to change.
 │   ├── Style.lua # Style.lua: one classic WoW menu look for every window of the addon (settings, Party quests, reports).
 │   └── TravelData.lua # Static world data for the map overlay (TravelMap.lua): dungeon entrances, boat / zeppelin / tram links and the
+├── QuestSharing_AutoBuffs/ # Opt-in friendly-player buff preparation and one-click casting
+│   ├── AutoBuffs.lua # Learned spell families, aura checks, caster/target profiles and secure cast button
+│   └── QuestSharing_AutoBuffs.toc # Optional addon metadata and core dependency
 ├── QuestSharing_Automation/ # Tool addon "Quest Sharing: Accept & turn in" (## Dependencies: QuestSharing)
 │   ├── QuestAutomation.lua # Optional quest dialog actions. Calls happen only in response to the game's own quest events.
 │   └── QuestSharing_Automation.toc # Addon metadata; lists this tool's files and depends on the core
@@ -91,11 +95,15 @@ questsharing-retirement/
 ├── QuestSharing_Finder/ # Tool addon "Quest Sharing: Party finder" (## Dependencies: QuestSharing)
 │   ├── LFGFinderUI.lua # Shared Party Finder window and tab navigation.
 │   ├── LFGInvite.lua # Activity search, browse response isolation and invite rules.
-│   ├── LFGPlayers.lua # Players tab rows, page navigation and on-click Who.
+│   ├── LFGPlayers.lua # Players tab rows, page navigation and Who chat input.
 │   └── QuestSharing_Finder.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_ActionBars/ # Opt-in native spell layout and utility row
-│   ├── ActionBars.lua # Native layout snapshots, secure visibility and utility buttons
-│   └── QuestSharing_ActionBars.toc # Optional addon load order
+├── QuestSharing_ActionBars/ # Opt-in spell bars and orb combat HUD
+│   ├── ActionBars.lua # Native layout and visibility, text shortcuts, compact XP
+│   ├── OrbGlass.tga # Original glass and bezel overlay
+│   ├── OrbLiquid.tga # Original tinted status-bar fill texture
+│   ├── OrbMask.tga # Circular alpha mask for the orb fill
+│   ├── PlayerHUD.lua # Masked native status bars and player health and power event handling
+│   └── QuestSharing_ActionBars.toc # Optional addon load order and texture manifest
 ├── QuestSharing_ChatVisibility/ # Optional in-game chat toggle
 │   ├── ChatVisibility.lua # Chat-edge arrow and native chat visibility snapshot
 │   └── QuestSharing_ChatVisibility.toc # Optional addon load order
@@ -212,6 +220,7 @@ questsharing-retirement/
 │   ├── test_ringtest.py # The ring test (/qs quick test): every slot of every ring is run and checked against what the game really did -
 │   ├── test_saved_lists.py # Saved QuestieDB ID lists (QuestSharingCache): a new session reads only the IDs a full scan kept, with the same
 │   ├── test_settings.py # Everything on by default, and the settings window.     python tests/test_settings.py
+│   ├── test_auto_buffs.py # Extracted-install class profiles, aura selection, combat and key binding contracts
 │   ├── test_spell_ranks.py # Real Lua spell-rank updates: learned ranks, normal bar pages and guarded cursor swaps.
 │   ├── test_stats.py # Shared, native item-stat conditions in both equipment explorer tabs.
 │   ├── test_team.py # Playing together without spam: "picked up a quest Anna has", where the quest items were, and the budget of aut
@@ -255,7 +264,11 @@ questsharing-retirement/
 ```
 <!-- /bpmn:file-tree -->
 
+Bug methodology: `context/BUGS/2026-12-06-zone-suggestions-xp-and-kill-count.md` records the current XP exclusion and count-filter regression checks.
+
 ## Flowchart
+
+The v0.4.47 install ZIP is available without authentication in the public `YodaGitMaster/QuestSharing` repository.
 
 ```mermaid
 flowchart LR
@@ -264,17 +277,21 @@ flowchart LR
     Finder --> Invite[LFGInvite.lua]
     Players --> Invite
     Invite --> LFG[C_LFGList]
-    Players --> Who[C_FriendList or native Who command]
+    Players --> Who[ChatFrameUtil.OpenChat or ChatFrame_OpenChat]
 ```
 
 ```mermaid
 flowchart LR
     Settings[Settings.lua Action Bars] --> Core[Core.lua ns.setSetting]
     Core --> Bar[ActionBars.lua]
-    Bar --> Native[MainActionBar and MultiBar frames]
+    Bar --> Native[MainActionBar and enabled MultiBar frames]
     Bar --> Utility[QuestSharingActionBarUtility]
+    Utility --> Text[Character and Spellbook text]
+    Bar --> HUD[PlayerHUD.lua]
+    HUD --> Orbs[Masked native player status bars]
+    Bar --> XP[QuestSharingCompactXP]
+    Bar --> Menu[Native MicroMenuContainer and PlayerFrame]
     Bar --> State[Secure visibility drivers]
-    Utility --> Bags[WoW Open All Bags action]
 ```
 
 
@@ -284,6 +301,8 @@ flowchart LR
     Controls --> Z[ZoneSuggestions.lua]
     D --> C[QuestCatalog.lua]
     Z --> C
+    Z --> Filter[evaluate: known reward XP and item-drop kill cap]
+    Filter --> Rank[rank: reachable prerequisite waves]
     C --> Q[Questie.lua / installed Forever QuestieDB]
     C --> W[DataWork.lua]
     D --> A[DungeonQuestData.lua]
@@ -292,7 +311,7 @@ flowchart LR
 ```
 
 
-### Install package coverage (v0.4.47)
+### Install package coverage (v0.4.48 local candidate)
 ```mermaid
 flowchart LR
     Builder[build_release.py: addon_dirs / plan] --> Zip[Core + 15 tool folders]
@@ -474,21 +493,36 @@ flowchart TD
     Panel --> Overlays[VendorMap search, QuestGuidance legend, U.box / Settings edit boxes]
 ```
 
+```mermaid
+flowchart LR
+    Settings[Settings.lua: Auto Buffs] --> B[AutoBuffs.lua]
+    Core[Core.lua: setSetting] --> B
+    Spellbook[Learned spellbook] --> B
+    Auras[C_UnitAuras / UnitBuff: target] --> B
+    B --> Button[QuestSharingAutoBuffButton: secure macro]
+    Click[Player click or bound key] --> Button
+    Button --> Cast[WoW: one friendly target buff outside combat]
+```
+
 ## Sequence diagrams
 
 ```mermaid
 sequenceDiagram
     participant Player
     participant Bar as ActionBars.lua
-    participant Native as Native action bars
+    participant Native as Native action bars and PlayerFrame
+    participant HUD as PlayerHUD.lua
     participant Secure as WoW visibility driver
-    Player->>Bar: Enable layout and change Settings
-    Bar->>Native: Snapshot and apply layout out of combat
-    Bar->>Secure: Register combat visibility
-    Secure->>Native: Show spell holders in combat
-    Secure->>Native: Hide spell holders out of combat
+    Player->>Bar: Enable layout and combat swap
+    Bar->>Native: Snapshot native frames, center main bar and place extra bars
+    Bar->>HUD: Build health and power orbs
+    Bar->>Secure: Register native frame, main bar, HUD and utility visibility
+    Secure->>HUD: Show orbs and compact XP only in combat
+    Secure->>Bar: Show main row in combat or text links while exploring
+    Note over Bar,Native: Enabled extra bars retain their configured positions in both modes
+    Native-->>HUD: Player health, max health and power events
     Player->>Bar: Disable layout
-    Bar->>Native: Restore snapshot and extra-bar settings
+    Bar->>Native: Restore frame snapshots, XP artwork and extra-bar settings
 ```
 
 
@@ -502,7 +536,8 @@ sequenceDiagram
     Tool->>Catalog: Get snapshot
     Catalog->>Provider: Enumerate quest IDs and project records in DataWork slices
     Catalog-->>Tool: Notify when snapshot is ready
-    Tool->>Tool: Build local pickup rows or rank filtered XP
+    Tool->>Tool: Exclude unknown reward XP and apply kill-count limits
+    Tool->>Tool: Build pickup rows or rank reachable prerequisite waves
     Game->>Tool: Click a quest
     Tool->>Catalog: Set a map waypoint at the pickup
 ```
@@ -648,7 +683,7 @@ sequenceDiagram
     participant UI as LFGFinderUI.lua / LFGPlayers.lua
     participant Search as LFGInvite.lua
     participant API as C_LFGList
-    participant Who as C_FriendList
+    participant Who as Native chat edit box
     Player->>UI: Open Players or click Search players
     UI->>Search: browse current listing
     Search->>API: Search activity category
@@ -656,13 +691,8 @@ sequenceDiagram
     Search-->>UI: Refresh named matching players and their areas
     opt Game leaves area blank
         Player->>UI: Click Who on a row
-        UI->>Who: SendWho for the character
-        alt Area available
-            Who-->>UI: WHO_LIST_UPDATE
-            UI-->>Player: Add area after character and realm match
-        else Addon call denied or unavailable
-            UI-->>Player: Prepare native Who command in chat
-        end
+        UI->>Who: Open the /who z- command with quoted name
+        Player->>Who: Press Enter to submit
     end
 ```
 ```mermaid
@@ -1059,7 +1089,39 @@ sequenceDiagram
 ### Catalogue open with saved QuestieDB ID lists (2026-11-19)
 
 
+```mermaid
+sequenceDiagram
+    participant Player
+    participant Buffs as AutoBuffs.lua
+    participant Game as WoW
+    Player->>Game: Select a friendly player
+    Game->>Buffs: PLAYER_TARGET_CHANGED / UNIT_AURA
+    Buffs->>Game: Read learned spells and target buffs outside combat
+    Buffs->>Buffs: Find missing primary or ordered alternative
+    Buffs->>Game: Prepare secure macro action
+    Player->>Game: Click button or press bound key
+    Game->>Game: Secure macro casts once, help/nodead/nocombat
+    Game->>Buffs: Aura change updates next choice
+    Game->>Game: Combat entry hides holder through secure driver
+```
+
 ## Class diagram
+
+```mermaid
+classDiagram
+    class ActionBars {
+        native snapshots
+        secure holders
+        compact XP
+    }
+    class PlayerHUD {
+        layout(parent, mainBar)
+        reset()
+        health status bar
+        power status bar
+    }
+    ActionBars --> PlayerHUD
+```
 
 ```mermaid
 classDiagram
@@ -1069,8 +1131,8 @@ classDiagram
     }
     class LFGPlayers {
         page
-        pending Who request
-        temporary area cache
+        search message
+        openWho(row)
     }
     class FinderPlayerRow {
         name
@@ -1610,4 +1672,30 @@ classDiagram
     QuestPlan --> PlannerStop : connected outing clusters
     QuestPlan --> PlannerStop : left-click selects and marks waypoint
     QuestPlan --> PlannerStop : right-click marks location with native waypoint
+```
+
+```mermaid
+classDiagram
+    class AutoBuffs {
+        +key(targetClass, suffix)
+        +available()
+        +refresh()
+        +settingChanged()
+    }
+    class BuffFamily {
+        +names group and single aura names
+        +castNames single target variants
+        +blessing boolean
+    }
+    class LearnedBuff {
+        +name localized string
+        +id learned spell ID
+    }
+    class BuffProfile {
+        +Primary localized name or ID
+        +Alternatives ordered comma list
+    }
+    AutoBuffs --> BuffProfile : caster and target class
+    AutoBuffs --> LearnedBuff : chooses missing
+    LearnedBuff --> BuffFamily
 ```

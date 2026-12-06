@@ -1,5 +1,18 @@
 # Insights
 
+## 2026-12-06 — Orb HUD compatibility
+- Forever allows tainted addon code to pass secret unit values directly to native status bar value and range setters. The orb renderer avoids Lua arithmetic on secret health or power. Unit event callbacks use the core signature of event name followed by unit.
+- The native PlayerSpellsUtil SpellBook tab opens the spellbook on Forever. Legacy clients can use ToggleSpellBook. Avoid routing through the talents micro button.
+
+## 2026-12-06 — Forever action bar transitions and tracking slots
+- MainActionBarMixin:OnShow calls MicroMenu:ResetMicroMenuPosition, which reparents MicroMenu to MicroMenuContainer. Wrapping the leaf only hides it until a native reset.
+- StatusTrackingBarManager distributes experience and reputation among tracked containers. The experience bar and current XP slot decorations can be hidden without taking over reputation.
+- Forever's Who filters interpret `z-` as zone and `n-` as name. The requested literal command may return no results when the value is a character name.
+
+## 2026-12-06 — Verifying the v0.4.47 release
+- The authenticated draft and published downloads matched the locally rebuilt ZIP and all tagged Git objects. Latest release metadata reported the same hash, one uploaded addon asset and the expected release notes. The remote README matched the isolated distribution checkout.
+- The spell-rank isolation test had checked Fishing on both mock clients. After the retirement, it verifies independence from Action Bars and passes all 56 checks.
+
 ## 2026-12-06 — Forever Party Finder player areas
 - Forever's search result player API can supply a name and area for each named group member. Read raw search results when available to include listings omitted by local search filters. Locations are area names and depend on what the client exposes.
 - Forever's FriendList API marks SendWho restricted and exposes an area through GetWhoInfo. A mock can check the row click, denial and result matching. Whether the live client accepts the click and returns an area requires a game test.
@@ -670,3 +683,11 @@
 - 2026-11-24 final reward clarification: user confirms2+rewardchoices. Pause is intentional and matches tests; choose reward manually and click Complete Quest. No reward-handler regression established; no further patch or build needed.
 
 - 2026-11-26 publication checks: full83/83suites pass; addon rebuilt to the exact corrected candidate hash177be9c4424d8a752526a0306207cdb8a39310b30d3fa353ff3f8a8e863db237. Only QuestAutomation.lua runtime differs from0.4.45; companion executable files remain identical. Version-matched companion hash0a29edfa4258360bd154588023af6bcec707a963f3200d3402371f912500bcc1.
+
+- 2026-12-06: evaluate() previously marked missing reward XP only after exclusion checks, admitting partial quests and prerequisite chains. Regression tests must distinguish nil from zero and run against extracted ZIP bytes.
+
+- 2026-12-06: Auto Buffs feasibility: Forever secure cast path is in https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua ; C_UnitAuras.GetAuraDataByIndex is RequiresUnitAuraAccess / SecretWhenUnitAuraRestricted. Target event handlers cannot perform unattended casts; clarify one-click alternative before implementing changed interaction.
+
+- 2026-12-06: Archived Aggro.lua reproducibly maps absent threat percentage to 0 via `tonumber(scaled) or 0`; existing test mock covers only supplied numbers. This establishes a missing-data display flaw, not the native API failure or installed version. Current release excludes Combat; await installed-version clarification before runtime edits.
+
+- 2026-12-06: Auto Buffs extracted-package checks cover all 81 Classic caster/target combinations, group-equivalent auras, unreadable aura failures, combat write deferral, per-caster settings, invalid targets, range/resource recovery, preservation of occupied/failed key bindings, independent module disable and mutually exclusive buff loops. All 16 modern/legacy scenarios pass. Native secure execution cannot be established by Lua mocks.

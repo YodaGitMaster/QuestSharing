@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Quest guide
 ## Notes: The quest route guide, its learned pace and the shared camps on the map. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.47
+## Version: 0.4.48
 ## Dependencies: QuestSharing
 
 QuestPlannerPath.lua

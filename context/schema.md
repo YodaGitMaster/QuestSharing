@@ -1,6 +1,15 @@
 # Schema
 Last updated: 2026-12-06
 
+## Orb HUD assets and state — 2026-12-06
+- `QuestSharing_ActionBars.toc` loads PlayerHUD.lua ahead of ActionBars.lua and declares its local `X-QuestSharing-Textures` list. The release builder accepts named flat-folder TGA assets and verifies their bytes alongside Lua files.
+- PlayerHUD holds one health status bar and one active power status bar. ActionBars owns secure holders and native frame snapshots. No SavedVariables additions. The existing Compact experience bar boolean controls whether the XP strip is visible in combat.
+
+## Action Bars and Who input — 2026-12-06
+- `actionBarsCompactXP` defaults true and controls the 160×3 strip while the Action Bars layout is enabled. `actionBarsCombatSwap` defaults true for new settings. Existing saved booleans are honored.
+- In combat swap, the main and extra spell row X coordinate is zero. Each Y is clamped above the previous enabled row's scaled height plus 4 UI units.
+- LFGPlayers keeps paging and search state. A manual Who click uses the row's name to fill the native chat edit box. The previous direct query state and area cache were removed.
+
 ## Party Finder Players — 2026-12-06
 - `ns.lfgInvite.playerResults(listing)` returns session rows with name, optional level and class, and optional area. Rows use the intersection with the active listing's activity IDs and include named members of matching results.
 - `ns.lfgPlayers` owns the visible page, pending Who request and a 90-second area cache keyed by normalized full name. No SavedVariables additions.
@@ -296,6 +305,11 @@ Last updated: 2026-12-06
 
 - 2026-11-26 release preparation: v0.4.46 source /tmp/questsharing-split-regressions; distribution /tmp/questsharing-distribution-0.4.46. Addon18folders/90files; companion11files including generatedVERSION.txt. Saved-variable and wire formats unchanged.
 
-- 2026-12-06: QuestCatalog snapshots QuestieDB questID -> plannerQuest projection plus raw AreaID. Dungeon rows relate questID to dungeon AreaID and normalized pickup UI map. Zone rankings carry questXP, mobXP, total and partial count. Saved controls: dungeonArrivalAlerts, zoneMinDrop, zoneMaxFarm, zoneMaxKills, zoneMaxTravel, zoneExcludeUnknown. Numeric zero disables a threshold.
+- 2026-12-06: QuestCatalog snapshots QuestieDB questID -> plannerQuest projection plus raw AreaID. Dungeon rows relate questID to dungeon AreaID and normalized pickup UI map. Zone rankings carry questXP, mobXP, total and partial count. Saved controls: dungeonArrivalAlerts, zoneMaxFarm, zoneMaxKills, zoneMaxTravel, zoneExcludeUnknown. Numeric zero disables a threshold.
 
 - 2026-12-06: Action Bars persists actionBarsEnabled, actionBarsCombatSwap, actionBarsSelected, opacity and art toggles, per-bar actionBar1..8 settings, and utility visibility/position/scale/gap. actionBarsNativeVisibility holds original Blizzard extra-bar flags while the custom layout is active. Frame snapshots stay in Lua memory.
+
+- 2026-12-06: Zone Suggestions requires known quest XP (zero is valid). `zoneMaxFarm` caps estimated item-drop kills; legacy `zoneMinDrop` is ignored, never converted from percent to kills.
+
+- 2026-12-06: Auto Buffs: `autoBuffsEnabled` boolean defaults false. Sparse saved keys `autoBuff_<CASTER_CLASS>_<TARGET_CLASS>_Primary` and `_Alternatives` are strings (localized spell names or IDs; alternatives comma-separated). Blank primary selects the class default, `none` disables the target class. No alternatives by default. `books[lowercaseLocalizedName]={name,id,family}` contains learned spellbook entries; family.names includes group equivalents. Key is a native `CLICK QuestSharingAutoBuffButton:LeftButton` binding; no default key. Secure macro uses `[@target,help,nodead,nocombat]`.
+- 2026-12-06: Reset settings deletes sparse `autoBuff_` class profile keys and disables Auto Buffs; native binding removal is separately available in Auto Buffs Settings.

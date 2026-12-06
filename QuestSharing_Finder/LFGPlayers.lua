@@ -4,94 +4,28 @@ local U, S, L = ns.optionalUI, ns.style, ns.lfgInvite
 local P = {}
 ns.lfgPlayers = P
 
-local PAGE_SIZE, WHO_TIMEOUT, WHO_GAP, AREA_LIFETIME = 9, 6, 3, 90
-local view, waiting, search, sentAt
-local areas = {}
+local PAGE_SIZE = 9
+local view, search
 
 local function shown()
     return view and view.window:IsShown() and view.pane:IsShown()
 end
 
-local function text(value)
-    if issecretvalue and issecretvalue(value) then return nil end
-    if type(value) == "string" and value:find("%S") then return value end
-end
-
-local function identity(name)
-    if not text(name) then return end
-    local character, realm = name:lower():match("^([^%-]+)%-?(.*)$")
-    if character then return character, realm:gsub("[%s%-]", "") end
-end
-
-local function samePlayer(wanted, name)
-    local player, realm = identity(name)
-    if player ~= wanted.character then return false end
-    local ownRealm = U.call(GetNormalizedRealmName) or U.call(GetRealmName)
-    ownRealm = text(ownRealm) and ownRealm:lower():gsub("[%s%-]", "") or ""
-    return (realm ~= "" and realm or ownRealm) == (wanted.realm ~= "" and wanted.realm or ownRealm)
-end
-
-local function finishWho(request, message)
-    if waiting ~= request then return end
-    waiting = nil
-    if request.route then U.call(request.route, false) end
-    view.message = message
-    P.refresh()
-end
-
-local function manualWho(name)
-    if ChatFrame_OpenChat then
-        ChatFrame_OpenChat("/who " .. name)
-        return "Press Enter in chat to look up " .. name .. "."
-    end
-    return "Type /who " .. name .. " in chat."
-end
-
-function P.who(row)
-    if not ns.db.enabled or not row or not row.name then return end
-    local character, realm = identity(row.name)
-    if not character or character:find('[%s"%c|]') then return end
-    if waiting then
-        view.message = "Waiting for Who to return " .. waiting.name .. "."
-    elseif sentAt and GetTime() - sentAt < WHO_GAP then
-        view.message = "Wait a moment before the next Who lookup."
+local function openWho(row)
+    if not ns.db.enabled or not row then return end
+    local name = row.name
+    if (issecretvalue and issecretvalue(name)) or type(name) ~= "string"
+        or not name:find("%S") or name:find('["%c|]') then return end
+    local command = '/who z-"' .. name .. '"'
+    local openChat = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+    if openChat then
+        openChat(command)
+        view.message = "Press Enter in chat to run Who."
     else
-        local F = C_FriendList
-        if F and F.SendWho and F.GetNumWhoResults and F.GetWhoInfo and not ns.isBlocked("lfgwho") then
-            local whoPanel = LFGWhoListFrame or WhoFrame
-            local alreadyOpen = whoPanel and U.call(whoPanel.IsVisible, whoPanel)
-            local request = {name = row.name, character = character, realm = realm,
-                route = not alreadyOpen and F.SetWhoToUi or nil}
-            waiting, sentAt = request, GetTime()
-            if request.route then U.call(request.route, true) end
-            view.message = "Looking up " .. row.name .. "…"
-            ns.trying("looking up a player's area", "lfgwho")
-            local ok, accepted = pcall(F.SendWho, 'n-"' .. character .. '"')
-            if not ok or accepted == false or ns.isBlocked("lfgwho") then finishWho(request, manualWho(row.name)); return end
-            ns.after(WHO_TIMEOUT, function()
-                if waiting == request then finishWho(request, "No area returned for " .. request.name .. ". You can retry Who.") end
-            end)
-        else
-            view.message = manualWho(row.name)
-        end
+        view.message = "Type " .. command .. " in chat."
     end
     P.refresh()
 end
-
-ns.on("WHO_LIST_UPDATE", function()
-    local request, F = waiting, C_FriendList
-    if not request or not F then return end
-    local count = math.min(50, tonumber((U.call(F.GetNumWhoResults))) or 0)
-    for i = 1, count do
-        local info = U.call(F.GetWhoInfo, i)
-        if type(info) == "table" and samePlayer(request, info.fullName) then
-            local area = text(info.area)
-            if area then areas[request.name:lower()] = {area = area, at = GetTime()} end
-            finishWho(request, area and (request.name .. " · " .. area) or ("Who returned no area for " .. request.name .. "."))
-            return
-        end
-    end
-end)
 
 function P.search()
     if not view then return end
@@ -129,8 +63,6 @@ function P.refresh()
     if not shown() then return end
     local listing = ns.db.enabled and L.listing()
     local entries = L.playerResults(listing)
-    local now = GetTime()
-    for name, saved in pairs(areas) do if now - saved.at >= AREA_LIFETIME then areas[name] = nil end end
     local pages = math.max(1, math.ceil(#entries / PAGE_SIZE))
     view.page = math.max(1, math.min(view.page, pages))
     view.heading:SetText(listing and ("Listed for: " .. listing.name) or "Register for an activity in the game's Party Finder.")
@@ -141,13 +73,11 @@ function P.refresh()
         local row = entries[(view.page - 1) * PAGE_SIZE + i]
         line.row = row
         if row then
-            local cached = areas[row.name:lower()]
-            local area = row.area or (cached and cached.area)
             local label = row.name .. (row.level and (" · " .. row.level) or "") .. (row.class and (" " .. row.class) or "")
             line.name:SetText(label)
-            line.area:SetText(area and (area .. (not row.area and " · Who" or "")) or "Area not reported")
+            line.area:SetText(row.area or "Area not reported")
             line.frame:Show()
-            if area then line.who:Hide() else line.who:Show() end
+            if row.area then line.who:Hide() else line.who:Show() end
         else line.frame:Hide() end
     end
 end
@@ -172,8 +102,8 @@ function P.build(win)
         frame:SetWidth(350)
         frame:SetHeight(30)
         local line = {frame = frame, name = U.text(frame, "", 2, 0, 282), area = U.text(frame, "", 2, 14, 282)}
-        line.who = S.button(frame, "Who", 60, function() P.who(line.row) end,
-            "Look up this player's area with WoW's Who search.")
+        line.who = S.button(frame, "Who", 60, function() openWho(line.row) end,
+            "Open a Who command in chat for this row.")
         line.who:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
         view.lines[i] = line
         frame:Hide()

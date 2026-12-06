@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.4.48
+- Added the optional Auto Buffs sub-addon: prepare learned missing buffs for selected friendly players, configure primaries and alternatives per target/caster class, and cast with one click or a chosen key out of combat.
+- Zone Suggestions excludes quests with unknown reward XP and replaces the minimum drop percentage with a maximum item-drop kill count.
+- Combat swap replaces the native player portrait with health and power orbs, a thin XP strip, and a centered main spell bar during combat. While exploring it shows Character and Spellbook as plain text. Enabled extra action bars stay visible in both modes.
+- The Party Finder Who button opens chat with `/who z-"Character Name"` ready for Enter.
+
+The ZIP contains the core and 16 optional addons. Enable the HUD under **Settings → Action Bars** using **Use the Quest Sharing bar layout** and **Swap rows in combat**.
+
+478 focused automated checks passed, including loading the addon from the ZIP. The broader Settings and module suites have the same failing tests as 0.4.47. Live WoW Forever testing is pending.
+
+
 ## 0.4.47
 - Added a Players tab inside Party Finder for matching listings, reported areas and click-to-lookup Who buttons.
 - Removed item-level tracking, sharing and filters from Party finder. Listing zones still inform the distance sort.

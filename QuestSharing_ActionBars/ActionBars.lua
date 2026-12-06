@@ -1,13 +1,14 @@
+local _, addon = ...
 local ns = QuestSharingNS
 ns.inModule("actionBars")
-local A, U = {}, ns.optionalUI
+local A, U, HUD = {}, ns.optionalUI, addon.playerHUD
 ns.actionBars = A
 
 local frames = {"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
     "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7"}
 local utilityItems = {
     {"Character", "CharacterMicroButton"},
-    {"Spellbook", "SpellbookMicroButton", "TalentMicroButton"},
+    {"Spellbook", "SpellbookMicroButton"},
     {"Talents", "TalentMicroButton"},
     {"Quests", "QuestLogMicroButton"},
     {"Guild", "GuildMicroButton", "SocialsMicroButton"},
@@ -19,9 +20,11 @@ local layoutFields = {"numRows", "numButtonsShowable", "isHorizontal", "addButto
     "buttonPadding", "hideBarArt", "visibility"}
 local barArt = {"EndCaps", "BorderArt", "ActionBarPageNumber", "Background", "LayoutArt", "LeftEndCap", "RightEndCap"}
 local snapshots, holders, rules = {}, {}, {}
-local utility, nativeUtility, auxiliary
+local utility, nativeUtility, auxiliary, experience, combatHUD, nativePlayer
+local compactXP, hideNativeXP, xpArtwork, xpHooks = false, false, {art = {}}, {}
 local queued, pending = false, false
 local special = "[petbattle][vehicleui][overridebar][possessbar]"
+local combatOnly = special .. " hide; [combat] show; hide"
 
 local function fighting()
     return InCombatLockdown and InCombatLockdown()
@@ -73,6 +76,99 @@ local function setArt(region, hide, old)
     end
 end
 
+local function setActive(frame, shown)
+    if frame:IsShown() ~= shown then
+        if shown then frame:Show() else frame:Hide() end
+    end
+end
+
+local function syncExperienceArtwork(container)
+    local index = StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum
+        and StatusTrackingBarInfo.BarsEnum.Experience
+    local bar = index and container.bars and container.bars[index]
+    if not bar then return end
+    setArt(bar, hideNativeXP, xpArtwork)
+    local hideFrame = hideNativeXP and container.shownBarIndex == index
+    setArt(container.BarFrameTexture, hideFrame, xpArtwork)
+    if container.HorizontalDividersPool then
+        for divider in container.HorizontalDividersPool:EnumerateActive() do
+            setArt(divider, hideFrame, xpArtwork)
+        end
+    end
+end
+
+local function refreshExperience()
+    if not compactXP then return end
+    local maximum, earned = U.call(UnitXPMax, "player"), U.call(UnitXP, "player")
+    local canShow = GameRulesUtil and U.call(GameRulesUtil.CanShowExperienceBar)
+    local show = type(maximum) == "number" and maximum > 0 and type(earned) == "number"
+        and canShow ~= false and not U.call(IsXPUserDisabled)
+    if show then
+        local portion = math.max(0, math.min(1, earned / maximum))
+        experience.fill:SetWidth(math.max(1, experience:GetWidth() * portion))
+        setActive(experience.fill, portion > 0)
+    end
+    setActive(experience, show)
+end
+
+local function restoreExperience()
+    compactXP, hideNativeXP = false, false
+    if experience then experience:Hide() end
+    for region, alpha in pairs(xpArtwork.art) do region:SetAlpha(alpha) end
+    xpArtwork.art = {}
+end
+
+local function layoutExperience(health)
+    local swap = ns.db.actionBarsCombatSwap
+    compactXP = ns.db.actionBarsCompactXP and UnitXP and UnitXPMax and true or false
+    hideNativeXP = swap or compactXP
+    if not hideNativeXP then
+        restoreExperience()
+        return
+    end
+    setArt(MainMenuExpBar, true, xpArtwork)
+    local manager = StatusTrackingBarManager
+    for _, container in ipairs(manager and manager.barContainers or {}) do
+        syncExperienceArtwork(container)
+        if hooksecurefunc and not xpHooks[container] then
+            -- Tracking slots can switch between XP and other progress bars.
+            for _, method in ipairs({"ApplyPendingBarToShow", "UpdateDividers"}) do
+                if container[method] then hooksecurefunc(container, method, syncExperienceArtwork) end
+            end
+            xpHooks[container] = true
+        end
+    end
+    if not compactXP then
+        if experience then experience:Hide() end
+        return
+    end
+    local parent = swap and combatHUD or utility
+    if not experience then
+        experience = CreateFrame("Frame", "QuestSharingCompactXP", parent)
+        experience:SetHeight(3)
+        local track = experience:CreateTexture(nil, "BACKGROUND")
+        track:SetAllPoints()
+        track:SetColorTexture(0.04, 0.04, 0.06, 0.85)
+        experience.fill = experience:CreateTexture(nil, "ARTWORK")
+        experience.fill:SetPoint("TOPLEFT")
+        experience.fill:SetPoint("BOTTOMLEFT")
+        experience.fill:SetColorTexture(0.93, 0.69, 0.27, 1)
+    end
+    if experience:GetParent() ~= parent then experience:SetParent(parent) end
+    experience:ClearAllPoints()
+    if health then
+        experience:SetWidth(health:GetWidth())
+        experience:SetPoint("TOPLEFT", health, "BOTTOMLEFT", 0, -4)
+    elseif swap then
+        experience:SetWidth(72)
+        experience:SetPoint("TOPLEFT", MainActionBar, "BOTTOMLEFT", 0, -4)
+    else
+        experience:SetWidth(160)
+        experience:SetPoint("TOP", utility, "BOTTOM", 0, -5)
+    end
+    refreshExperience()
+end
+
 local function grid(frame)
     frame:UpdateShownButtons()
     frame:UpdateGridLayout()
@@ -90,13 +186,9 @@ local function placeNative(frame, holder)
     restorePoints(frame, {{"BOTTOM", holder, "BOTTOM", 0, 0}})
 end
 
-local function setActive(frame, shown)
-    if frame:IsShown() ~= shown then
-        if shown then frame:Show() else frame:Hide() end
-    end
-end
-
 local function reset(preserveVisibility)
+    HUD.reset()
+    restoreExperience()
     for frame, old in pairs(snapshots) do
         frame:SetParent(old.parent)
         restorePoints(frame, old.points)
@@ -176,8 +268,14 @@ local function layoutSpell(frame, index)
         return
     end
     holder:ClearAllPoints()
-    holder:SetPoint("BOTTOM", UIParent, "BOTTOM", value(key .. "X", 0, -2000, 2000),
-        value(key .. "Y", 42 + (index - 1) * 42, 0, 1200))
+    local x = value(key .. "X", 0, -2000, 2000)
+    local y = value(key .. "Y", 42 + (index - 1) * 42, 0, 1200)
+    local swapMainBar = index == 1 and d.actionBarsCombatSwap
+    if swapMainBar then
+        x = 0
+        y = math.max(y, 10)
+    end
+    holder:SetPoint("BOTTOM", UIParent, "BOTTOM", x, y)
     local rows = value(key .. "Rows", 1, 1, 12)
     local columns = value(key .. "Columns", 12, 1, 12)
     local count = math.min(#(frame.actionButtons or {}), math.floor(rows) * math.floor(columns))
@@ -198,7 +296,7 @@ local function layoutSpell(frame, index)
     end
     setActive(frame, true)
     if frame.UpdateVisibility then frame:UpdateVisibility() end
-    setRule(holder, d.actionBarsCombatSwap and (special .. "[combat] show; hide") or "show")
+    setRule(holder, swapMainBar and (special .. "[combat] show; hide") or "show")
 end
 
 local function layoutAuxiliary()
@@ -215,15 +313,50 @@ local function layoutAuxiliary()
     setRule(auxiliary, ns.db.actionBarsCombatSwap and (special .. "[combat] show; hide") or "show")
 end
 
-local function utilityAction(item)
-    if fighting() and ns.db.actionBarsCombatSwap then return end
-    if item[1] == "Bags" then
-        local toggle = ToggleAllBags or (C_Container and C_Container.ToggleAllBags)
-        if toggle then toggle() end
+local function layoutPlayer()
+    if not ns.db.actionBarsCombatSwap then
+        HUD.reset()
+        if combatHUD then setRule(combatHUD, "hide") end
+        local old = PlayerFrame and snapshots[PlayerFrame]
+        if old then
+            PlayerFrame:SetParent(old.parent)
+            restorePoints(PlayerFrame, old.points)
+            snapshots[PlayerFrame] = nil
+        end
+        if nativePlayer then setRule(nativePlayer, "hide") end
         return
     end
+    if not combatHUD then
+        combatHUD = CreateFrame("Frame", "QuestSharingCombatHUD", UIParent, "SecureHandlerStateTemplate")
+    end
+    local health = HUD.layout(combatHUD, MainActionBar)
+    setRule(combatHUD, combatOnly)
+    if health and PlayerFrame then
+        if not nativePlayer then
+            nativePlayer = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+        end
+        remember(PlayerFrame)
+        if PlayerFrame:GetParent() ~= nativePlayer then PlayerFrame:SetParent(nativePlayer) end
+        setRule(nativePlayer, special .. " show; hide")
+    end
+    return health
+end
+
+local function utilityCommand(item)
+    if item[1] == "Character" and ToggleCharacter then
+        return ToggleCharacter, "PaperDollFrame"
+    elseif item[1] == "Spellbook" then
+        local spells = PlayerSpellsUtil
+        if spells and spells.TogglePlayerSpellsFrame and spells.FrameTabs and spells.FrameTabs.SpellBook then
+            return spells.TogglePlayerSpellsFrame, spells.FrameTabs.SpellBook
+        elseif ToggleSpellBook then
+            return ToggleSpellBook, BOOKTYPE_SPELL or "spell"
+        end
+    elseif item[1] == "Bags" then
+        return ToggleAllBags or (C_Container and C_Container.ToggleAllBags)
+    end
     local button = _G[item[2]] or (item[3] and _G[item[3]])
-    if button and button.Click then button:Click() end
+    if button then return button.Click, button end
 end
 
 local function layoutUtility()
@@ -238,31 +371,32 @@ local function layoutUtility()
             button:SetWidth(math.max(48, #label * 7 + 12))
             button:SetHeight(24)
             button:RegisterForClicks("LeftButtonUp")
-            local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            local text = button:CreateFontString(nil, "OVERLAY", i <= 2 and "GameFontHighlight" or "GameFontNormal")
             text:SetPoint("CENTER")
             text:SetText(label)
-            button:SetScript("OnClick", function() utilityAction(item) end)
+            button:SetScript("OnClick", function()
+                if fighting() and ns.db.actionBarsCombatSwap then return end
+                local command, argument = utilityCommand(item)
+                if not command then return end
+                if argument ~= nil then command(argument) else command() end
+            end)
             utility.buttons[i] = button
         end
     end
     if not nativeUtility then
         nativeUtility = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
     end
-    for _, name in ipairs({"MicroMenu", "BagsBar"}) do
-        local frame = _G[name]
-        if frame then
-            remember(frame)
-            -- Keep the native anchors so vehicle and other special layouts still use them.
-            if frame:GetParent() ~= nativeUtility then frame:SetParent(nativeUtility) end
-        end
+    -- The native main action bar resets MicroMenu's parent when it appears.
+    for _, frame in pairs({MicroMenuContainer or MicroMenu, BagsBar}) do
+        remember(frame)
+        if frame:GetParent() ~= nativeUtility then frame:SetParent(nativeUtility) end
     end
     setRule(nativeUtility, special .. " show; hide")
     local width, gap = 0, value("actionBarsUtilityGap", 4, 0, 20)
     for i, item in ipairs(utilityItems) do
         local button = utility.buttons[i]
-        local exists = item[1] == "Bags" and (ToggleAllBags or (C_Container and C_Container.ToggleAllBags))
-            or (item[2] and (_G[item[2]] or (item[3] and _G[item[3]])))
-        local show = exists and ns.db["actionBarsUtility" .. i]
+        local show = ns.db["actionBarsUtility" .. i] and (not ns.db.actionBarsCombatSwap or i <= 2)
+            and utilityCommand(item)
         button:ClearAllPoints()
         if show then
             button:SetPoint("LEFT", utility, "LEFT", width, 0)
@@ -299,6 +433,8 @@ local function apply()
     syncNativeBarFlags(false)
     layoutAuxiliary()
     layoutUtility()
+    local health = layoutPlayer()
+    layoutExperience(health)
 end
 
 function A.schedule()
@@ -320,6 +456,11 @@ for _, event in ipairs({"PLAYER_ENTERING_WORLD", "SETTINGS_LOADED", "EDIT_MODE_L
     "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_POSSESS_BAR", "ACTIONBAR_PAGE_CHANGED", "PLAYER_REGEN_ENABLED",
     "PET_BATTLE_OPENING_START", "PET_BATTLE_CLOSE"}) do
     ns.on(event, A.schedule)
+end
+
+for _, event in ipairs({"PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_LEVEL_CHANGED", "PLAYER_MAX_LEVEL_UPDATE",
+    "ENABLE_XP_GAIN", "DISABLE_XP_GAIN"}) do
+    ns.on(event, refreshExperience)
 end
 
 ns.on("PLAYER_LOGIN", function()

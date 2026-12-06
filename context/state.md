@@ -1,6 +1,37 @@
 # State
 Last updated: 2026-12-06
 
+## Orb combat HUD implemented — 2026-12-06
+- In Settings > Action Bars, enable the Quest Sharing layout with Swap rows in combat. Combat shows the centered main spell row, a health orb, a mana or active power orb, and optional compact XP below health. Exploring shows Character and Spellbook as plain clickable text. Enabled extra action bars retain their configured positions and remain visible in both modes.
+- A secure holder hides the native PlayerFrame during regular use of the swap. Native vehicles and Edit Mode retain their game layouts. Switching off combat swap restores the native player frame and full utility controls.
+- Built the local 0.4.48 ZIP. It has 16 addon folders, 71 files, and SHA256 `71f199a7754b58d76ff26804af6fcdf050dd463a6a4d1481724060597aa13fcb`. All 462 checks across nine focused suites passed. ZIP CRC, source bytes, 51 Lua 5.1 chunks and three original TGA textures verified. Live WoW Forever testing and publication are pending.
+
+
+## Threat numbers always zero — investigation — 2026-12-06
+- User reports threat number above mobs always 0; installed version and whether targeted/attacking remain unknown; clarification requested.
+- Active v0.4.47/v0.4.48 source excludes Fight tools. Only implementation is archived `questsharing-retirement/retired/QuestSharing_Combat/Aggro.lua`; do not restore a retired feature implicitly.
+- Isolated Lua 5.1 reproduction against actual archived file: missing UnitDetailedThreatSituation returns -> 0; valid zero -> 0; valid 35 -> 35; tanking -> 100. `tonumber(scaled) or 0` conflates missing data with zero; native cause unverified.
+- Next: identify installed source/version and targeted combat behavior; preserve unknown separately from zero if correcting that version, then verify events and nameplate reuse. No runtime changes or release.
+
+## Orb HUD concept — 2026-12-06
+- User approved the layout summary and requested an image preview. Generated a side-by-side concept with a red health orb, blue mana orb, thin gold XP bar below health, and a centered spell row in combat. The spell row is absent while exploring.
+- Refined the preview so Character and Spellbook are the only exploration buttons. The orbs and XP appear in both panels, with spells in combat only.
+- Latest mockup revision. Enabled extra action bars stay visible in both modes. The health and mana orbs, main spell row, and small XP strip under health appear in combat. Exploring shows Character and Spellbook as clickable text without a visible button frame or icon. The extra bar at right is illustrative.
+- Preview only. The generated woodland, icons and HUD are illustrative. No addon implementation was requested in this work block.
+
+## Compact XP and combat rows, manual Who — 2026-12-06
+- Local 0.4.48 adds a 160 by 3 UI-unit XP strip under the utility row. Its option defaults on when the Quest Sharing Action Bars layout is enabled. The native tracking slot's other progress bars remain available.
+- Combat swap stacks enabled main and extra spell bars at bottom center with a minimum gap. Native menu hiding uses the stable MicroMenuContainer when present. Layout writes and restoration defer in combat. Combat swap defaults on for new settings and continues to honor existing saved choices.
+- Party Finder's Who button fills chat with the requested `/who z-"Player Name"` and leaves submission to Enter. WoW uses the quoted value as a zone filter. Listed areas continue to come from C_LFGList.
+- Local ZIP has 16 addon folders, 67 files, SHA256 `fe45c78818328e1159e195a5cc4a76b9aca9ca3a138c63b0bc9701e802223f50`. All 460 checks across nine focused suites passed. ZIP CRC, source bytes and 50 Lua 5.1 chunks verified. Live WoW unverified. Published 0.4.47 asset still matches its original hash.
+
+## Release v0.4.47 — Published and verified — 2026-12-06
+- Latest stable: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.47. Published privately, then made public on explicit confirmation. Anonymous latest-release lookup and ZIP download succeeded and the ZIP matches the verified build.
+- Source tag commit `96265e078b0ae7d183a9e422ded6d66eb1fd7778`, annotated tag `11128595486329075a3981880a7b876c49ee7258`. README-only main `8b5688f78c130fc53d4477227d0dfb1e709d7685`. Authenticated remote refs and latest release metadata verified.
+- Addon ZIP: 16 folders, 67 files, 317554 bytes, SHA256 `04ab5894453888a1e42ae3c470b2bae1d1db3a7a4ce6bc1bd7cf84a89a5a5b21`. Draft and published downloads match the candidate and tagged source bytes. No current Windows companion asset because the Beta tool was retired.
+- 460 checks across nine focused suites passed. All 50 packaged Lua files compile in Lua 5.1. Live WoW Forever testing is pending.
+- Isolated working copies and verification files live in `/tmp/questsharing-0.4.47-release.Hfl0PC`. The historical local main was preserved.
+
 ## Party Finder Players tab — 2026-12-06
 - The existing Quest Sharing Party Finder window has Invite setup and Players tabs. Players searches for the activities in the current listing and shows each named player returned by WoW, including members of listed groups. Same finder addon and minimap entry.
 - Shows the reported area when available. Who on a row attempts an exact character lookup on click and fills the area when returned. If the call is blocked or unavailable, the addon fills the chat box with the native command.
@@ -600,3 +631,26 @@ Last updated: 2026-12-06
 - Verified code: Session preserves stop instructions across idle polls; Diagnostic starts a new check and changes status, so request Copy diagnostic directly immediately after stop. Report requested asynchronously; not received yet.
 - Root cause NOT established; native symptom NOT reproduced. Could be an armed scan/waypoint wait or a guard stop; do not choose a fix from timing alone. Reviewed navigate.Controller/Session and recovery.Recovery plus prior stop-message/strip/corner bug reports. No runtime edits/release this turn.
 - Next: read pasted report Status, Vision, Setup, phase, packet/context and focus; reproduce that exact path in a regression fixture before changing code. Preserve all existing releases and historical root checkout.
+
+## Zone Suggestions filters — 2026-12-06
+- Exclude unknown reward XP before prerequisite reachability; preserve known zero XP.
+- Removed percentage control/row display; existing zoneMaxFarm is now Maximum kills for item drops. Legacy zoneMinDrop is ignored.
+- Extracted-install suggestion scenarios 6/6 and release flows 32/32 pass on modern/classic mocks. Live WoW unverified; local candidate only.
+- Local ZIP rebuilt: `dist/QuestSharing-0.4.48.zip`, 16 folders / 67 files, SHA256 `b1ad5c61449e88c1e574565a5052b0055ff93f2f7f7c3183b9193554f2d7c670`. CRC/source-byte comparison and all 50 Lua 5.1 chunks pass. Builder used --allow-skip because local tags stop at 0.4.46 while published 0.4.47 is recorded above. No publication.
+
+## Auto Buffs feasibility — 2026-12-06
+- User requests a separate addon that buffs selected players, per-class configuration and alternatives when a buff is present.
+- Checked Modules.lua, Settings.lua, Core.lua, secure quest-item buttons and Forever SecureTemplates.lua / UnitAuraDocumentation.lua / SpellBookDocumentation.lua.
+- Selecting a target alone cannot cast through ordinary addon events. Proposed automatic missing-buff selection plus a real secure-button click per cast; asked user whether this revised interaction is acceptable, answer pending.
+- Planned configuration: learned caster buffs, primary and ordered alternatives per target class; explicit empty state for classes with no suitable target buffs. Restricted aura data/combat changes must be handled without treating unreadable auras as missing.
+- No runtime files changed for this request. Next: obtain interaction preference, then implement module, settings, secure button and focused extracted-install tests; update live architecture with actual implementation.
+
+## Auto Buffs implementation — 2026-12-06
+- User approved automatic missing-buff choice with a real click/key per cast.
+- Added QuestSharing_AutoBuffs, registered Tools/Settings, opt-in autoBuffsEnabled=false. Secure macro button targets living friendly players with nocombat; secure parent driver hides it in combat. No event-driven casts or protected writes in combat.
+- Settings list learned supported buffs and primary/ordered alternatives for all nine Classic target classes, separated by caster class. Blank primary=class default; none=disabled; blank alternatives=no fallback. Spell names or IDs, comma-separated alternatives.
+- Catalogue: Mage Intellect/Dampen/Amplify; Priest Fortitude/Spirit/Shadow Protection/Fear Ward; Druid Mark/Thorns; Paladin six blessing families; Warlock Breath/detection variants; Shaman Earth Shield if learned; Warrior/Hunter/Rogue have no arbitrary-player target buffs. Party equivalents recognized, own blessings and opposite magic buffs kept, unreadable auras pause, range/resource polling retries outside combat.
+- Auto Buffs 16/16, extracted-install flows 32/32, suggestions 6/6, Spell Ranks 56/56 passed on modern/legacy mocks. Native WoW casting remains unverified. Local 0.4.48 only; no publication.
+- Final local Auto Buffs package: 17 addon folders / 73 files, SHA256 `a8ce374c25e098dad78d78f39d9133cbbb0c7e017fa4dda94de7abcda8a03ed6`. CRC and source-byte comparison pass; all 52 Lua 5.1 chunks compile. Other concurrent Action Bars/HUD work was preserved in this shared candidate.
+- Broad legacy checks: Settings 75/97 and module suite 7 failures; reconstructed pre-Auto-Buffs comparison reproduces identical failing test names. Failures include retired module references, fixed old tab/tool lists and dynamic Action Bars keys. Comparison source/logs: `/var/folders/6v/173mt0555wsf7d7crj3w0p3h0000gn/T/qs-pre-autobuffs-rus_1uvn`. Follow-up: update stale Settings/module assertions separately; no new broad-suite failures from this feature.
+- Reset settings also clears sparse class buff profiles. User next: install all folders from local ZIP, enable Settings > Auto Buffs, configure learned spell names and optional free key, verify actual casts and aura updates in Forever. No push/publication performed.

@@ -1,8 +1,10 @@
 ## Interface: 16001
 ## Title: Quest Sharing: Action Bars
-## Notes: Configure native spell bars and a compact utility row from Quest Sharing settings.
+## Notes: Configure native spell bars and the combat HUD from Quest Sharing settings.
 ## Author: YodaGitMaster
-## Version: 0.4.47
+## Version: 0.4.48
 ## Dependencies: QuestSharing
+## X-QuestSharing-Textures: OrbMask.tga OrbGlass.tga OrbLiquid.tga
 
+PlayerHUD.lua
 ActionBars.lua

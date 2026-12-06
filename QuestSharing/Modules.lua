@@ -14,6 +14,9 @@ local ADDON, ns = ...
 -- id, the AddOns list folder, its title (the AddOns list shows "Quest Sharing: <title>"), what it covers,
 -- the switches the Tools page links to, its /qs commands
 ns.MODULES = {
+    { id = "autoBuffs", addon = "QuestSharing_AutoBuffs", title = "Auto Buffs",
+      switches = { "autoBuffsEnabled" },
+      desc = "Prepare missing buffs for friendly players, with per-class alternatives and one-click casting out of combat." },
     { id = "actionBars", addon = "QuestSharing_ActionBars", title = "Action Bars",
       switches = { "actionBarsEnabled" }, commands = { "actionbars" },
       desc = "Configure native spell rows, a small utility row and an optional combat swap." },
@@ -68,7 +71,7 @@ ns.MODULES = {
 }
 
 -- settings rows / tabs that belong to one tool (Settings.lua dims them while it is not loaded)
-ns.MODULE_TABS = { actionBars = "actionBars", chatVisibility = "chatVisibility", dungeonPickups = "dungeonPickups", zoneSuggestions = "zoneSuggestions", objectives = "markers", tracker = "tracker", dialogs = "automation",
+ns.MODULE_TABS = { autoBuffs = "autoBuffs", actionBars = "actionBars", chatVisibility = "chatVisibility", dungeonPickups = "dungeonPickups", zoneSuggestions = "zoneSuggestions", objectives = "markers", tracker = "tracker", dialogs = "automation",
                    items = "items", bags = "bags", sharing = "sharing", party = "sharing", finder = "finder",
                    quick = "quick", maps = "maps", guide = "guide" }
 ns.MODULE_KEYS = { itemSources = "items", vendorSearch = "maps",

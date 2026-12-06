@@ -13,7 +13,8 @@ BINDING_NAME_QUESTSHARING_LFGSCAN = "Party finder: search and invite"
 
 ns.defaults = {
     actionBarsEnabled = false,
-    actionBarsCombatSwap = false,
+    actionBarsCombatSwap = true,
+    actionBarsCompactXP = true,
     actionBarsHideArt = true,
     actionBarsHideBorders = true,
     actionBarsOpacity = 85,
@@ -23,7 +24,6 @@ ns.defaults = {
     actionBarsUtilityScale = 90,
     actionBarsUtilityGap = 4,
     dungeonArrivalAlerts = false,
-    zoneMinDrop = 0,
     zoneMaxFarm = 0,
     zoneMaxKills = 0,
     zoneMaxTravel = 0,
@@ -57,6 +57,7 @@ ns.defaults = {
     nearCount = 5,      -- how many quests the tracker keeps while "near" is on
     nearPause = 10,     -- seconds the tracker and the pin leave your choice alone after you change the tracker yourself
     nearMode = "auto",  -- "auto" (distance if the client can measure it, else zone), "distance" or "zone"
+    autoBuffsEnabled = false, -- opt-in: prepare missing target buffs for one-click casting
     autoSpellRanks = false, -- opt-in: highest learned ranks on existing player spell buttons
     itemSources = false, -- opt-in: QuestieDB source hints on item tooltips
     vendorSearch = false, -- opt-in: vendor search on the world map
@@ -469,9 +470,10 @@ function ns.setSetting(key, value)
         if ns.actionBars and (key == "enabled" or (type(key) == "string" and key:match("^actionBar") and key ~= "actionBarsSelected")) then
             ns.actionBars.schedule()
         end
+        if ns.autoBuffs and (key == "enabled" or (type(key) == "string" and key:match("^autoBuff"))) then ns.autoBuffs.settingChanged() end
         if key == "enabled" and ns.chatVisibility then ns.chatVisibility.enabledChanged() end
         if ns.dungeonPickups and (key == "enabled" or key == "dungeonArrivalAlerts") then ns.dungeonPickups.refresh() end
-        if ns.zoneSuggestions and (key == "enabled" or key == "zoneMinDrop" or key == "zoneMaxFarm"
+        if ns.zoneSuggestions and (key == "enabled" or key == "zoneMaxFarm"
             or key == "zoneMaxKills" or key == "zoneMaxTravel" or key == "zoneExcludeUnknown") then
             ns.zoneSuggestions.invalidate()
         end
@@ -517,6 +519,7 @@ function ns.resetSettings()
     for k, v in pairs(ns.defaults) do
         if k ~= "dbVersion" and ns.db[k] ~= v then ns.setSetting(k, v) end
     end
+    if ns.autoBuffs then ns.autoBuffs.resetProfiles() end
     ns.db.panelPos, ns.db.panelCollapsed = nil, nil
     if ns.resetPanelPosition then ns.resetPanelPosition(true) end
     if ns.defaultQuickItems then ns.db.quickItems = ns.defaultQuickItems() end

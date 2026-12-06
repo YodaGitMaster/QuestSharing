@@ -6,7 +6,7 @@ GROUP_AND_WHO = r'''
 LISTED[11].player.areaName = "Westfall"
 LISTED[40] = { numMembers=2, leaderName="Pair", activityIDs={101}, members={
     {name="Pair", level=19, className="Priest", areaName="Elwynn Forest"},
-    {name="Peer-Remote", level=18, className="Warrior"},
+    {name="Peer Example-Remote", level=18, className="Warrior"},
 } }
 local solo = C_LFGList.GetSearchResultPlayerInfo
 C_LFGList.GetSearchResultPlayerInfo = function(id, index)
@@ -16,13 +16,10 @@ C_LFGList.GetSearchResultPlayerInfo = function(id, index)
 end
 C_LFGList.GetSearchResults = C_LFGList.GetFilteredSearchResults
 C_LFGList.GetFilteredSearchResults = function() return 1, {11} end
-WHO_CALLS, WHO_ROWS = {}, {}
-function GetNormalizedRealmName() return "Home" end
+WHO_CALLS = {}
 C_FriendList = C_FriendList or {}
 C_FriendList.SendWho = function(query) WHO_CALLS[#WHO_CALLS + 1] = query end
 C_FriendList.SetWhoToUi = function(toggle) WHO_TO_UI = toggle end
-C_FriendList.GetNumWhoResults = function() return #WHO_ROWS end
-C_FriendList.GetWhoInfo = function(index) return WHO_ROWS[index] end
 
 function PLAYER_ROW(name)
     local w = NS.lfgFinder._window()
@@ -43,7 +40,7 @@ def test_browse_shows_all_matching_members_in_the_finder(style):
             assert(PLAYER_ROW("Lia").area:GetText()=="Westfall")
             assert(not PLAYER_ROW("Lia").who:IsShown())
             assert(PLAYER_ROW("Bram") and PLAYER_ROW("Kel"))
-            assert(PLAYER_ROW("Pair") and PLAYER_ROW("Peer-Remote"))
+            assert(PLAYER_ROW("Pair") and PLAYER_ROW("Peer Example-Remote"))
             assert(not PLAYER_ROW("Ann") and not PLAYER_ROW("Old"))
         """)
         g.fire("LFG_LIST_SEARCH_RESULT_UPDATED", 11)
@@ -54,40 +51,26 @@ def test_browse_shows_all_matching_members_in_the_finder(style):
         g.fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
         assert g.invited() == ["Lia"]
 
-def test_who_is_click_only_and_matches_name_and_realm(style):
+def test_who_opens_chat_prefilled_with_zone_filter_and_name(style):
     with installed(style, LFG + GROUP_AND_WHO) as g:
-        g.run("""
+        g.run('''
             NS.lfgFinder.showPlayers(false)
-            assert(#WHO_CALLS==0)
-            local peer = assert(PLAYER_ROW("Peer-Remote"))
+            assert(#WHO_CALLS==0 and #OPENED==0)
+            local peer = assert(PLAYER_ROW("Peer Example-Remote"))
             assert(peer.who:IsShown())
             peer.who.scripts.OnClick(peer.who)
-            assert(WHO_CALLS[1]=='n-"peer"' and WHO_TO_UI)
+            assert(OPENED[1]=='/who z-"Peer Example-Remote"')
             local bram = assert(PLAYER_ROW("Bram"))
+            ChatFrameUtil = {OpenChat = function(text) OPENED_MODERN = text end}
             bram.who.scripts.OnClick(bram.who)
-            assert(#WHO_CALLS==1)
-            WHO_ROWS={{fullName="Peer-Other", area="Wrong zone"}}
-        """)
-        g.fire("WHO_LIST_UPDATE")
-        assert g.eval('PLAYER_ROW("Peer-Remote").area:GetText()') == "Area not reported"
-        assert g.eval("WHO_TO_UI") is True
-        g.run('WHO_ROWS={{fullName="Peer-Remote", area="The Barrens"}}')
-        g.fire("WHO_LIST_UPDATE")
-        assert g.eval('PLAYER_ROW("Peer-Remote").area:GetText()') == "The Barrens · Who"
-        assert g.eval('PLAYER_ROW("Peer-Remote").who:IsShown()') is False
-        assert g.eval("WHO_TO_UI") is False
-        g.advance(4)
-        g.run("""
-            C_FriendList.SendWho = function() error("restricted") end
-            local bram = assert(PLAYER_ROW("Bram"))
-            bram.who.scripts.OnClick(bram.who)
-            assert(OPENED[#OPENED]=="/who Bram")
-            assert(not WHO_TO_UI)
-        """)
+            assert(OPENED_MODERN=='/who z-"Bram"')
+            assert(#WHO_CALLS==0 and not WHO_TO_UI)
+            assert(PLAYER_ROW("Peer Example-Remote").area:GetText()=="Area not reported")
+        ''')
         assert g.invited() == []
 
 if __name__ == "__main__":
     for style in ("modern", "classic"):
         test_browse_shows_all_matching_members_in_the_finder(style)
-        test_who_is_click_only_and_matches_name_and_realm(style)
+        test_who_opens_chat_prefilled_with_zone_filter_and_name(style)
     print("Party Finder Players: 4 passed")

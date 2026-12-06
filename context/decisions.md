@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12-06 — Orb HUD implementation
+- Reuse the existing opt-in layout and combat swap settings. The main row swaps against Character and Spellbook, with each enabled extra bar keeping its independent placement.
+- Use masked native status bars for live player health and power. Non-mana characters show their current resource and its class color. Keep original 128×128 TGA assets with declared TOC texture metadata so the client loads the Lua and the release ships the textures.
+- Manage PlayerFrame and combat HUD via separate secure holders. Leave the native player frame in place when masked status bars are unavailable. Preserve the full utility row when combat swap is off.
+
+## 2026-12-06 — Compact XP, combat spell positions and Who input
+- Keep one native spell button set and center its enabled rows horizontally when combat swap controls visibility. Respect the configured Y as a minimum and leave room for lower rows. Hide the parent menu container to survive Blizzard's native reparenting.
+- Draw compact XP as a child of the utility holder. Hide only the native XP visuals and the active XP slot's art while compact is enabled. Restore original alphas when disabled or when returning to a native layout.
+- Use the requested literal Who prefix and preserve quoted two-part names. Chat entry replaces direct SendWho and its session-only cache.
+
+## 2026-12-06 — v0.4.47 publication
+- Published the local candidate as an annotated source tag and one addon ZIP. Updated the distribution README on GitHub main in a separate fast-forward checkout. Earlier release assets, upstream refs and the historical local main were preserved.
+- Retired tools remain available in older tags. The new distribution README omits the retired Windows companion and documents removing old addon folders when upgrading.
+- Francesco confirmed public visibility for the whole distribution repository. GitHub reported PUBLIC and the latest ZIP was verified without authentication.
+
 ## 2026-12-06 — Party Finder player locations
 - Put Players inside the existing finder window and reuse its finder's activity-scoped search. Browse responses are excluded from auto-invite, including subsequent updates to those results.
 - Read names and areas supplied by the game. Request Who only on an explicit row click because the client restricts SendWho. Match the realm and character before accepting the area and prepare the native command if the addon call is refused.
@@ -983,3 +998,7 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - 2026-12-06: Retire the zone-level overlay at user request. The World map tools module continues to ship its travel, trainer and vendor features.
 
 - 2026-12-06: Remove the item-level branch from Party Finder. Retain listing area for sorting. The user asked to check Who lookup feasibility; no new query workflow was requested.
+
+- 2026-12-06: User requests unknown-XP exclusion and item-drop kill counts. Require known reward XP independently of the optional unknown-objective filter; reuse zoneMaxFarm, ignore legacy percentages rather than interpreting them as counts.
+
+- 2026-12-06: Auto Buffs uses the user-approved one-click alternative to automatic target-event casting. Restrict adaptive selection/casts to out of combat; secure visibility driver plus nocombat macro guard prevent stale actions in combat. Separate profiles by caster/target class; offer supported learned single-target buff families, recognize group equivalents without spending group-buff reagents. Preserve own paladin blessings and opposite magic buffs to prevent oscillation; no role assumptions or fabricated buffs for classes lacking target buffs.

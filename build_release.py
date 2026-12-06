@@ -14,7 +14,7 @@ The addon is modular: a core folder plus one folder per tool, each a separate ad
 The zip holds all of these folders side by side, ready to drop into Interface/AddOns.
 
 What ships (nothing else can get in), per addon folder:
-  * every file listed in its <Folder>.toc,
+  * every file listed in its <Folder>.toc and TGA textures named in X-QuestSharing-Textures,
   * the .toc itself,
   * Bindings.xml of the core (the game loads it by name, so the .toc does not list it).
 Everything else in those folders (.DS_Store, notes, scratch files, sub-folders) is skipped and reported.
@@ -75,6 +75,10 @@ def toc_header(text, field):
 
 def toc_listed(text):
     return [l.strip() for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+
+
+def toc_textures(text):
+    return (toc_header(text, "X-QuestSharing-Textures") or "").split()
 
 
 def version():
@@ -224,7 +228,11 @@ def plan():
             problems.append(f"{name}/ has no {name}.toc: the game would not see it as an addon (add one or delete the folder)")
             continue
         text = toc_text(folder)
-        listed = toc_listed(text)
+        textures = toc_textures(text)
+        if any(not re.fullmatch(r"[A-Za-z0-9_-]+\.tga", asset) for asset in textures):
+            problems.append(f"{name}.toc must list local .tga filenames in X-QuestSharing-Textures")
+            continue
+        listed = toc_listed(text) + textures
         on_disk = {p.name for p in folder.iterdir()}
         seen = set()
         for f in listed:
@@ -289,7 +297,8 @@ def verify(source, names):
             if z.read(n) != (ROOT / n).read_bytes():
                 raise SystemExit(f"verify failed: {n} in the zip differs from the source")
         for folder in folders:
-            listed = toc_listed(z.read(f"{folder}/{folder}.toc").decode())
+            toc = z.read(f"{folder}/{folder}.toc").decode()
+            listed = toc_listed(toc) + toc_textures(toc)
             lost = [f for f in listed if f"{folder}/{f}" not in got]
             if lost:
                 raise SystemExit(f"verify failed: the zip's {folder}.toc lists files it does not contain: {lost}")

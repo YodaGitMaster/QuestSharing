@@ -97,26 +97,26 @@ def test_zone_xp_filters_chains_and_shared_kills(style):
         g.advance(4)
         g.run('''
             local records = NS.questCatalog.get()
-            local function rank(minDrop, maxFarm, maxKills, maxTravel)
+            local function rank(maxFarm, maxKills, maxTravel)
                 local list = NS.zoneSuggestions.rank(records, NS.questCatalog.character(), {
-                    minDrop=minDrop,maxFarm=maxFarm,maxKills=maxKills,maxTravel=maxTravel,
+                    maxFarm=maxFarm,maxKills=maxKills,maxTravel=maxTravel,
                 })
                 return list[1]
             end
-            local all = rank(0,0,0,0)
+            local all = rank(0,0,0)
             assert(all.map==1413 and all.questXP==1300 and all.mobXP==15080, all.mobXP)
-            local filtered=rank(20,0,0,0)
+            local filtered=rank(50,0,0)
             assert(filtered.map==1413 and filtered.questXP==400 and filtered.mobXP==2030, filtered.mobXP)
-            assert(rank(0,50,0,0).questXP==400)
-            assert(rank(20,0,5,0).mobXP==1305)
-            assert(rank(20,0,0,1).map==1454)
-            assert(NS.settingPath("zoneMinDrop"):find("Zone Suggestions",1,true))
+            assert(rank(50,0,0).questXP==400)
+            assert(rank(50,5,0).mobXP==1305)
+            assert(rank(50,0,1).map==1454)
+            assert(NS.settingPath("zoneMaxFarm"):find("Zone Suggestions",1,true))
             for i, row in ipairs(NS.settingRows) do
-                if row.key == "zoneMinDrop" then
-                    NS.settingsText(i, "999")
-                    assert(NS.db.zoneMinDrop==100)
-                    NS.settingsText(i, "20")
-                    assert(NS.db.zoneMinDrop==20)
+                if row.key == "zoneMaxFarm" then
+                    NS.settingsText(i, "99999")
+                    assert(NS.db.zoneMaxFarm==10000)
+                    NS.settingsText(i, "50")
+                    assert(NS.db.zoneMaxFarm==50)
                 end
             end
         ''')
@@ -124,8 +124,40 @@ def test_zone_xp_filters_chains_and_shared_kills(style):
         assert g.eval("QuestSharingZoneSuggestions:IsShown()")
         assert any("2430 XP" in (child.text or "") for child in g.eval("QuestSharingZoneSuggestions.children").values())
 
+def test_zone_unknown_xp_and_count_filter(style):
+    with installed(style, FIXTURE, "zoneMinDrop=99") as g:
+        g.run("QuestSharingZoneSuggestionsButton.scripts.OnClick(QuestSharingZoneSuggestionsButton)")
+        g.advance(4)
+        g.run('''
+            local records = NS.questCatalog.get()
+            local me = NS.questCatalog.character()
+            local filters = {minDrop=0,maxFarm=100,maxKills=0,maxTravel=0}
+            local function rows()
+                local found = {}
+                for _, zone in ipairs(NS.zoneSuggestions.rank(records, me, filters)) do
+                    for _, row in ipairs(zone.rows) do found[row.q.id] = row end
+                end
+                return found
+            end
+            records[9200].xp = nil
+            assert(not rows()[9200], "unknown quest XP must be excluded")
+            assert(not rows()[9201], "excluded prerequisite must block its follow-up")
+            records[9200].xp = 0
+            filters.minDrop = 99
+            assert(rows()[9200], "known zero XP and exactly 100 farm kills must remain eligible")
+            filters.maxFarm = 99
+            assert(not rows()[9200], "100 estimated kills must exceed a limit of 99")
+            assert(rows()[9202], "item-drop limit must not exclude direct kill quests")
+            filters.maxFarm = 0
+            assert(rows()[9200], "zero disables the item-drop kill limit")
+            for _, row in ipairs(NS.settingRows) do
+                assert(row.key ~= "zoneMinDrop", "retired percentage control must be absent")
+            end
+        ''')
+
 if __name__ == "__main__":
     for style in ("modern", "classic"):
         test_dungeon_pickups_update_alert_and_pin(style)
         test_zone_xp_filters_chains_and_shared_kills(style)
-    print("Quest suggestions: 4 passed")
+        test_zone_unknown_xp_and_count_filter(style)
+    print("Quest suggestions: 6 passed")

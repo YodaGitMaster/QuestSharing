@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Quest items & item tips
 ## Notes: Quest item buttons and key, and item source and gathering tips. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.47
+## Version: 0.4.48
 ## Dependencies: QuestSharing
 
 QuestItems.lua

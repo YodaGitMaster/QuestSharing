@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Quest Sharing: Auto Buffs
+## Notes: Choose missing buffs for friendly players and cast with one click, out of combat.
+## Author: YodaGitMaster
+## Version: 0.4.48
+## Dependencies: QuestSharing
+
+AutoBuffs.lua

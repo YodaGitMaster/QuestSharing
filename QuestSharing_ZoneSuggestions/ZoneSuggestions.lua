@@ -106,17 +106,16 @@ local function remaining(target, progress, active)
 end
 
 local function evaluate(q, pickup, filters, me, sizes)
+    if q.xp == nil then return nil end
     local work, killCount, farmCount, unknown = {}, 0, 0, false
-    local minRate
     local active = me.active[q.id]
     local progress = active and not active.complete and ns.compat.objectives(active) or {}
     for _, t in ipairs(q.targets) do
         local need = remaining(t, progress, active)
         if need ~= 0 and (t.kind == "kill" or t.kind == "loot") then
-            local sourceID, rate, hasMob, hasObject
+            local sourceID, rate, hasObject
             for _, source in ipairs(t.sources) do
                 if source.kind == "npc" then
-                    hasMob = true
                     local r = t.kind == "kill" and 1 or (t.dropRates and t.dropRates[source.id])
                     if r and r > 0 and (not rate or r > rate or (r == rate and source.id < sourceID)) then
                         sourceID, rate = source.id, r
@@ -125,8 +124,6 @@ local function evaluate(q, pickup, filters, me, sizes)
             end
             if t.kind == "kill" then
                 if need then killCount = killCount + need end
-            elseif hasMob and not hasObject and filters.minDrop > 0 and rate and rate * 100 < filters.minDrop then
-                return nil
             end
             if t.kind == "loot" and hasObject then
                 -- A known non-mob source avoids a required mob grind.
@@ -134,7 +131,6 @@ local function evaluate(q, pickup, filters, me, sizes)
                 local kills = math.ceil(need / rate)
                 if t.kind == "loot" then
                     farmCount = farmCount + kills
-                    minRate = math.min(minRate or rate, rate)
                 end
                 local mob = work[sourceID] or {kill = 0, loot = {}}
                 work[sourceID] = mob
@@ -151,8 +147,8 @@ local function evaluate(q, pickup, filters, me, sizes)
     local minutes = travel(q, pickup, sizes, me.faction)
     if filters.maxTravel > 0 and (not minutes or minutes > filters.maxTravel) then return nil end
     return {q = q, pickup = pickup, work = work, xp = rewardXP(q, me.level),
-        unknown = unknown or q.xp == nil or minutes == nil,
-        travel = minutes, killCount = killCount, farmCount = farmCount, minRate = minRate}
+        unknown = unknown or minutes == nil,
+        travel = minutes, killCount = killCount, farmCount = farmCount}
 end
 
 function Z.rank(records, me, filters, checkpoint)
@@ -242,7 +238,7 @@ end
 
 local function filters()
     local d = ns.db
-    return {minDrop = d.zoneMinDrop, maxFarm = d.zoneMaxFarm, maxKills = d.zoneMaxKills,
+    return {maxFarm = d.zoneMaxFarm, maxKills = d.zoneMaxKills,
         maxTravel = d.zoneMaxTravel, excludeUnknown = d.zoneExcludeUnknown}
 end
 
@@ -253,9 +249,9 @@ local function show()
             title = string.format("%s · %d XP (%d quest + %d mob)", A.mapName(zone.map), zone.total, zone.questXP, zone.mobXP)
             for _, row in ipairs(zone.rows) do
                 rows[#rows + 1] = {
-                    label = row.q.name .. " · " .. (row.xp and row.xp .. " quest XP" or "quest XP unknown")
+                    label = row.q.name .. " · " .. (row.xp .. " quest XP")
                         .. " · " .. row.stage
-                        .. (row.farmCount > 0 and string.format(" · ~%d farm kills (%.1f%%)", row.farmCount, row.minRate * 100) or "")
+                        .. (row.farmCount > 0 and string.format(" · ~%d item-drop kills", row.farmCount) or "")
                         .. (row.killCount > 0 and string.format(" · %d required kills", row.killCount) or "")
                         .. (row.travel and string.format(" · %.1f min travel", row.travel) or " · travel unknown")
                         .. (row.unknown and " · incomplete estimate" or ""),

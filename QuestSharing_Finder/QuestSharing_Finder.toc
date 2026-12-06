@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Party finder
 ## Notes: Inviting players from the game's party finder. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.47
+## Version: 0.4.48
 ## Dependencies: QuestSharing
 
 LFGInvite.lua
