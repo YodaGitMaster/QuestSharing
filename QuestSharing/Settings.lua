@@ -77,52 +77,117 @@ ns.settingTabs = {
     { id = "objectives", group = "Questing", title = "Quest markers", intro = "Add ! above quest enemies and help find your next quest objective." },
     { id = "tracker", title = "Quest list", intro = "Choose which quests appear in the game's quest list on the right of your screen." },
     { id = "dialogs", title = "Accept & turn in", intro = "Let the addon accept quest offers or finish ready quests when you talk to an NPC." },
-    { id = "items", title = "Quest items", intro = "Find the items your quests need, use them with one key and clear out the ones you no longer need." },
-    { id = "bags", title = "Bags", intro = "Bookmark items with the Space bar, sell gray items at a vendor and arrange (sort) your bags automatically or with one click." },
+    { id = "items", title = "Quest items", intro = "Use quest items with one key and look up their sources." },
+    { id = "bags", title = "Bags", intro = "Choose whether to sell gray items when you open a vendor." },
     { id = "sharing", group = "Party", title = "Quest sharing", intro = "Offer your quests to party members, choose which updates go to party chat and look for people to quest with." },
     { id = "party", title = "Party window", intro = "Show who has each quest, choose what clicks do, and manage party friends." },
     { id = "finder", title = "Party finder", intro = "List your group in the game's party finder first; then the addon invites solo players who fit what you choose here. The minimap spyglass or the key below opens the picker." },
-    { id = "actions", title = "Pings", intro = "Point out quest targets to your party with one key." },
+    { id = "actionBars", title = "Action Bars", intro = "Set up the spell bars and utility row here. Changes to layout apply out of combat." },
+    { id = "chatVisibility", title = "Chat Visibility", intro = "Hide or show your chat windows." },
     { id = "quick", title = "Quick chat", intro = "Send a saved message from a ring of choices. Set the key and edit messages below." },
-    { id = "maps", group = "Map & route", title = "Map", intro = "Show zone level ranges, dungeon entrances, boats, zeppelins, your trainers and party members on the world map. Map search and gathering marks are in Items & dungeons; fishing spots in Professions & character." },
+    { id = "maps", group = "Map & route", title = "Map", intro = "Show dungeon entrances, boats, zeppelins, your trainers and party members on the world map. Map search and gathering marks are in Item lookup." },
     { id = "guide", title = "Quest guide", intro = "Turn on the quest route guide and choose what it plans. Changes reach the open guide at once." },
-    { id = "beta", title = "Beta", intro = "Experimental tools. Waypoint navigation needs Shortest Path Forever and guides your walk with its route and arrow." },
-    { id = "browser", group = "Look up", title = "Items & dungeons", intro = "Find quest rewards, dungeon quests and loot, and see where items come from and who sells them." },
-    { id = "optional", title = "Professions & character", intro = "Spell ranks and saved fishing spots." },
+    { id = "dungeonPickups", title = "Dungeon Quests", intro = "Find dungeon quest pickups in your zone and see where to go next." },
+    { id = "zoneSuggestions", title = "Zone Suggestions", intro = "Rank zones by remaining quest XP and estimated mob XP. Set a numeric filter to 0 to turn it off." },
+    { id = "browser", group = "Look up", title = "Item lookup", intro = "See where items come from and who sells them." },
+    { id = "optional", title = "Professions & character", intro = "Update the spell ranks on your action bars." },
     { id = "support", group = "Help", title = "Errors & logs", intro = "Check your setup, read the errors and logs the addon recorded, copy them for a bug report, or reset everything." },
 }
 
+local function numericFilter(key, max)
+    return function(text)
+        local value = tonumber(text)
+        if not value or value ~= value then return ns.db[key] end
+        return math.max(0, math.min(max, value))
+    end
+end
+
+local function actionBarKey(suffix)
+    return "actionBar" .. (ns.db.actionBarsSelected or 1) .. suffix
+end
+
+local function actionBarNumber(label, keyFor, min, max, desc)
+    return {tab = "actionBars", kind = "text", label = label, keyFor = keyFor, maxLetters = 6,
+        clean = function(text)
+            local value = tonumber(text)
+            if not value or value ~= value then return ns.db[keyFor()] end
+            return math.floor(math.max(min, math.min(max, value)) + 0.5)
+        end,
+        desc = desc}
+end
+
+local function barNumber(label, suffix, min, max, desc)
+    return actionBarNumber(label, function() return actionBarKey(suffix) end, min, max, desc)
+end
+
+local function utilityNumber(label, suffix, min, max, desc)
+    return actionBarNumber(label, function() return "actionBarsUtility" .. suffix end, min, max, desc)
+end
+
+local function rowKey(row)
+    return row.keyFor and row.keyFor() or row.key
+end
+
 -- Every setting explains the visible result; choices also explain the selected value.
 ns.settingRows = {
-    { tab = "beta", kind = "header", label = "Experimental waypoint navigation" },
-    { tab = "beta", kind = "bool", key = "betaWaypointNavigation", label = "Navigate to my map waypoint",
-      desc = "Place a waypoint on the world map to start a walking route. A new waypoint replaces the route; clearing it or switching this off stops it. This replaces current SPF guidance. Use the separate Windows controller below for keyboard steering; otherwise follow the arrow yourself.",
-      note = "Requires Shortest Path Forever API 2.6+. Walking routes may use off-road shortcuts; roads-only travel is not guaranteed." },
-    { tab = "beta", kind = "info", label = "Navigation status", info = function() return ns.betaNavigation.status() end,
-      desc = "The current state of the experimental waypoint route." },
-    { tab = "beta", kind = "action", label = "Start or retry the current waypoint", button = "Navigate now",
-      desc = "Enable Beta navigation and follow the current map waypoint, or retry a route you stopped.",
-      action = function() ns.betaNavigation.retry() end },
-    { tab = "beta", kind = "action", label = "Stop waypoint navigation", button = "Stop",
-      desc = "Turn off Beta navigation and cancel its route. Your waypoint stays on the map.",
-      action = function() ns.setSetting("betaWaypointNavigation", false) end },
-    { tab = "beta", kind = "header", label = "Windows keyboard controller" },
-    { tab = "beta", kind = "bool", key = "betaControlTelemetry", needs = "betaWaypointNavigation", label = "Enable Windows controller data strip",
-      desc = "Show a small colored strip at the top left for the separate Windows companion to read position and steering feedback. In its menu, click Start in 5 seconds, then focus WoW. Stop or Escape stops steering; keyboard shortcuts are optional and off by default.",
-      note = "Requires the separate Windows companion download and Python 3. Stops on lost focus, stale data, typing or no movement progress. Combat stopping is optional below. Keep the game in windowed or borderless mode." },
-    { tab = "beta", kind = "bool", key = "betaStopInCombat", needs = "betaControlTelemetry", label = "Stop movement in combat",
-      desc = "Turn on to stop the Windows controller when combat starts; restart from its menu after combat. Turn off to keep following an already calculated walking route while attacked. If already stopped, click Start again in the companion.",
-      note = "On by default. Starting or changing a route still waits until combat ends. Lost focus, missing feedback, death, taxi travel, typing and no progress still stop movement." },
-    { tab="beta",kind="bool",key="betaVisionProbes",needs="betaControlTelemetry",label="Probe nearby walking detours",
-      desc="Check short left/right paths that rejoin the yellow walking route. Requires SPF API 2.7+. The companion may combine these with local vision estimates.",
-      note="Compares waterWalking on/off costs, not water labels. Unknown or snapped-away paths are rejected; no dry-ground or drop guarantee. Probes wait during combat." },
-    { tab="beta",kind="info",label="Detour probe status",info=function() return ns.betaAvoidance.status() end,
-      desc="Nearby path/cost check results; visual terrain judgments remain estimates." },
-    {tab="beta",kind="bool",key="betaAvoidMobs",needs="betaControlTelemetry",label="Watch nearby hostile mobs",
-     desc="Read visible hostile NPC nameplates for the companion’s optional small-detour enemy avoidance. Enable enemy nameplates with V; this does not target or attack anything.",
-     note="Enemy visibility and positions may be unavailable; this is an observation signal, not a complete enemy radar or aggro guarantee."},
-    {tab="beta",kind="info",label="Nearby mob observations",info=function() return ns.betaThreat.status() end,
-     desc="Observed hostile NPCs near the route, when the client exposes them."},
+    { tab = "actionBars", kind = "bool", key = "actionBarsEnabled", label = "Use the Quest Sharing bar layout",
+      desc = "Arrange the native spell buttons and replace the utility row. Turn off to restore the original arrangement." },
+    { tab = "actionBars", kind = "info", label = "Layout status",
+      info = function() return ns.actionBars.status() end },
+    { tab = "actionBars", kind = "bool", key = "actionBarsCombatSwap", label = "Swap rows in combat",
+      desc = "Show spells in combat. Out of combat, show only the utility row." },
+    { tab = "actionBars", kind = "header", label = "Appearance" },
+    actionBarNumber("Bar opacity (%)", function() return "actionBarsOpacity" end, 5, 100,
+      "Lower the opacity to make the spell and utility rows more transparent."),
+    { tab = "actionBars", kind = "bool", key = "actionBarsHideArt", label = "Hide decorative bar art" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsHideBorders", label = "Hide spell slot backgrounds and borders" },
+    { tab = "actionBars", kind = "header", label = "Spell bars" },
+    { tab = "actionBars", kind = "number", key = "actionBarsSelected", label = "Bar to configure", min = 1, max = 8 },
+    { tab = "actionBars", kind = "bool", label = "Show selected bar",
+      get = function() return ns.db[actionBarKey("Enabled")] end,
+      set = function(value)
+          if ns.db.actionBarsSelected ~= 1 then ns.setSetting(actionBarKey("Enabled"), value) end
+      end,
+      inactive = function(d) return d.actionBarsSelected == 1 end,
+      desc = "Select an extra bar above, then turn it on or off. Bar 1 is the main spell bar." },
+    barNumber("Rows", "Rows", 1, 12, "The number of rows to use for this bar."),
+    barNumber("Buttons per row (maximum)", "Columns", 1, 12, "The game provides up to 12 spell slots per bar."),
+    barNumber("Button scale (%)", "Scale", 40, 160, "Resize the icons on this bar."),
+    barNumber("Button spacing", "Gap", 0, 20, "Change the gap between buttons."),
+    barNumber("Horizontal position", "X", -2000, 2000, "Offset from the center of the screen. Negative moves left."),
+    barNumber("Vertical position", "Y", 0, 1200, "Height above the bottom of the screen."),
+    { tab = "actionBars", kind = "header", label = "Utility row" },
+    utilityNumber("Utility scale (%)", "Scale", 40, 160, "Resize the utility buttons."),
+    utilityNumber("Utility button spacing", "Gap", 0, 20, "Change the gap between utility buttons."),
+    utilityNumber("Utility horizontal position", "X", -2000, 2000, "Offset from the center of the screen. Negative moves left."),
+    utilityNumber("Utility vertical position", "Y", 0, 1200, "Height above the bottom of the screen."),
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility1", label = "Character button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility2", label = "Spellbook button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility3", label = "Talents button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility4", label = "Quest log button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility5", label = "Guild button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility6", label = "Group finder button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility7", label = "Game menu button" },
+    { tab = "actionBars", kind = "bool", key = "actionBarsUtility8", label = "Open All Bags button" },
+    { tab = "chatVisibility", kind = "action", label = "Chat windows", button = "Hide / show",
+      desc = "Toggle the chat windows for this session.",
+      action = function() ns.chatVisibility.toggle() end },
+    { tab = "dungeonPickups", kind = "action", label = "Dungeon quest pickups", button = "Open list",
+      action = function() ns.dungeonPickups.open() end },
+    { tab = "dungeonPickups", kind = "bool", key = "dungeonArrivalAlerts", label = "Announce available pickups on arrival",
+      desc = "Show one notice per arrival in a zone with dungeon quests you can pick up now." },
+    { tab = "zoneSuggestions", kind = "action", label = "Zone XP rankings", button = "Open rankings",
+      action = function() ns.zoneSuggestions.open() end },
+    { tab = "zoneSuggestions", kind = "text", key = "zoneMinDrop", label = "Minimum drop chance (%)", clean = numericFilter("zoneMinDrop", 100),
+      desc = "Exclude required mob drops below this chance. 0 turns off this filter." },
+    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxFarm", label = "Maximum estimated farming kills", clean = numericFilter("zoneMaxFarm", 10000),
+      desc = "Exclude quests with more estimated item-drop kills. 0 turns off this filter." },
+    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxKills", label = "Maximum required kills", clean = numericFilter("zoneMaxKills", 10000),
+      desc = "Exclude quests with more explicitly required kills. 0 turns off this filter." },
+    { tab = "zoneSuggestions", kind = "text", key = "zoneMaxTravel", label = "Maximum travel minutes", clean = numericFilter("zoneMaxTravel", 300),
+      desc = "Exclude quests with longer or unmeasurable pickup-to-turn-in travel. 0 turns off this filter." },
+    { tab = "zoneSuggestions", kind = "bool", key = "zoneExcludeUnknown", label = "Exclude unknown drops and kill counts",
+      desc = "Leave out quests with an unknown required mob drop rate or kill count." },
     { tab = "general", kind = "header", label = "Start here" },
     { tab = "general", kind = "bool", key = "enabled", label = "Turn on Quest Sharing",
       desc = "Turn on to enable the addon. Each feature in the other categories still uses its own setting." },
@@ -139,14 +204,6 @@ ns.settingRows = {
                print = "Only show me: prints the message for you. Nobody else receives it." } },
     { tab = "general", kind = "bool", key = "sound", label = "Play a sound when a shared quest is accepted or finished",
       desc = "Turn on for a soft sound when someone accepts your quest or a teammate finishes a shared quest. Silent during combat." },
-
-    { tab = "general", kind = "header", label = "During a fight" },
-    { tab = "general", kind = "bool", key = "chatLock", label = "Block the chat box during combat",
-      desc = "Turn on to close the chat box and stop it opening while you are in combat, so stray typing cannot interrupt a fight. It works again when combat ends. The quick chat ring still sends." },
-    { tab = "general", kind = "number", key = "chatLockNotice", needs = "chatLock", label = "Seconds between chat lock reminders", min = 5, max = 120, step = 5,
-      desc = "Choose how often the addon reminds you the chat box is locked while you try to type in a fight." },
-    { tab = "general", kind = "bool", key = "aggroPlates", keywords = "threat tank nameplate", label = "Show my aggro on enemies (for tanks)",
-      desc = "Turn on to see your aggro % as a number above each enemy while you fight (100% = it is attacking you). Needs enemy nameplates: press V." },
 
     { tab = "objectives", kind = "header", label = "! above quest enemies" },
     { tab = "objectives", kind = "bool", key = "markMobs", label = "Show ! above quest enemies",
@@ -181,61 +238,13 @@ ns.settingRows = {
       desc = "Turn on to finish ready quests with no reward choice or one reward. Multiple rewards and quests costing money wait for your click." },
 
     { tab = "items", kind = "header", label = "Find and use quest items" },
-    { tab = "items", kind = "bool", key = "bagMarks", label = "Mark quest items in my bags",
-      desc = "Turn on for gold marks on items needed by nearby quests. Blue marks mean the quest is elsewhere." },
     { tab = "items", kind = "bool", key = "questItems", label = "Show usable item buttons beside tracked quests",
       desc = "Turn on to add a clickable item icon beside a quest in the tracker. Click the icon to use the item." },
     { tab = "items", kind = "key", which = "item", label = "Key to use my nearest quest's item",
       desc = "Click Set key, then press a key. Use it in game to activate the item for your closest quest. Escape cancels." },
-    { tab = "items", kind = "header", label = "Clean up my bags" },
-    { tab = "items", kind = "action", module = "cleanup", label = "Review quest items left in my bags", title = "Bag cleanup", button = "Review items",
-      desc = "Review possible leftover quest items. You confirm each stack before it is deleted.",
-      note = "Requires QuestieDB. Active quest items and quest starters are protected.",
-      action = function() ns.questCleanup.open() end },
-
-    { tab = "bags", kind = "header", label = "Keep my bags tidy" },
-    { tab = "bags", kind = "bool", key = "bagBookmarks", keywords = "favorite protect lock", label = "Bookmark bag items with the Space bar",
-      desc = "Turn on, then point at an item in your bags and press Space to bookmark it (again to remove; not during a fight). A bookmarked item shows a note icon and is never sold by this addon.",
-      note = "Existing bookmarks keep protecting items even when this is off. /qs bookmarks list shows them." },
     { tab = "bags", kind = "bool", key = "autoSellGray", keywords = "junk vendor trash poor", label = "Sell gray items when I open a vendor",
-      desc = "Turn on to sell every gray (poor quality) item as soon as a vendor window opens. Bookmarked items and items a quest still needs are kept.",
+      desc = "Turn on to sell every gray (poor quality) item as soon as a vendor window opens. Saved sale exclusions and items a quest still needs are protected.",
       note = "The game's Buyback tab keeps the last 12 items you sold." },
-    { tab = "bags", kind = "bool", key = "autoSortBags", label = "Arrange my bags automatically", keywords = "sort tidy inventory",
-      desc = "Turn on to order all your bags, the backpack included, as one bag a few seconds after they change: quest items, consumables, equipment, materials, recipes, other, then gray items. Never during a fight." },
-    { tab = "bags", kind = "header", label = "How to arrange my bags" },
-    { tab = "bags", kind = "choice", key = "sortBy", label = "Order items by", values = { "topic", "quality", "name" },
-      names = { topic = "Topic", quality = "Quality (best first)", name = "Name (A to Z)" },
-      desc = "Topic: quest items, consumables, equipment, materials, recipes, other, then gray items. Quality: best items first. Name: alphabetical." },
-    { tab = "bags", kind = "choice", key = "sortBags", label = "Bags to arrange", values = { "all", "bags", "backpack" },
-      names = { all = "All bags", bags = "Bags without the backpack", backpack = "Backpack only" },
-      desc = "Choose which bags are arranged. The chosen bags are ordered as one long bag; the others are left alone." },
-    { tab = "bags", kind = "choice", key = "sortFrom", label = "Where items gather", values = { "start", "end" },
-      names = { start = "Start of the bags", ["end"] = "End of the bags" },
-      desc = "Start: items fill the first slots and the empty slots stay at the end. End: the other way round." },
-    { tab = "bags", kind = "number", key = "sortDelay", needs = "autoSortBags", label = "Wait before arranging automatically (seconds)", min = 1, max = 30,
-      desc = "Choose how long the bags must stay unchanged before the automatic arrangement starts." },
-    { tab = "bags", kind = "bool", key = "sortKeepBookmarked", label = "Leave bookmarked items where they are",
-      desc = "Turn on so arranging never moves an item you bookmarked with the Space bar; the other items are arranged around it." },
-    { tab = "bags", kind = "choice", key = "sortLayout", label = "Layout", values = { "packed", "rows" }, keywords = "line group row",
-      names = { packed = "Packed (one after another)", rows = "A new row for each group" },
-      desc = "Packed: no gaps. Rows: each topic (or quality) starts on a new row, so crafting materials, equipment and the rest each get their own lines. Name order is always packed.",
-      note = "If the rows do not fit in your free slots, the items are packed and the chat says so." },
-    { tab = "bags", kind = "choice", key = "sortView", label = "How my bags are shown", values = { "bags", "onebag" },
-      names = { bags = "Game bag windows (4 a row)", onebag = "One big bag (bag addon or combined bags)" },
-      desc = "Used for the rows. Game bag windows: each bag has its own rows of 4. One big bag: all bags are joined, so set the number of columns below to match your bag window." },
-    { tab = "bags", kind = "number", key = "sortColumns", label = "Columns in my one big bag", min = 4, max = 16,
-      desc = "Used with One big bag only: count the slots in one row of your bag window." },
-    { tab = "bags", kind = "bool", key = "sortCraftRows", label = "Split crafting materials by kind", keywords = "profession herb ore cloth leather",
-      desc = "Used with the rows layout: cloth, herbs, metal and stone, leather and the other kinds each start on a new row. Off: all crafting materials share their rows." },
-    { tab = "bags", kind = "bool", key = "sortMergeStacks", label = "Join partial stacks first", keywords = "stack combine free",
-      desc = "Turn on to join half-full stacks of the same item before arranging, so you get free slots. Off: stacks are only joined when the game does it during a move." },
-    { tab = "bags", kind = "action", label = "Arrange my bags now", title = "Arrange bags", button = "Arrange",
-      desc = "Arrange the chosen bags once, right now, with the order set above.",
-      action = function() ns.bagTools.sort(true) end },
-    { tab = "bags", kind = "action", label = "Remove all my bookmarks", title = "Bookmarks", button = "Remove all",
-      desc = "Take the bookmark off every item, so gray ones can be sold again.",
-      action = function() ns.print(ns.bookmarksRemovedText(ns.bagTools.clearBookmarks())) end },
-
     { tab = "sharing", kind = "header", label = "Offering quests to your party" },
     { tab = "sharing", kind = "bool", key = "auto", label = "Share my quests when someone joins the party",
       desc = "Turn on to offer quests when you join a party or another player joins yours. Each offer is sent once per sharing round." },
@@ -309,7 +318,7 @@ ns.settingRows = {
       desc = "Sends the message below as a whisper right after each invite." },
     { tab = "finder", kind = "text", key = "lfgWhisperText", needs = "lfgWhisper", label = "Invite whisper", maxLetters = 200,
       desc = "{dungeon} becomes your listed dungeon, {role} healer, tank or damage dealer. Empty = the standard text." },
-    { tab = "finder", kind = "header", label = "Level and item level filters" },
+    { tab = "finder", kind = "header", label = "Character level filters" },
     { tab = "finder", kind = "choice", key = "lfgLevelMode", label = "Levels to invite", values = { "dungeon", "manual" },
       names = { dungeon = "From the dungeon", manual = "Manual" },
       desc = "From the dungeon: its suggested levels, as the game's party finder shows them (e.g. 18-23); above them the game calls it trivial and the mobs soon give no experience. Manual: the two rows below." },
@@ -317,12 +326,6 @@ ns.settingRows = {
       desc = "Players below this level are not invited. Shift-click changes it by 5." },
     { tab = "finder", kind = "number", key = "lfgMaxLevel", label = "Highest character level to invite", min = function() return ns.db.lfgMinLevel or 1 end,
       max = function() return (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60 end, desc = "Players above this level are not invited." },
-    { tab = "finder", kind = "number", key = "lfgMinIlvl", label = "Lowest item level to invite (0 = any)", min = 0, max = 300,
-      desc = "Average item level of their gear. Known only for players you inspected nearby or who run Quest Sharing. Shift-click changes it by 5." },
-    { tab = "finder", kind = "choice", key = "lfgUnknown", inactive = function(d) return (tonumber(d.lfgMinIlvl) or 0) == 0 end, label = "When their item level is unknown", values = { "invite", "skip" },
-      names = { invite = "Invite anyway", skip = "Skip them" }, desc = "Used only with a lowest item level above 0." },
-    { tab = "finder", kind = "bool", key = "lfgAskIlvl", inactive = function(d) return (tonumber(d.lfgMinIlvl) or 0) == 0 end, label = "Ask Quest Sharing users for their item level first",
-      desc = "Waits up to 2 seconds for an answer before inviting. Used only with a lowest item level above 0." },
     { tab = "finder", kind = "number", key = "lfgBlockMinutes", label = "Minutes before inviting the same player again", min = 60, max = 1440, step = 15,
       desc = "Anyone you invited - who did not answer, declined, joined or left - waits this long. /qs lfg history lists them." },
     { tab = "finder", kind = "choice", key = "lfgOrder", label = "Who goes first", values = { "balanced", "level", "near" },
@@ -333,29 +336,11 @@ ns.settingRows = {
     { tab = "finder", kind = "header", label = "Picker and key" },
     { tab = "finder", kind = "action", label = "Open the party finder picker", button = "Open",
       desc = "Choose roles and classes, then Find. The key in Key Bindings > Quest Sharing searches at once.", action = function() ns.lfgFinder.toggle(true) end },
+    { tab = "finder", kind = "action", label = "Browse players in my listed activity", button = "Players",
+      desc = "Open the Players tab in Party Finder. Search lists players without sending invites.",
+      action = function() ns.lfgFinder.showPlayers(false) end },
     { tab = "finder", kind = "key", which = "lfg", label = "Key to search the party finder and invite",
       desc = "Click Set key, then press a key. Use it in game to search and invite at once. Escape cancels." },
-    { tab = "finder", kind = "header", label = "Item levels of other players" },
-    { tab = "finder", kind = "bool", key = "ilvlInspect", label = "Remember the item level of players near me",
-      desc = "Inspects players you target or point at when they are close (out of combat), and remembers the number for the days set below." },
-    { tab = "finder", kind = "bool", key = "ilvlShare", label = "Share item levels with other Quest Sharing users",
-      desc = "Answers their questions with your own item level and the numbers you remember." },
-    { tab = "finder", kind = "number", key = "ilvlKeepDays", needs = "ilvlInspect", label = "Days to remember item levels", min = 1, max = 60,
-      desc = "Choose how long a remembered item level stays valid before the player is inspected again." },
-    { tab = "finder", kind = "action", label = "Forget all remembered item levels", button = "Forget",
-      desc = "Clears the list of item levels you have seen.", action = function() ns.itemLevel.forget(); ns.print("remembered item levels cleared") end },
-
-    { tab = "actions", kind = "header", label = "Point out quest targets to the party" },
-    { tab = "actions", kind = "bool", key = "ping", label = "Enable quest pings",
-      desc = "Turn on to use the ping key and the ping slot of the quick chat ring. Off: neither pings." },
-    { tab = "actions", kind = "key", which = "ping", needs = "ping", label = "Key to target and ping a quest enemy",
-      desc = "Click Set key, then press a key. Use it in game to target and ping the nearest quest enemy. Escape cancels." },
-    { tab = "actions", kind = "choice", key = "pingGap", needs = "ping", label = "Minimum time between pings", values = { 5, 10, 15 },
-      names = { [5] = "5 seconds", [10] = "10 seconds", [15] = "15 seconds" },
-      desc = "Choose the wait between pings. Hold Shift while pressing your ping key to bypass the wait." },
-    { tab = "actions", kind = "bool", key = "pingObjects", needs = "ping", label = "Also ping quest objects I am facing",
-      desc = "Turn on to ping a quest object in front of you when no quest enemy is nearby." },
-
     { tab = "quick", kind = "header", label = "Open the message ring" },
     { tab = "quick", kind = "bool", key = "quick", label = "Enable the quick chat ring",
       desc = "Turn on to use your key to open a ring of saved messages and emotes." },
@@ -384,9 +369,6 @@ ns.settingRows = {
                party = "Party: only your current party receives the message.",
                whisper = "Whisper player: sends privately to the player you target or point at when opening the ring." } },
 
-    { tab = "maps", kind = "header", label = "Zone levels" },
-    { tab = "maps", kind = "bool", key = "zoneLevels", label = "Show zone questing level ranges",
-      desc = "Turn on to display level ranges on the world map, such as 10-20. These are zone guides, not the level of every quest." },
     { tab = "maps", kind = "header", label = "Dungeons, travel & trainers" },
     { tab = "maps", kind = "bool", key = "travelMap", label = "Show dungeons, boats and zeppelins on the world map",
       desc = "Skulls mark dungeon entrances; hover a boat, zeppelin or dungeon for its routes and closest towns. Positions are approximate." },
@@ -455,34 +437,13 @@ ns.settingRows = {
       desc = "Opens the full Quest guide details. Click Copy all and press Ctrl+C (Windows) or Cmd+C (Mac) to share them in a bug report.",
       action = guide("debug") },
 
-    { tab = "optional", kind = "header", label = "Spells and fishing" },
+    { tab = "optional", kind = "header", label = "Spell ranks" },
     { tab = "optional", kind = "bool", key = "autoSpellRanks", label = "Auto-update spells to highest learned rank", title = "Spell ranks", button = "Update ranks",
       desc = "Replace old spells on your action bars with the highest rank you already know.",
       note = "Update ranks runs once now; the switch below updates automatically. Waits during combat; macros and pet bars stay unchanged.", toggle = "Automatically update spell ranks",
       action = function() ns.spellRanks.update(true) end },
-    { tab = "optional", kind = "bool", key = "fishingMap", label = "Fishing spots", button = "Edit spots",
-      desc = "Save fishing locations with your own skill, fish and water notes.",
-      note = "Optional: AnglerAtlas adds zone fishing information.", toggle = "Show saved spots on the world map",
-      action = function() ns.fishing.open() end },
-
-    { tab = "browser", kind = "header", label = "Quests, gear and dungeons" },
-    { tab = "browser", kind = "action", label = "Find quest rewards for your class", title = "Quest rewards", button = "Browse rewards",
-      desc = "Find quest equipment for your class, level and faction, then see how to start each quest.",
-      note = "Requires QuestieDB. Hover over equipment to compare it with yours.", module = "rewards",
-      action = function() ns.rewards.open() end },
-    { tab = "browser", kind = "action", label = "Search instance loot and who drops it", title = "Instance drops", button = "Browse drops",
-      desc = "Search equipment by item, boss or dungeon and see who drops it.",
-      note = "AtlasLoot provides full encounter tables; QuestieDB is a partial fallback.", module = "dungeons",
-      action = function() ns.loot.open() end },
-    { tab = "browser", kind = "action", label = "Find quests by dungeon", title = "Dungeon quests", button = "Dungeon quests",
-      desc = "Find quests for a dungeon, including outside pickups, prerequisites and follow-ups.",
-      note = "Requires QuestieDB. Filter by faction, class and level.", module = "dungeons",
-      action = function() ns.dungeonQuests.open() end },
-    { tab = "browser", kind = "bool", key = "routeAllFlights", label = "Dungeon route: assume I know all flight paths", title = "Dungeon route",
-      desc = "The Get them all route in Dungeon quests normally uses only the flight paths you have learned. Turn on to plan as if you knew them all.",
-      note = "The same checkbox is at the bottom of the route window.", toggle = "Assume I know all flight paths" },
     { tab = "browser", kind = "action", label = "Free the loaded quest database data", title = "QuestieDB data", button = "Purge",
-      desc = "Dungeon quests, quest rewards, dungeon loot, map search, trainers, gather spots and the quest guide's zone lists are read once and kept until you log out. The IDs they need are also saved, so after a /reload or a new login they load in seconds. Purge frees the memory and deletes the saved IDs; each reads again the next time you use it.",
+      desc = "Map search, trainers, gather spots and the quest guide's zone lists are read once and kept until you log out. The IDs they need are also saved, so after a /reload or a new login they load in seconds. Purge frees the memory and deletes the saved IDs; each reads again the next time you use it.",
       note = "Closing a window keeps its data, so reopening is instant. Also: /qs memory purge.",
       action = function() ns.purgeData() end },
     { tab = "browser", kind = "header", label = "Items & vendors" },
@@ -516,7 +477,7 @@ ns.settingRows = {
     { tab = "support", kind = "header", label = "Reset" },
     { tab = "support", kind = "action", label = "Reset everything to the defaults", button = "Reset settings", confirm = "Click again to reset",
       confirmHelp = "click Reset settings again within 5 seconds to put every setting and your quick chat messages back to the defaults",
-      desc = "Click twice to restore the default settings and the default quick chat messages (your own messages are replaced). Your saved fishing notes are kept.",
+      desc = "Click twice to restore the default settings and the default quick chat messages (your own messages are replaced).",
       action = function() ns.resetSettings() end },
 
 }
@@ -587,7 +548,6 @@ local function boolOn(row) if row.get then return row.get() and true or false en
 ns.settingOn = boolOn
 
 local function keyName(row)
-    if row and row.which == "ping" then return ns.pingKeyName and ns.pingKeyName() end
     if row and row.which == "item" then return ns.itemKeyName and ns.itemKeyName() end
     if row and row.which == "lfg" then return ns.lfgKeyName and ns.lfgKeyName() end
     return ns.quickKeyName and ns.quickKeyName()
@@ -606,7 +566,7 @@ function ns.rowText(row)
     elseif row.kind == "key" then
         return row.label .. ": |cffffffff" .. (keyName(row) or "not set") .. "|r"
     elseif row.kind == "text" then
-        local v = tostring(d[row.key] or "")
+        local v = tostring(d[rowKey(row)] or "")
         return row.label .. ": |cffffffff" .. (v ~= "" and v or "none") .. "|r"
     elseif row.kind == "info" then
         return row.label .. ": |cffffffff" .. row.info() .. "|r"
@@ -618,8 +578,11 @@ end
 function ns.settingsText(i, text)
     local row = ns.settingRows[i]
     if not (row and row.kind == "text") then return end
+    local tool = rowTool(row)
+    if tool and not ns.moduleOn(tool) then return end
+    local key = rowKey(row)
     local value = row.clean and row.clean(text) or (string.gsub(tostring(text or ""), "^%s*(.-)%s*$", "%1"))
-    if value ~= tostring(ns.db[row.key] or "") then ns.setSetting(row.key, value) end    -- unchanged: no replan
+    if tostring(value) ~= tostring(ns.db[key] or "") then ns.setSetting(key, value) end    -- unchanged: no replan
     if ns.refreshSettings then ns.refreshSettings() end                                 -- shows what was kept
 end
 
@@ -808,7 +771,7 @@ local function stopCapture()
 end
 
 -- the tool (Modules.lua) each key belongs to: a key of a tool that is not loaded cannot be set
-local KEY_TOOL = { ping = "markers", item = "items", lfg = "finder", quick = "quick" }
+local KEY_TOOL = { item = "items", lfg = "finder", quick = "quick" }
 
 function ns.captureKey(which)
     local tool = KEY_TOOL[which or "quick"]
@@ -836,8 +799,7 @@ function ns.captureKeyPressed(key)
     if key ~= "ESCAPE" then
         local prefix = ((IsAltKeyDown and IsAltKeyDown()) and "ALT-" or "") .. ((IsControlKeyDown and IsControlKeyDown()) and "CTRL-" or "")
                     .. ((IsShiftKeyDown and IsShiftKeyDown()) and "SHIFT-" or "")
-        if W.captureFor == "ping" then ns.setPingKey(prefix .. key)
-        elseif W.captureFor == "item" then ns.setItemKey(prefix .. key)
+        if W.captureFor == "item" then ns.setItemKey(prefix .. key)
         elseif W.captureFor == "lfg" then ns.setLfgKey(prefix .. key)
         else ns.setQuickKey(prefix .. key) end
     end
@@ -1197,7 +1159,7 @@ local function paintRow(r, row)
         box:SetWidth(CONTENT - 4)
         if box.SetMaxLetters then box:SetMaxLetters(row.maxLetters or 200) end
         box.rowIndex = r.index
-        if not (box.HasFocus and box:HasFocus()) then box:SetText(tostring(d[row.key] or "")) end
+        if not (box.HasFocus and box:HasFocus()) then box:SetText(tostring(d[rowKey(row)] or "")) end
         box:Show()
         y = y + 30
     end
@@ -1411,7 +1373,7 @@ local function build()
     W.search = search
     W.searchHint = search:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     W.searchHint:SetPoint("LEFT", search, "LEFT", 8, 0)
-    W.searchHint:SetText(GREY .. "Search settings (e.g. sort, key, map)|r")
+    W.searchHint:SetText(GREY .. "Search settings (e.g. key, map, vendor)|r")
 
     -- Left: the category list in a dark well, grouped under gold captions (like the game's Interface Options).
     well(f, NAV_X, 46, NAV_W, HEIGHT - 70)

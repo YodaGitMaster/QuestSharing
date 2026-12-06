@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Quest list helper
 ## Notes: Tracks your nearest quests automatically, the nearest-quest waypoint and hiding the game's quest list. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.46
+## Version: 0.4.47
 ## Dependencies: QuestSharing
 
 Track.lua

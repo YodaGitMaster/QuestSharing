@@ -449,9 +449,6 @@ function ns.doctorLines()
     local all, sfx = cv("Sound_EnableAllSound"), cv("Sound_EnableSFX")
     add(all ~= "0" and sfx ~= "0", string.format("game sound: %s, effects %s (Quest Sharing never changes these; its only sound is the good-news ping, %s)",
         all == "0" and "OFF" or "on", sfx == "0" and "OFF" or "on", d.sound and "on: /qs sound off" or "off"))
-    add(ns.pingSupported and ns.pingSupported(), "pings: " .. ((ns.pingSupported and ns.pingSupported())
-        and ("the game's ping system is here, ping key " .. tostring(ns.pingKeyName and ns.pingKeyName() or "not set - /qs pingkey <KEY>"))
-        or "this client has no ping system for addons to use"))
     local src = ns.questie and ns.questie.source()
     add(src ~= nil, "Questie: " .. (src and ("found (" .. src .. ") - \"where to get it\" works; /qs questie tests it")
         or ("not found - " .. tostring(ns.questie and ns.questie.whyMissing() or "/qs questie says why"))))
@@ -503,7 +500,7 @@ local featureNames = {
     chat = "Sending chat messages", share = "Sharing quests", mappins = "Party members on the map",
     markers = "Quest enemy markers", cvars = "Changing game settings", waypoint = "Map waypoints",
     tracker = "Updating the quest list", pin = "Marking the nearest quest", hidetracker = "Hiding the quest list",
-    items = "Quest item buttons", ping = "Pings", emote = "Quick chat emotes",
+    items = "Quest item buttons", emote = "Quick chat emotes",
 }
 
 -- A plain sentence for each setup check that failed ([--] lines of ns.doctorLines, matched by how they start).
@@ -520,7 +517,6 @@ local SETUP_NOTES = {
     { "entry in the game's options", "The game's AddOns options have no Quest Sharing entry here; use /qs settings or the minimap button." },
     { "minimap button", "The minimap button could not be added; use /qs settings to open the settings." },
     { "game sound:", "Game sound or sound effects are off, so the good-news sound cannot be heard." },
-    { "pings:", "Quest pings are not available on this client." },
 }
 
 local function setupNote(line)
@@ -678,10 +674,7 @@ function ns.memoryLines()
     local function loaded(label, a, b)
         out[#out + 1] = label .. ": " .. ((a or b) and "loaded" or "free")
     end
-    if ns.dungeonQuests then loaded("Dungeon quests catalogue", (ns.dungeonQuests._state())) end
-    if ns.rewards then loaded("Quest rewards catalogue", (ns.rewards._state())) end
     if ns.vendorMap and ns.vendorMap._state then loaded("Map search index", ns.vendorMap._state()) end
-    if ns.loot and ns.loot._state then loaded("Dungeon loot catalogue", (ns.loot._state())) end
     local lists, ids = 0, 0
     local saved = type(QuestSharingCache) == "table" and type(QuestSharingCache.lists) == "table" and QuestSharingCache.lists or {}
     for _, entry in pairs(saved) do

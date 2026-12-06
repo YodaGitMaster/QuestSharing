@@ -1,5 +1,9 @@
 # Insights
 
+## 2026-12-06 — Forever Party Finder player areas
+- Forever's search result player API can supply a name and area for each named group member. Read raw search results when available to include listings omitted by local search filters. Locations are area names and depend on what the client exposes.
+- Forever's FriendList API marks SendWho restricted and exposes an area through GetWhoInfo. A mock can check the row click, denial and result matching. Whether the live client accepts the click and returns an area requires a game test.
+
 ## 2026-11-21 — Bosses fix + Forever boss portraits (runs r-20261120-194708-fb95, r-20261121-041134-dd71)
 - A "drop source" is not a "boss": building a boss list from loot tables lists trash, chests and helpers. Use an authoritative list (client `DungeonEncounter`) and let drop sources only attach items.
 - Wowhead `/forever/npc=` database pages are WAF-blocked; `/forever/search/suggestions-template?q=<name>` (JSON, `type` 1 = npc) works and gives Forever npc IDs. A WAF challenge can come back with HTTP 200: validate the body (JSON) before caching it.

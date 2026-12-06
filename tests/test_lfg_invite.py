@@ -51,7 +51,7 @@ def test_a_click_searches_and_the_results_invite_only_solo_healers(style):
     assert g.invited() == ["Lia"], "already-loaded results are checked at once"
     g.fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
     assert g.invited() == ["Lia"], "no second invite for the same player"
-    assert any("invited Lia 24 Priest (healer, item level unknown) for The Deadmines" in p for p in g.printed())
+    assert any("invited Lia 24 Priest (healer) for The Deadmines" in p for p in g.printed())
     assert list(g.eval("SEARCH_ACTS[1]").values()) == [101], "only my listing's dungeon is searched"
 
 
@@ -102,7 +102,7 @@ def test_blizzard_window_searches_invite_only_with_watch_on(style):
 
 def test_minimap_spyglass_left_click_opens_the_picker_right_click_opens_settings(style):
     g = game(style)
-    finder = list(g.eval("NS._minimapShortcuts()").values())[2]
+    finder = g.eval("QuestSharingFinderButton")
     assert finder.shown is True
     g.eval("function(b) b.scripts.OnClick(b, 'LeftButton') end")(finder)
     assert g.eval("NS.lfgFinder._window()").win.shown is True
@@ -172,9 +172,7 @@ def test_the_picker_toggles_roles_and_classes_and_find_searches(style):
     click(W.roles.tank)
     assert g.eval("NS.db.lfgTank") is True
     click(W.roles.tank)                                          # tank off again: only healers
-    click(W.plus)
-    assert g.eval("NS.db.lfgMinIlvl") == 1
-    click(W.minus)
+    assert W.plus is None and W.minus is None
     click(W.find)
     assert len(g.eval("SEARCHES")) == 1 and g.invited() == ["Lia"]
     assert "invited Lia" in W.status.text
@@ -323,7 +321,7 @@ def test_a_hybrid_takes_the_role_still_open(style):
     g = game(style)
     g.run(DRUID + "; NS.setSetting('lfgDps', true)")
     g.join_party(["Hel"])
-    g.run("NS.lfgInvite.decide({ name = 'Hel', role = 'healer', roles = { 'healer' } })")   # Hel: invited as healer
+    g.run("NS.lfgInvite.invite({ name = 'Hel', role = 'healer', roles = { 'healer' } })")   # Hel: invited as healer
     g.join_party(["Hel"])                                        # ... and joined
     g.run("INVITED = {}")
     g.eval("NS.lfgInvite.scan")()
@@ -341,7 +339,7 @@ def test_a_hybrid_prefers_the_scarcer_role(style):
 def test_supercharge_skips_a_role_party_members_already_fill(style):
     g = game(style)
     g.run(HEALERS + "; NS.setSetting('lfgSupercharge', true)")
-    g.run("NS.lfgInvite.decide({ name = 'Hel', role = 'healer', roles = { 'healer' } })")
+    g.run("NS.lfgInvite.invite({ name = 'Hel', role = 'healer', roles = { 'healer' } })")
     g.join_party(["Hel"])
     g.run("INVITED = {}")
     g.eval("NS.lfgInvite.scan")()
@@ -369,20 +367,9 @@ def test_older_clients_with_one_activity_id_and_leader_info_only(style):
     assert g.invited() == ["Lia"]
 
 
-def test_after_the_item_level_wait_a_filled_role_is_not_invited(style):
-    g = game(style)
-    g.run("NS.setSetting('lfgMinIlvl', 30); NS.setSetting('lfgUnknown', 'invite')")
-    g.eval("NS.lfgInvite.scan")()                                # asks Lia, waits
-    g.run("NS.lfgInvite.decide({ name = 'Hel', role = 'healer', roles = { 'healer' }, asked = true })")
-    g.join_party(["Hel"])                                        # a healer joined meanwhile
-    g.run("INVITED = {}")
-    g.advance(3)
-    assert g.invited() == [], "Lia is not invited: the healer spot was filled during the wait"
-
-
 def test_settings_links_open_the_party_finder_page(style):
     g = game(style)
-    finder = list(g.eval("NS._minimapShortcuts()").values())[2]
+    finder = g.eval("QuestSharingFinderButton")
     g.eval("function(b) b.scripts.OnClick(b, 'RightButton') end")(finder)
     assert g.eval("NS._settingsWindow()").tab == "finder", "right click on the spyglass"
     g.eval("NS.toggleSettings")(False)
@@ -399,13 +386,12 @@ def test_supercharge_skips_nobody_for_open_invites(style):
     assert g.invited() == ["Lia", "Hec", "Heb", "Hea"], "every listed healer at once; first to accept wins"
 
 
-def test_supercharge_with_item_level_asks_then_invites_all(style):
+def test_old_item_level_settings_do_not_block_invites(style):
     g = game(style)
-    g.run(HEALERS + "; NS.setSetting('lfgSupercharge', true); NS.setSetting('lfgMinIlvl', 30)")
+    g.run(HEALERS + "; NS.db.lfgSupercharge=true; NS.db.lfgMinIlvl=999; NS.db.lfgUnknown='skip'")
     g.eval("NS.lfgInvite.scan")()
-    assert g.invited() == []
-    g.advance(3)
     assert sorted(g.invited()) == ["Hea", "Heb", "Hec", "Lia"]
+    assert g.eval("NS.itemLevel") is None
 
 
 def test_a_player_listed_twice_gets_one_invite(style):

@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Quest reward browser
 ## Notes: The catalogue of quest reward equipment. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.46
+## Version: 0.4.47
 ## Dependencies: QuestSharing
 
 Rewards.lua

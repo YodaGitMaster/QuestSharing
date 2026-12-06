@@ -93,7 +93,19 @@ local DEFAULT_LABEL, DEFAULT_ROUTE = {}, {}
 for _, v in ipairs(DEFAULT_ITEMS) do DEFAULT_LABEL[v.text] = v.label; DEFAULT_ROUTE[v.text] = v.channel end
 
 -- earlier versions stored plain strings: turn them into {label, text}
+local function retiredPing(text)
+    return type(text) == "string" and (text == "@ping" or string.sub(text, 1, 6) == "@ping ")
+end
+
+local function removeRetiredPingSlots(list)
+    for i = #list, 1, -1 do
+        local slot = list[i]
+        if retiredPing(type(slot) == "table" and slot.text or slot) then table.remove(list, i) end
+    end
+end
+
 local function normalise(list)
+    removeRetiredPingSlots(list)
     for i, v in ipairs(list) do
         if type(v) == "string" then
             if v == "We have these quests in common: {common}" then v = "{shared}" end   -- the old fourth default
@@ -141,6 +153,9 @@ function ns.defaultQuickPages()
 end
 local function extraPages()
     if type(ns.db.quickPages) ~= "table" then ns.db.quickPages = ns.defaultQuickPages() end
+    for _, p in ipairs(ns.db.quickPages) do
+        if type(p) == "table" and type(p.items) == "table" then removeRetiredPingSlots(p.items) end
+    end
     return ns.db.quickPages
 end
 -- every ring: ring 1 = your messages, then the emote rings (all editable in the settings)
@@ -365,8 +380,6 @@ local function isInvite(text)
     return string.sub(text, 1, 7) == "@invite" and (#text == 7 or string.sub(text, 8, 8) == " ")
 end
 local function inviteRest(text) return (string.gsub(string.sub(text, 8), "^%s+", "")) end
-local function isPing(text) return text == "@ping" or string.sub(text or "", 1, 6) == "@ping " end
-ns.quickIsPing = isPing
 
 -- channel, whisper target (or nil, reason).
 -- "auto": a player you picked (target, or under the mouse) who is not in your party gets a whisper (/w); otherwise
@@ -422,17 +435,17 @@ local function sendsDirectly(channel)
     return not refusedChannel(channel)
 end
 
--- a message that cannot be sent from a release can still go into the chat box (you press Enter); invites and pings cannot
+-- a message that cannot be sent from a release can still go into the chat box (you press Enter); invites cannot
 local function boxable(i)
     local item = ringItems()[i]
-    return item ~= nil and not isInvite(item.text) and not isPing(item.text) and not isEmote(item.text)
+    return item ~= nil and not isInvite(item.text) and not isEmote(item.text)
 end
 
 local function needsClick(i)
     local item = ringItems()[i]
     if not item then return false end
     if isEmote(item.text) then return false end
-    if isInvite(item.text) or isPing(item.text) then return true end   -- the game wants a real click for these
+    if isInvite(item.text) then return true end   -- the game wants a real click for these
     local channel = channelFor(item)
     if not sendsDirectly(channel) then return false end     -- into the chat box: a release is fine, you press Enter
     return channel ~= nil and RESTRICTED[channel] == true
@@ -505,10 +518,6 @@ sendOne = function(i, toBox)
         q.lastSend = GetTime()
         return true
     end
-    if isPing(item.text) then                                 -- only the secure ping button (a click on it) can ping
-        ns.print("pings work with a click on the ring outside combat, or with your ping key anytime (/qs pingkey <KEY>)")
-        return false
-    end
     if isInvite(item.text) then
         local who = targetWhisperName()
         if not who then ns.print("quick chat: target a player (or point at one when you open the ring) to invite them"); return false end
@@ -538,8 +547,8 @@ end
 
 -- The ring test (/qs quick test [emotes|messages] [fast]) ---------------------------------------------------------------
 -- Runs every slot of every ring and checks what the game really did: an emote is done and the game's line ("You
--- dance.") awaited; a message is whispered TO YOURSELF (nobody else gets it) and the game's "To <you>:" awaited. Pings
--- and invites are skipped (they need your click / a player). Normal: one step every 3 seconds (well away from any
+-- dance.") awaited; a message is whispered TO YOURSELF (nobody else gets it) and the game's "To <you>:" awaited.
+-- Invites are skipped (they need a player). Normal: one step every 3 seconds (well away from any
 -- limit the game may have); "fast": back to back, to see whether the game holds quick emotes back. A refusal here is
 -- only reported: nothing is switched off for it. The result: one line per slot in a window, and in the debug log.
 local test
@@ -633,8 +642,7 @@ local function testStep()
     local r = { name = string.format('%s %d "%s"', s.title, s.slot, tostring(it.label or it.text)) }
     test.results[#test.results + 1] = r
     local skip
-    if isPing(it.text) then skip = "a ping needs your click"
-    elseif isInvite(it.text) then skip = "an invite needs a player"
+    if isInvite(it.text) then skip = "an invite needs a player"
     elseif isEmote(it.text) and test.only == "messages" then skip = "an emote (only messages tested)"
     elseif not isEmote(it.text) and test.only == "emotes" then skip = "a message (only emotes tested)" end
     if skip then
@@ -725,11 +733,6 @@ local function middleText(i)
         local item = ringItems()[i]
         if isEmote(item.text) then
             q.cache[i] = item.label .. "  (/" .. string.lower(emoteToken(item.text)) .. ")"
-        elseif isPing(item.text) then
-            local p = ns.ping
-            q.cache[i] = (p and p.kind == "unit" and ("Ping " .. tostring(p.name) .. ": attack!"))
-                or (p and p.kind == "object" and "Ping the quest object you face: look here")
-                or "No quest creature in sight"
         elseif isInvite(item.text) then
             local rest = inviteRest(item.text)
             q.cache[i] = "Invite to my party" .. (rest ~= "" and (" - " .. ns.quickResolve(rest)) or "")
@@ -745,7 +748,6 @@ local function destination(i)
     local item = ringItems()[i]
     if not item then return nil end
     if isInvite(item.text) then return "INVITE" end
-    if isPing(item.text) then return "YELL" end              -- red, like the game's Attack ping
     if isEmote(item.text) then return "EMOTE" end
     local channel, target = channelFor(item)
     return channel, target
@@ -913,7 +915,6 @@ function ns.quickOpen(atCenter)
     for i = 1, MAX_ITEMS do paintSlot(i) end
     paintMiddle()
     f:Show()
-    if ns.quickPlacePing then ns.quickPlacePing() end          -- defined further down
 end
 
 -- the mouse wheel: the next / previous ring (wraps around)
@@ -927,24 +928,12 @@ function ns.quickFlip(step)
     layout()
     for i = 1, MAX_ITEMS do paintSlot(i) end
     paintMiddle()
-    if ns.quickPlacePing then ns.quickPlacePing() end
 end
 
 function ns.quickClose()
     q.open, q.hover, q.sticky = false, nil, false
     if frame then frame:Hide() end
-    if ns.pingOverlay then ns.pingOverlay(nil) end            -- the ping button goes back off screen
 end
-
--- while the ring is open (outside combat), the secure ping button lies over the ring's ping slot
-local function placePingButton()
-    if not (ns.pingOverlay and ns.db.ping) then return end
-    for i, it in ipairs(ringItems()) do
-        if isPing(it.text) and slots[i] then ns.pingOverlay(slots[i].button); return end
-    end
-    ns.pingOverlay(nil)
-end
-ns.quickPlacePing = placePingButton
 
 -- a click on a slot: a real mouse click, so even /say is allowed
 function ns.quickClick(i)
@@ -990,7 +979,7 @@ function ns.quickKey(state)
             end
             return
         end
-        q.sticky = true                                   -- invites and pings: only a click can do them
+        q.sticky = true                                   -- invites: only a click can do them
         paintMiddle()
         return
     end
@@ -1019,8 +1008,7 @@ local ACTION_WORDS = { MOVEFORWARD = "move forward", MOVEBACKWARD = "move backwa
                        STRAFERIGHT = "strafe right", TURNLEFT = "turn left", TURNRIGHT = "turn right", JUMP = "jump",
                        TOGGLEAUTORUN = "auto run", SITORSTAND = "sit or stand",
                        QUESTSHARING_QUICKCHAT = "the quick chat wheel", QUESTSHARING_LFGSCAN = "the party finder key",
-                       ["CLICK QuestSharingItemButton:LeftButton"] = "the quest item key",
-                       ["CLICK QuestSharingPingButton:LeftButton"] = "the ping key" }
+                       ["CLICK QuestSharingItemButton:LeftButton"] = "the quest item key" }
 function ns.keyActionWords(action)
     if ACTION_WORDS[action] then return ACTION_WORDS[action] end
     local name = _G["BINDING_NAME_" .. action]                -- the game's own name, as in its Key Bindings window
@@ -1077,6 +1065,7 @@ function ns.quickAdd(text, label, pg)
     local list = listFor(pg)
     if not list then return ns.print("quick chat: there is no ring " .. tostring(pg)) end
     text, label = normaliseText(clean(text)), clean(label)
+    if retiredPing(text) then return ns.print("Quest pings have been retired.") end
     if text == "" then return ns.print("quick chat: write the message after 'add'") end
     if #text > 200 then return ns.print("quick chat: that message is too long (200 characters at most)") end
     if #list >= MAX_ITEMS then return ns.print("quick chat: the ring holds " .. MAX_ITEMS .. " messages; remove one first") end
@@ -1088,6 +1077,7 @@ function ns.quickEdit(i, text, pg)
     local list = listFor(pg) or {}
     text = normaliseText(clean(text))
     if not list[i] then return ns.print("quick chat: there is no message " .. tostring(i)) end
+    if retiredPing(text) then return ns.print("Quest pings have been retired.") end
     if text == "" or #text > 200 then return ns.print("quick chat: the message must be 1 to 200 characters") end
     list[i].text = text
     return i

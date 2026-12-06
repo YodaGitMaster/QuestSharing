@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-12-06 — Party Finder player locations
+- Put Players inside the existing finder window and reuse its finder's activity-scoped search. Browse responses are excluded from auto-invite, including subsequent updates to those results.
+- Read names and areas supplied by the game. Request Who only on an explicit row click because the client restricts SendWho. Match the realm and character before accepting the area and prepare the native command if the addon call is refused.
+
 ## D18 2026-11-23 — Tools are separate addons (supersedes D17)
 - User asked to load each tool singly "inside the addon settings". Answers (AskUserQuestion): the AddOns list is the only place that turns whole tools on/off (the in-addon `module_<id>` switches are removed); split granularity = one addon per tool including Bag cleanup (`_Cleanup`) and Spell ranks (`_SpellRanks`), plus Beta (`_Beta`, was core-tagged). 17 tool folders + core.
 - Why not LoadOnDemand: the user wants each tool as a normal AddOns-list entry; LoD `## LoadOnDemand` would still need our own loader. Why the AddOns list only: WoW cannot unload Lua, so an in-addon switch can only mute; two places to decide was rejected. Settings > Tools now only shows which addons are loaded (`ns.moduleState`: loaded / off / missing).
@@ -961,3 +965,21 @@ Not done (needs data): mob level per objective for kill XP (assumes your own lev
 - 2026-11-24: User confirms multiple reward choices; retain manual reward selection and explain expected pause. Original bug report does not authorize inventing an arbitrary auto-pick policy; no further runtime changes needed for this case.
 
 - 2026-11-26: Explicit “release it” authorizes publishing corrected v0.4.46 candidate, source tag and README-only distribution update. Preserve private visibility, prior releases and upstream refs; include version-matched companion with unchanged executable sources; verify downloaded assets before handoff.
+
+- 2026-12-06: Treat bag sorting and dungeon quests as features of shared addons. Keep the independent Bags and Dungeon journal functions available. Retain historical fishing source outside the build and retain saved water data.
+
+- 2026-12-06: Archived four entire addons and the now-unused equipment UI and journal theme. Retired the beta telemetry with its addon and retained the separately implemented Quest guide Follow.
+
+- 2026-12-06: Retire quest-target pings at the action level to preserve highlighting. Migrate the saved binding and @ping shortcuts so they do not point to missing UI or become chat text.
+
+- 2026-12-06: Rank by pickup zone, keep prerequisite waves separate, estimate walking in straight lines, and label missing data. Keep the retired journal, loot and beta modules archived.
+
+- 2026-12-06: Chat Visibility is a session-only toggle that tracks the frames it hid. Disable restores those frames.
+
+- 2026-12-06: Use native spell buttons and secure visibility holders. Opt-in default is off. Set and restore Blizzard's extra-bar flags so native paging honors the selected tool configuration.
+
+- 2026-12-06: Retire bookmark controls while retaining saved item IDs as sale exclusions so upgrading cannot cause unintended sales. Reuse quest lookups in the Bags seller without loading any marking UI.
+
+- 2026-12-06: Retire the zone-level overlay at user request. The World map tools module continues to ship its travel, trainer and vendor features.
+
+- 2026-12-06: Remove the item-level branch from Party Finder. Retain listing area for sorting. The user asked to check Who lookup feasibility; no new query workflow was requested.

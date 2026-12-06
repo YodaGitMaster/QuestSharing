@@ -1,5 +1,9 @@
 # Schema
-Last updated: 2026-11-23
+Last updated: 2026-12-06
+
+## Party Finder Players — 2026-12-06
+- `ns.lfgInvite.playerResults(listing)` returns session rows with name, optional level and class, and optional area. Rows use the intersection with the active listing's activity IDs and include named members of matching results.
+- `ns.lfgPlayers` owns the visible page, pending Who request and a 90-second area cache keyed by normalized full name. No SavedVariables additions.
 
 ## Embedded Cooking reference (2026-11-17; the all-profession Upgrades page and `professionReference.professions` rank data removed 2026-11-18)
 - `ns.db.professionGuide`: requested default true; false hides embedded views and restores the native recipe pane, stops reads and suppresses farming hints. Manual Cooking actions re-enable it; fishing-map preference is independent.
@@ -225,8 +229,7 @@ Last updated: 2026-11-23
 - 2026-11-20 composition: `lfgMyRole` ("auto"|"tank"|"healer"|"damage"); `L.myRole()` = setting, else UnitGroupRolesAssigned("player"), else single role from GetLFGRoles(), else pure-damage class, else "damage". Members: invited-as role, else game role, else pure-damage class, else "damage". `L.roleTaken(role)` = me + members; `L.compositionText()` "tank a/1, healer b/1, damage c/3".
 - 2026-11-21 history + order: saved `QuestSharingDB.lfgHistory[bareName] = {invited, joined, left}` (time() s; pruned >24 h on load); `L.blockedFor(name)` = lfgBlockMinutes (60) since the latest event; joined/left detected in onRoster via `inParty` set. `lfgOrder` "balanced" (score = level - farness) | "level" | "near"; `L.farness(m)` 0 (dungeon zone) .. 5 (continent distance x10) / 6 other continent / 3 unknown; zone name -> uiMapID via C_Map.GetMapChildrenInfo(1414/1415/...), entrance from `ns.travelData.dungeons` matched by activity name, `ns.vendorMap.continentPoint`. Removed `lfgReinvite`.
 - 2026-11-21 levels: `lfgLevelMode` "dungeon" (default) | "manual". `L.levelRange()` -> lo, hi, "dungeon"|"manual": per listed activity `GetActivityInfoTable(id).minLevelSuggestion` (else `minLevel`) .. `maxLevelSuggestion`, else `ns.travelData.dungeons[].inside` range by name ("18-23"); union over activities; nothing known -> manual range.
-- Filters: `lfgMinLevel` 1, `lfgMaxLevel` 60, `lfgMinIlvl` 0 (= any), `lfgUnknown` "invite"|"skip", `lfgAskIlvl` true. `deciding[name]` holds a match while asking (counts as a taken spot, decided after reply or 2 s); `skipped[name]` 300 s.
-- `ItemLevel.lua` (`ns.itemLevel`): saved `QuestSharingDB.ilvlSeen[name] = { i = level, at = time() }` (14 days, max 2000, pruned on load); names = "Name" own realm, "Name-Realm" else (`I.key`). Settings `ilvlInspect` true, `ilvlShare` true. Average = equipped slots 1-3,5-18 (2H with empty off hand counted twice), nil under 6 items. Addon prefix `QSILVL`: "Q" (whisper: your level?) -> "M:<n>"; "Q:<name>" (party: who remembers?) -> "S:<name>:<n>:<ageSec>".
+- Filters: `lfgMinLevel`, `lfgMaxLevel`, dungeon level mode, role and class. A match carries the area supplied by the listing.
 - Category: Blizzard `LFGBrowseFrame.CategoryDropdown:GetValue()` if > 0, else 2 (Dungeons); activities from its `ActivityDropdown.selectedValues` or `LFGUtil_GetFilteredActivities(cat)`.
 
 - 2026-11-19 `ns.db.aggroPlates` (bool, default false): tank aggro marks. `ns.db.aggroCVarSaved` (string|nil): legacy, from the 2026-11-19 version; restored once at login and cleared.
@@ -292,3 +295,7 @@ Last updated: 2026-11-23
 - 2026-11-24 follow-up candidate: dist/turnin-fix/QuestSharing-0.4.46.zip includes NPC-list selection; settings schema unchanged. GossipQuestUIInfo.questID/isComplete read from current NPC, legacy4/6field tuples retain nils; no persistent queue/state added.
 
 - 2026-11-26 release preparation: v0.4.46 source /tmp/questsharing-split-regressions; distribution /tmp/questsharing-distribution-0.4.46. Addon18folders/90files; companion11files including generatedVERSION.txt. Saved-variable and wire formats unchanged.
+
+- 2026-12-06: QuestCatalog snapshots QuestieDB questID -> plannerQuest projection plus raw AreaID. Dungeon rows relate questID to dungeon AreaID and normalized pickup UI map. Zone rankings carry questXP, mobXP, total and partial count. Saved controls: dungeonArrivalAlerts, zoneMinDrop, zoneMaxFarm, zoneMaxKills, zoneMaxTravel, zoneExcludeUnknown. Numeric zero disables a threshold.
+
+- 2026-12-06: Action Bars persists actionBarsEnabled, actionBarsCombatSwap, actionBarsSelected, opacity and art toggles, per-bar actionBar1..8 settings, and utility visibility/position/scale/gap. actionBarsNativeVisibility holds original Blizzard extra-bar flags while the custom layout is active. Frame snapshots stay in Lua memory.

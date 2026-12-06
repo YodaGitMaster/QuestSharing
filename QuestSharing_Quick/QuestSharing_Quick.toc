@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Quick chat ring
 ## Notes: The quick chat ring and its key. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.46
+## Version: 0.4.47
 ## Dependencies: QuestSharing
 
 Quick.lua

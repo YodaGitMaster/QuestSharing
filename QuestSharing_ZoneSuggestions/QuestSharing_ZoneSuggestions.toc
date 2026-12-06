@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Quest Sharing: Zone Suggestions
+## Author: YodaGitMaster
+## Version: 0.4.47
+## Dependencies: QuestSharing
+
+ZoneSuggestions.lua

@@ -1,0 +1,131 @@
+"""Exercise both suggestion tools against an installed addon ZIP."""
+from test_release_flows import installed
+from test_quest_planner_ui import DATA
+
+FIXTURE = DATA + r'''
+QUESTS = {}
+MAP_ID, ZONE, POS = 1454, "Orgrimmar", {x=.5,y=.5}
+local function get(records)
+    return function(id, field) return records[id] and records[id][field] end
+end
+NpcDB.Get = get({
+    [1]={name="City Giver", friendlyToFaction="H", spawns={[1]={{45,55}}}},
+    [2]={name="Barrens Giver", friendlyToFaction="H", spawns={[2]={{50,50}}}},
+    [3]={name="Barrens Gnoll", minLevel=20, maxLevel=20, spawns={[2]={{65,50}}}},
+    [4]={name="Alliance Giver", friendlyToFaction="A", spawns={[2]={{55,55}}}},
+})
+ItemDB.Get = get({[50]={name="Rare Elixir", npcDrops={3}}})
+QuestDB.Get = get({
+    [96403]={name="City Prerequisite", questLevel=20, requiredLevel=10, startedBy={{1}}, finishedBy={{1}}},
+    [96394]={name="Barrens Follow-up", questLevel=20, requiredLevel=10, startedBy={{2}}, finishedBy={{2}},
+        preQuestGroup={96403}, objectives={{{3, required=4}}}},
+    [96393]={name="Too Early", questLevel=22, requiredLevel=22, startedBy={{1}}, finishedBy={{1}}},
+    [96391]={name="Done Already", questLevel=20, startedBy={{1}}, finishedBy={{1}}},
+    [9200]={name="Elixir Grind", questLevel=20, startedBy={{2}}, finishedBy={{2}},
+        objectives={[3]={{50, required=10}}}},
+    [9201]={name="Grind Follow-up", questLevel=20, startedBy={{2}}, finishedBy={{2}}, preQuestGroup={9200}},
+    [9202]={name="Kill Together One", questLevel=20, startedBy={{2}}, finishedBy={{2}},
+        objectives={{{3, required=5}}}},
+    [9203]={name="Kill Together Two", questLevel=20, startedBy={{2}}, finishedBy={{2}},
+        objectives={{{3, required=10}}}},
+    [9204]={name="Wrong Faction Pickup", questLevel=20, startedBy={{4}}, finishedBy={{4}}},
+})
+QuestDB.GetAllIds=function() return {96403,96394,96393,96391,9200,9201,9202,9203,9204} end
+LibQuestieDB.Support.Get=function(name)
+    if name == "ZoneDB" then return {private={areaIdToUiMapId={[1]=1454,[2]=1413}}} end
+    if name == "QuestXP" then
+        return {db={[96403]={20,50},[96394]={20,200},[96393]={22,100},[96391]={20,100},
+                    [9200]={20,500},[9201]={20,400},[9202]={20,100},[9203]={20,100},[9204]={20,900}}}
+    end
+end
+QuestieLoader.ImportModule=function(_, name)
+    if name == "DropDB" then return {GetItemDroprate=function() return 10 end} end
+end
+UnitFactionGroup=function() return "Horde" end
+UnitLevel=function() return 20 end
+C_QuestLog = C_QuestLog or {}
+DONE={[96391]=true}
+C_QuestLog.IsQuestFlaggedCompleted=function(id) return DONE[id] == true end
+C_Map.GetMapWorldSize=function() return 5000, 5000 end
+C_Map.GetMapInfo=function(id)
+    return ({[1454]={name="Orgrimmar", mapType=3},[1413]={name="The Barrens", mapType=3}})[id]
+end
+'''
+
+def test_dungeon_pickups_update_alert_and_pin(style):
+    with installed(style, FIXTURE, "dungeonArrivalAlerts=true, minimap=true") as g:
+        g.run('QuestSharingDungeonPickupsButton.scripts.OnClick(QuestSharingDungeonPickupsButton)')
+        g.advance(4)
+        g.run('''
+            function FIND_ROW(window, text)
+                for _, child in ipairs(window.children) do
+                    if child.shown and child.text and child.text:find(text, 1, true) then return child end
+                end
+            end
+            local window = QuestSharingDungeonPickups
+            local pickup = assert(FIND_ROW(window, "City Prerequisite · Can take"))
+            assert(FIND_ROW(window, "Done Already · Completed"))
+            assert(FIND_ROW(window, "Too Early · Locked"))
+            local destinations = assert(FIND_ROW(window, "Where to go"))
+            destinations.scripts.OnClick(destinations)
+            assert(FIND_ROW(window, "Orgrimmar · The Hall of Thanes · City Prerequisite"))
+            assert(not FIND_ROW(window, "Too Early · Locked"))
+            assert(not FIND_ROW(window, "Barrens Follow-up"))
+            local localZone = assert(FIND_ROW(window, "Current zone"))
+            localZone.scripts.OnClick(localZone)
+            pickup.scripts.OnClick(pickup)
+            assert(WAYPOINT.map==1454 and WAYPOINT.x==.45 and WAYPOINT.y==.55)
+        ''')
+        assert sum("available in Orgrimmar" in line for line in g.printed()) == 1
+        g.run('MAP_ID = 1413')
+        g.fire("ZONE_CHANGED_NEW_AREA")
+        g.advance(2)
+        assert g.eval('FIND_ROW(QuestSharingDungeonPickups, "Barrens Follow-up · Locked")')
+        assert not any("available in The Barrens" in line for line in g.printed())
+        g.run('DONE[96403]=true; MAP_ID=1454')
+        g.fire("ZONE_CHANGED_NEW_AREA")
+        g.advance(1)
+        g.run('MAP_ID=1413')
+        g.fire("ZONE_CHANGED_NEW_AREA")
+        g.advance(1)
+        assert g.eval('FIND_ROW(QuestSharingDungeonPickups, "Barrens Follow-up · Can take")')
+        assert any("available in The Barrens" in line for line in g.printed())
+
+def test_zone_xp_filters_chains_and_shared_kills(style):
+    with installed(style, FIXTURE, "minimap=true") as g:
+        g.run('QuestSharingZoneSuggestionsButton.scripts.OnClick(QuestSharingZoneSuggestionsButton)')
+        g.advance(4)
+        g.run('''
+            local records = NS.questCatalog.get()
+            local function rank(minDrop, maxFarm, maxKills, maxTravel)
+                local list = NS.zoneSuggestions.rank(records, NS.questCatalog.character(), {
+                    minDrop=minDrop,maxFarm=maxFarm,maxKills=maxKills,maxTravel=maxTravel,
+                })
+                return list[1]
+            end
+            local all = rank(0,0,0,0)
+            assert(all.map==1413 and all.questXP==1300 and all.mobXP==15080, all.mobXP)
+            local filtered=rank(20,0,0,0)
+            assert(filtered.map==1413 and filtered.questXP==400 and filtered.mobXP==2030, filtered.mobXP)
+            assert(rank(0,50,0,0).questXP==400)
+            assert(rank(20,0,5,0).mobXP==1305)
+            assert(rank(20,0,0,1).map==1454)
+            assert(NS.settingPath("zoneMinDrop"):find("Zone Suggestions",1,true))
+            for i, row in ipairs(NS.settingRows) do
+                if row.key == "zoneMinDrop" then
+                    NS.settingsText(i, "999")
+                    assert(NS.db.zoneMinDrop==100)
+                    NS.settingsText(i, "20")
+                    assert(NS.db.zoneMinDrop==20)
+                end
+            end
+        ''')
+        g.advance(2)
+        assert g.eval("QuestSharingZoneSuggestions:IsShown()")
+        assert any("2430 XP" in (child.text or "") for child in g.eval("QuestSharingZoneSuggestions.children").values())
+
+if __name__ == "__main__":
+    for style in ("modern", "classic"):
+        test_dungeon_pickups_update_alert_and_pin(style)
+        test_zone_xp_filters_chains_and_shared_kills(style)
+    print("Quest suggestions: 4 passed")

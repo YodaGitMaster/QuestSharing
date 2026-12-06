@@ -5,9 +5,6 @@
 --   those activities as a wanted role and class get an invite, highest level first, up to the free spots.
 --   The game only lets a search start from a click or a key press (C_LFGList.Search is restricted), so there is
 --   no timer that searches by itself. Reading the results and inviting need no click.
---   The party finder gives name, level, class, spec, roles and zone of a listed player, but no gear or item level:
---   the item level comes from ItemLevel.lua (players inspected nearby, or other Quest Sharing users answering).
---   Filters (Settings > Party finder): character level range, minimum item level, what to do when it is unknown.
 local ADDON, ns = "QuestSharing", QuestSharingNS   -- the core addon's namespace (Core.lua)
 ns.inModule("finder")          -- Modules.lua: marks this tool's addon as loaded
 local C = ns.compat
@@ -15,24 +12,19 @@ local C = ns.compat
 local L = {}
 ns.lfgInvite = L
 
-local RECENT = 300          -- seconds a player we invited is skipped (no repeat invites while they decide)
 local PENDING = 75          -- seconds we remember an open invite (for "declines" lines and the role on joining);
                             -- open invites never count as party spots: only real members do
 local MAX_PARTY = 5
 local DUNGEONS = 2          -- the game's "Dungeons" category, used when the Blizzard window has no choice
-local ASK_WAIT = 2          -- seconds we wait for a Quest Sharing user to tell us their item level
 
 local NEED = { healer = 1, tank = 1, damage = 3 }      -- a dungeon party: what each role needs at most
 local SUPER_MAX = 10        -- supercharge: invites per click at most (chat and invite throttles)
 local SEARCH_TIMEOUT = 6    -- seconds after which a search the game never answered no longer blocks the next one
 
-local invited = {}          -- name -> GetTime() of our invite (not invited again for RECENT seconds)
 local pending = {}          -- name -> GetTime(): invited, not joined/declined yet (holds a party spot for PENDING s)
 local pendingRole = {}      -- name -> "healer" | "tank" | "damage": what we invited them as
 local memberRole = {}       -- bare name -> role, for party members who joined through our invite
-local skipped = {}          -- name -> GetTime() we decided not to invite (filters), checked again after RECENT
-local deciding = {}         -- name -> match, while we wait for their item level
-local searching = false
+local searchMode, browseResults, submitting = nil, false, false
 local searchStart = 0
 local clickInvites = 0      -- invites the last click made before its search came back
 local lastNote
@@ -306,8 +298,50 @@ local function playerOf(A, id)
     end
 end
 
+local function readable(value, kind)
+    if issecretvalue and issecretvalue(value) then return nil end
+    if type(value) == kind then return value end
+end
+
+-- Read every named member returned by the game for the activities in our listing.
+function L.playerResults(listing)
+    local A = api()
+    if not listing or not A or not A.GetSearchResultInfo then return {} end
+    local _, results = ns.optionalUI.call(A.GetSearchResults)
+    if type(results) ~= "table" then _, results = ns.optionalUI.call(A.GetFilteredSearchResults) end
+    local out, seen = {}, {}
+    local me = UnitName and UnitName("player")
+    for _, id in ipairs(type(results) == "table" and results or {}) do
+        local info = readable(ns.optionalUI.call(A.GetSearchResultInfo, id), "table")
+        local act = info and not info.isDelisted and not info.hasSelf and shared(info, listing)
+        if act then
+            local count = math.min(40, math.max(1, readable(info.numMembers, "number") or 1))
+            for index = 1, count do
+                local p = ns.optionalUI.call(A.GetSearchResultPlayerInfo, id, index)
+                if type(p) ~= "table" and index == 1 then p = playerOf(A, id) end
+                p = readable(p, "table") or {}
+                local name = readable(p.name, "string") or (index == 1 and readable(info.leaderName, "string"))
+                if type(name) == "string" and name ~= "" and name ~= me and not p.isLeaver then
+                    local key = name:lower()
+                    local area = readable(p.areaName, "string")
+                    if area == "" then area = nil end
+                    if not seen[key] then
+                        local row = {name = name, area = area, level = readable(p.level, "number"),
+                            class = readable(p.className, "string"), activity = act}
+                        out[#out + 1], seen[key] = row, row
+                    elseif area and not seen[key].area then
+                        seen[key].area = area
+                    end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.name:lower() < b.name:lower() end)
+    return out
+end
+
 -- the solo players in the current results who listed for one of my listing's activities, as a wanted role and
--- class, inside the level range, not invited recently; highest level first (then the highest known item level)
+-- class, inside the level range, not invited recently; ordered by the configured level and distance preference
 function L.matches()
     local listing = L.listing()
     if not listing then return {} end
@@ -316,10 +350,9 @@ function L.matches()
     local get = A.GetFilteredSearchResults or A.GetSearchResults
     if not get then return {} end
     local _, results = get()
-    local wanted, now, out, seen = L.wanted(), GetTime(), {}, {}
+    local wanted, out, seen = L.wanted(), {}, {}
     local me = UnitName and UnitName("player")
     local lo, hi = L.levelRange()
-    local function recent(t, name) return t[name] and now - t[name] < RECENT end
     for _, id in ipairs(results or {}) do
         local ok, info = pcall(A.GetSearchResultInfo, id)
         local act = ok and type(info) == "table" and shared(info, listing)
@@ -331,11 +364,10 @@ function L.matches()
             local can = roles and rolesFor(roles, wanted, class) or {}
             local level = tonumber(p.level)
             local inRange = not level or (level >= lo and level <= hi)
-            if #can > 0 and name and name ~= me and inRange and not seen[name] and not L.blockedFor(name) and not recent(skipped, name) and not deciding[name] then
+            if #can > 0 and name and name ~= me and inRange and not seen[name] and not L.blockedFor(name) then
                 seen[name] = true                                      -- listed twice (relisted): one invite
-                local known = ns.itemLevel and ns.itemLevel.known(name)
                 out[#out + 1] = { id = id, name = name, roles = can, role = can[1], level = level, class = p.className,
-                                  classFile = class, spec = p.specName, activity = act, ilvl = known, area = p.areaName }
+                                  classFile = class, spec = p.specName, activity = act, area = p.areaName }
             end
         end
     end
@@ -350,16 +382,13 @@ function L.matches()
         if a.score ~= b.score then return a.score > b.score end
         if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
         if a.far ~= b.far then return a.far < b.far end
-        if (a.ilvl or 0) ~= (b.ilvl or 0) then return (a.ilvl or 0) > (b.ilvl or 0) end
         return a.name < b.name
     end)
     return out
 end
 
-local function describe(m, level, age)
-    local parts = { m.role, level and ("item level " .. level) or "item level unknown" }
-    local seenText = level and ns.itemLevel and ns.itemLevel.ageText(age)
-    if seenText then parts[#parts + 1] = seenText end
+local function describe(m)
+    local parts = {m.role}
     if m.area and m.area ~= "" then parts[#parts + 1] = "in " .. m.area end
     return m.name .. (m.level and (" " .. m.level) or "") .. (m.class and (" " .. m.class) or "") .. " (" .. table.concat(parts, ", ") .. ")"
         .. (m.activity and (" for " .. activityName(m.activity)) or "")
@@ -387,54 +416,17 @@ local function whisper(m)
     return (pcall(SendChatMessage, text, "WHISPER", nil, m.name))
 end
 
-local function doInvite(m, level, age)
-    ns.log("lfg", "invite " .. m.name .. " (" .. m.role .. ", item level " .. tostring(level or "unknown") .. ")")
+function L.invite(m)
+    ns.log("lfg", "invite " .. m.name .. " (" .. m.role .. ")")
     if not C.invite(m.name) then return false end
-    invited[m.name], pending[m.name], pendingRole[m.name] = GetTime(), GetTime(), m.role
+    pending[m.name], pendingRole[m.name] = GetTime(), m.role
     remember(m.name, "invited")
-    note("party finder: invited " .. describe(m, level, age))
+    note("party finder: invited " .. describe(m))
     whisper(m)
     if ns.goodNews then ns.goodNews() end
     return true
 end
 
-local function skip(m, level, age, why)
-    skipped[m.name] = GetTime()
-    ns.log("lfg", "skip " .. m.name .. ": " .. why)
-    note("party finder: skipped " .. describe(m, level, age) .. " - " .. why)
-end
-
--- one player: invite, skip, or first ask for the item level; returns "invited", "skipped", "asking" or nil
-local function decide(m)
-    local I = ns.itemLevel
-    local need = tonumber(ns.db.lfgMinIlvl) or 0
-    local level, age
-    if I then level, age = I.known(m.name) end
-    if level then
-        if need > 0 and level < need then skip(m, level, age, "below item level " .. need); return "skipped" end
-        return doInvite(m, level, age) and "invited" or nil
-    end
-    if need > 0 and ns.db.lfgAskIlvl and I and not m.asked then
-        m.asked = true
-        deciding[m.name] = m
-        local function finish()
-            if deciding[m.name] ~= m then return end
-            deciding[m.name] = nil
-            I.cancel(m.name)
-            -- meanwhile someone may have filled the spot or the role
-            if L.freeSpots() > 0 and (ns.db.lfgSupercharge or L.roleOpen(m.role) > 0) then decide(m) end
-        end
-        I.ask(m.name, finish)
-        ns.after(ASK_WAIT, finish)
-        return "asking"
-    end
-    if need > 0 and ns.db.lfgUnknown == "skip" then skip(m, nil, nil, "item level unknown"); return "skipped" end
-    return doInvite(m) and "invited" or nil
-end
-L.decide = decide
-
--- how many of a role the party has or is waiting for: members who joined as it (or whom the game knows as it),
--- open invites and players we are still asking about
 local GAME_ROLE = { HEALER = "healer", TANK = "tank", DAMAGER = "damage" }
 local PURE_DAMAGE = { ROGUE = true, MAGE = true, WARLOCK = true, HUNTER = true }
 -- a party member's role: as we invited them, else as the game knows it, else from a class that can only do damage
@@ -510,8 +502,7 @@ function L.inviteMatches()
         end
         if pick then
             m.role = pick
-            local r = decide(m)
-            if r == "invited" or r == "asking" then n = n + 1; used[pick] = (used[pick] or 0) + 1 end
+            if L.invite(m) then n = n + 1; used[pick] = (used[pick] or 0) + 1 end
         end
     end
     return n
@@ -530,7 +521,30 @@ local function searchArgs(listing)
     return cat, acts
 end
 
--- one press of the button or the key: search, the invites follow when the results arrive
+local function busy()
+    return searchMode and GetTime() - searchStart < SEARCH_TIMEOUT
+end
+
+local function startSearch(listing, mode, early)
+    local A = api()
+    local cat, acts = searchArgs(listing)
+    searchMode, searchStart = mode, GetTime()
+    browseResults = mode == "browse"
+    lastNote = nil
+    ns.log("lfg", "search category " .. tostring(cat) .. " for " .. listing.name)
+    clickInvites = early or 0
+    submitting = true
+    local ok, err = pcall(A.Search, cat, 0, 0, nil, false, nil, acts)
+    submitting = false
+    if not ok then
+        searchMode = nil
+        ns.log("lfg", "search refused: " .. tostring(err))
+        return false
+    end
+    return true
+end
+
+-- One click or key press to search, then invite matching players as results arrive.
 function L.scan()
     local A = api()
     if not (A and A.Search) then return ns.print("party finder: this game version has no party finder for addons") end
@@ -539,36 +553,61 @@ function L.scan()
     if not listing then lastNote = nil; return note("party finder: " .. NOT_LISTED) end
     local spots, why = L.freeSpots()
     if spots <= 0 then lastNote = nil; return note("party finder: " .. (why or "no free spot")) end
-    local early = L.inviteMatches()                             -- results already on hand count at once
-    if searching and GetTime() - searchStart < SEARCH_TIMEOUT then return end
-    local cat, acts = searchArgs(listing)
-    searching, searchStart = true, GetTime()
-    lastNote = nil
-    ns.log("lfg", "search category " .. tostring(cat) .. " for " .. listing.name)
-    clickInvites = early
+    if searchMode == "browse" and busy() then return note("party finder: wait for the player list to finish searching") end
+    local early = L.inviteMatches()
+    if busy() then return end
     if ns.lfgFinder and early == 0 then ns.lfgFinder.status("Searching for " .. listing.name .. "...") end
-    local ok, err = pcall(A.Search, cat, 0, 0, nil, false, nil, acts)
-    if not ok then
-        searching = false
-        ns.log("lfg", "search refused: " .. tostring(err))
+    if not startSearch(listing, "invite", early) then
         ns.print("party finder: the game refused the search (press the button or key again)")
     end
 end
 
-ns.on("LFG_LIST_SEARCH_RESULTS_RECEIVED", function()
-    local mine = searching
-    searching = false
-    if mine or (ns.db.lfgWatch and L.listing()) then
-        local n = L.inviteMatches()
-        if mine and n == 0 and clickInvites == 0 and L.freeSpots() > 0 then note("party finder: nobody new who matches, click Find again in a moment") end
+function L.browse()
+    local A = api()
+    if not ns.db.enabled then return false, "Turn on Quest Sharing first." end
+    if not (A and A.Search) then return false, "Party Finder search is unavailable on this client." end
+    local listing = L.listing()
+    if not listing then return false, "Register for an activity in the game's Party Finder first." end
+    if busy() then return false, "A Party Finder search is already in progress." end
+    if not startSearch(listing, "browse") then return false, "The game refused the search. Try Search players again." end
+    return true
+end
+
+-- External searches retain the user's Watch behavior. Result updates from our browse
+-- search stay read-only, including updates that arrive after its first result event.
+local function hookSearch()
+    local A = api()
+    if A and A.Search and hooksecurefunc then
+        hooksecurefunc(A, "Search", function()
+            if not submitting then
+                searchMode, browseResults = nil, false
+            end
+        end)
     end
+end
+ns.whenLoaded(hookSearch)
+
+ns.on("LFG_LIST_SEARCH_RESULTS_RECEIVED", function()
+    local mine = searchMode
+    searchMode = nil
+    if mine == "invite" or (not browseResults and ns.db.lfgWatch and L.listing()) then
+        local n = L.inviteMatches()
+        if mine == "invite" and n == 0 and clickInvites == 0 and L.freeSpots() > 0 then
+            note("party finder: nobody new who matches, click Find again in a moment")
+        end
+    end
+    if ns.lfgPlayers then ns.lfgPlayers.resultsReceived() end
 end)
+
 ns.on("LFG_LIST_SEARCH_FAILED", function()
-    if searching then ns.print("party finder: search failed (the game may want a short pause between searches)") end
-    searching = false
+    if searchMode == "invite" then ns.print("party finder: search failed (the game may want a short pause between searches)") end
+    searchMode = nil
+    if ns.lfgPlayers then ns.lfgPlayers.searchFailed() end
 end)
+
 ns.on("LFG_LIST_SEARCH_RESULT_UPDATED", function()
-    if ns.db.lfgWatch and L.listing() then L.inviteMatches() end
+    if not browseResults and ns.db.lfgWatch and L.listing() then L.inviteMatches() end
+    if ns.lfgPlayers then ns.lfgPlayers.refresh() end
 end)
 
 local function release(name, why, joined)
@@ -626,12 +665,7 @@ ns.on("CHAT_MSG_SYSTEM", function(_, msg)
     end
 end)
 
--- my listing changed or ended: an ended listing drops the players we were still asking about
 ns.on("LFG_LIST_ACTIVE_ENTRY_UPDATE", function()
-    if not L.listing() then
-        for name in pairs(deciding) do if ns.itemLevel then ns.itemLevel.cancel(name) end end
-        deciding = {}
-    end
     if ns.lfgFinder then ns.lfgFinder.refresh() end
 end)
 
@@ -669,10 +703,8 @@ function L.tooltipLines()
                     "Invites: " .. (w and (S.GOLD .. w .. "|r") or (S.RED .. "nobody chosen|r")) .. ", highest level first" }
     if ns.db.lfgSupercharge then lines[#lines + 1] = S.GOLD .. "Supercharge on|r: every match is invited at once" end
     local d = ns.db
-    local need = tonumber(d.lfgMinIlvl) or 0
     local lo, hi, from = L.levelRange()
-    lines[#lines + 1] = string.format("Levels %d-%d%s, item level %s", lo, hi, from == "dungeon" and " (the dungeon's)" or "",
-        need > 0 and (need .. "+" .. (d.lfgUnknown == "skip" and " (unknown: skip)" or " (unknown: invite)")) or "any")
+    lines[#lines + 1] = string.format("Levels %d-%d%s", lo, hi, from == "dungeon" and " (the dungeon's)" or "")
     local spots, why = L.freeSpots()
     lines[#lines + 1] = spots > 0 and string.format("%d free spot%s", spots, spots == 1 and "" or "s") or (S.GREY .. (why or "") .. "|r")
     local inv, joined, gone = L.historyCounts()
@@ -691,14 +723,12 @@ function L.command(arg)
     local ROLE = { healer = "lfgHealer", healers = "lfgHealer", tank = "lfgTank", tanks = "lfgTank", dps = "lfgDps", damage = "lfgDps" }
     local word, val = string.match(arg, "^(%S+)%s*(.-)$")
     if arg == "" or arg == "scan" then L.scan()
+    elseif arg == "players" then ns.lfgFinder.showPlayers(true)
     elseif arg == "history" then
         local lines = L.historyLines()
         ns.print(#lines == 0 and "party finder history: nobody invited in the last 24 h" or ("party finder history (" .. #lines .. "):"))
         for _, l in ipairs(lines) do ns.print("  " .. l) end
     elseif arg == "forget" then L.forgetHistory(); ns.print("party finder history cleared: everyone may be invited again")
-    elseif word == "ilvl" and tonumber(val) then
-        ns.setSetting("lfgMinIlvl", math.max(0, math.floor(tonumber(val))))
-        ns.print("party finder: minimum item level " .. (ns.db.lfgMinIlvl > 0 and ns.db.lfgMinIlvl or "any"))
     elseif word == "level" then
         local a, b = string.match(arg, "^level%s+(%d+)%s+(%d+)$")
         if a then                                                -- typing a range means: use my range
@@ -710,12 +740,11 @@ function L.command(arg)
             local lo, hi, from = L.levelRange()
             ns.print(string.format("party finder: levels %d-%d (%s)", lo, hi, from == "dungeon" and "the listed dungeon's" or "not listed yet: your range"))
         else ns.print("usage: /qs lfg level <lowest> <highest> | level dungeon") end
-    elseif word == "unknown" and (val == "invite" or val == "skip") then ns.setSetting("lfgUnknown", val)
     elseif word == "watch" and (val == "on" or val == "off") then ns.setSetting("lfgWatch", val == "on")
     elseif word and ROLE[word] and (val == "on" or val == "off") then
         ns.setSetting(ROLE[word], val == "on")
         ns.print("party finder invites: " .. (L.wantedText() or "nobody"))
-    else ns.print("usage: /qs lfg [scan] | healer|tank|dps on|off | watch on|off | ilvl <n> | level <low> <high> | unknown invite|skip | history | forget") end
+    else ns.print("usage: /qs lfg [scan | players] | healer|tank|dps on|off | watch on|off | level <low> <high> | history | forget") end
 end
 
 -- why Find cannot work right now (nil = it can): shown on the picker
@@ -728,7 +757,7 @@ function L.blocker()
     if spots <= 0 then return "Cannot invite: " .. (why or "no free spot") .. "." end
 end
 
-function L._reset() inParty = {}; invited, pending, pendingRole, memberRole, skipped, deciding, searching, lastNote = {}, {}, {}, {}, {}, {}, false, nil end   -- for the tests
+function L._reset() inParty = {}; pending, pendingRole, memberRole, searchMode, browseResults, lastNote = {}, {}, {}, nil, false, nil end   -- for the tests
 
 -- Settings > Party finder: one switch per role and class (the finder window's class buttons, saved in ns.db.lfgClassOff),
 -- right after the party finder key row. Added here because this tool addon loads after the core's Settings.lua.

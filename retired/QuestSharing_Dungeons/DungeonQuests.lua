@@ -1181,15 +1181,12 @@ function D.refresh(keepMenu)
     end
     paint()
 end
--- ===== Page shell: a home (dungeon cards) and a dungeon page (header, tabs Map / Bosses / Quests / Route) =====
+-- ===== Page shell: a home (dungeon cards) and a dungeon page (header, tabs Map / Bosses) =====
 local TABS={{key="map",label="Map",icon="Interface\\Icons\\Ability_Spy"},
-    {key="bosses",label="Bosses",icon="Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"},
-    {key="quests",label="Quests",icon="Interface\\GossipFrame\\AvailableQuestIcon"},
-    {key="route",label="Route",icon="Interface\\Icons\\Ability_Mount_Gryphon_01"}}
-local MODULES={map="dungeonMapUI",bosses="dungeonBossesUI",route="dungeonRouteUI"} -- the other pages, built lazily
+    {key="bosses",label="Bosses",icon="Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"}}
+local MODULES={map="dungeonMapUI",bosses="dungeonBossesUI"} -- the other pages, built lazily
 local CONTENT_W,CONTENT_H=1000,560
 local ROW_W,ROW_H,ROW_GAP,INDENT=296,48,6,14
-local HIDE_X={548,748} -- the two hide check boxes in the dungeon page's filter row (between All quests and Refresh data)
 local function report(err) local h=geterrorhandler and geterrorhandler();if h then h(err) end;return err end
 local function safely(fn,...) -- another stream's page must not break the shell
     if type(fn)~="function" then return end
@@ -1320,34 +1317,9 @@ local function refreshHome()
     if not H then return end
     if not window.homeBuilt then
         window.homeBuilt=true
-        -- the shell's own filters stay theirs; the home may place the two hide check boxes and use the search box
-        safely(H.build,window.homeView,CONTENT_W,636,function(area) D.openDungeon(area) end,
-            {completed=window.completed,inLog=window.inLog,search=window.search})
-        -- the home's crest filter changes the counts: recount after its own click
-        local home=H._frame and select(2,pcall(H._frame))
-        for _,key in ipairs({"alliance","horde"}) do
-            local b=type(home)=="table" and home[key]
-            if type(b)=="table" and b.HookScript then
-                b:HookScript("OnClick",function() if window and (filters.dungeon or 0)==0 then safely(H.refresh,D.summaries()) end end)
-            end
-        end
+        safely(H.build,window.homeView,CONTENT_W,636,function(area) D.openDungeon(area) end)
     end
     safely(H.refresh,D.summaries())
-end
--- The two hide check boxes: on the home they sit on the right of the home's top bar, on a dungeon page in the filter bar.
-local function placeHideBoxes(onHome)
-    local H=ns.dungeonHomeUI
-    local home=onHome and H and H._frame and H._frame()
-    local bar=home and home.bar
-    local f=window.frame
-    window.completed:ClearAllPoints();window.inLog:ClearAllPoints()
-    if bar then
-        window.inLog:SetPoint("RIGHT",bar,"RIGHT",0,0)
-        window.completed:SetPoint("RIGHT",window.inLog,"LEFT",-10,0)
-    else
-        window.completed:SetPoint("TOPLEFT",f,"TOPLEFT",HIDE_X[1],-17)
-        window.inLog:SetPoint("TOPLEFT",f,"TOPLEFT",HIDE_X[2],-17)
-    end
 end
 -- The Filters popover and its click catcher (a click anywhere else on the page closes it, so does Escape).
 local function showFilters(on)
@@ -1378,7 +1350,8 @@ local function applyView()
     local area=filters.dungeon or 0
     -- the home has its own search and crests: the quest-only filters and the count line belong to the dungeon page
     -- (the status line stays on the home only to say why there are no cards: loading, no QuestieDB, a filter error)
-    if area==0 then window.filterBar:Hide() else window.filterBar:Show() end
+    window.filterBar:Hide()
+    window.completed:Hide();window.inLog:Hide()
     -- The status line only speaks when something needs saying (loading, an error, nothing found); the page range lives
     -- in the list heading, as in a journal, so the dungeon page has no legend line.
     -- "No matching quests" is about the Quests tab only; the Bosses, Map and Route pages keep a calm top
@@ -1387,10 +1360,9 @@ local function applyView()
         window.dungeonView:Hide();window.homeView:Show();window.title:SetText("All dungeons")
         hideModule(window.shownTab);window.shownTab,window.shownArea=nil,nil
         pendingOpen,wantQuest=nil,nil;showFilters(false)
-        refreshHome();placeHideBoxes(true)
+        refreshHome()
         return
     end
-    placeHideBoxes(false)
     window.homeView:Hide();window.dungeonView:Show()
     local name=places[area] and places[area].name or areaName(area)
     local s=summaryOf(area)
@@ -1412,7 +1384,7 @@ function D.openDungeon(area,tab)
     area=tonumber(area) or 0
     if not window then D.open();if not window then return false end end
     if area==0 then return D.home() end
-    window.tab=(tab=="map" or tab=="bosses" or tab=="route") and tab or "quests"
+    window.tab=tab=="map" and "map" or "bosses"
     focusTarget=nil
     if filters.dungeon~=area then
         filters.dungeon,page=area,1;D.updateControls();D.refresh()
@@ -1422,7 +1394,7 @@ function D.openDungeon(area,tab)
 end
 function D.home()
     if not window then D.open();if not window then return false end end
-    window.tab="quests";focusTarget=nil;window.levelError=nil
+    window.tab="bosses";focusTarget=nil;window.levelError=nil
     if filters.dungeon~=0 then filters.dungeon,page=0,1;D.updateControls();D.refresh() end
     applyView()
     return true
@@ -1440,7 +1412,7 @@ end
 function D.openQuest(id,noReset)
     id=tonumber(id)
     local area=filters and filters.dungeon or 0
-    if not window or area==0 or not id then return false end
+    if not window or window.tab~="quests" or area==0 or not id then return false end
     local function find() for i,r in ipairs(results) do if r.id==id then return i end end end
     local at=find()
     if not at and not noReset and records[id] and records[id].dungeons[area]~=nil then
@@ -1522,11 +1494,6 @@ end
 function D.updateControls()
     if not window then return end
     for _,control in ipairs(window.controls) do control.refresh() end
-    if window.route then
-        local on=ready and filters.dungeon~=0
-        window.route.disabled=not on;window.route:SetAlpha(on and 1 or 0.4)
-        if on and window.route.Enable then window.route:Enable() elseif not on and window.route.Disable then window.route:Disable() end
-    end
     window.levelMode:SetLabel("Quest levels: "..(filters.allLevels and "all" or ("for level "..filters.level)))
 end
 local function selectRow(rows,chosen)
@@ -1673,7 +1640,7 @@ local function build()
     local f=E.page(OWNER)
     if not f then return false end
     local T=ns.journalTheme
-    window={frame=f,rows={},controls={},pages={},tabs={},tab="quests"}
+    window={frame=f,rows={},controls={},pages={},tabs={},tab="bosses"}
     -- Filter bar (dungeon page), one row: search, Filters (opens Level / Quest levels / Class / Faction), the two
     -- presets, the two hide boxes and Refresh data; the status line under it. The quest-only filters live on their own
     -- frame (labels included), hidden on the home.
@@ -1761,8 +1728,8 @@ local function build()
         return b
     end
     window.status=E.text(f,"",0,50,610)
-    window.completed=checkbox("Hide completed quests",HIDE_X[1],17,190,"hideCompleted")
-    window.inLog=checkbox("Hide quests in my log",HIDE_X[2],17,180,"hideLog")
+    window.completed=checkbox("Hide completed quests",548,17,190,"hideCompleted")
+    window.inLog=checkbox("Hide quests in my log",748,17,180,"hideLog")
     -- Home: the dungeon cards (DungeonHomeUI.lua)
     window.homeView=CreateFrame("Frame",nil,f);window.homeView:SetPoint("TOPLEFT",f,"TOPLEFT",16,-72)
     window.homeView:SetWidth(CONTENT_W);window.homeView:SetHeight(636)
@@ -1861,10 +1828,6 @@ local function build()
     window.legend:SetText("!: to pick up  •  ?: in your log\ngreen tick: done / not needed  •  right-click: actions")
     window.prev=E.button(left,"Previous",76,function() D.go(-1) end);window.prev:SetPoint("BOTTOMLEFT",left,"BOTTOMLEFT",16,14)
     window.next=E.button(left,"Next",60,function() D.go(1) end);window.next:SetPoint("BOTTOMLEFT",left,"BOTTOMLEFT",98,14)
-    window.route=E.button(left,"Plan route",140,function()
-        if ns.dungeonRouteUI then D.openDungeon(filters.dungeon,"route") else D.planRoute() end
-    end,"The shortest way to pick up every quest of this dungeon you can take now, with flights, boats and your hearthstone (opens the Route tab).")
-    window.route:SetPoint("BOTTOMRIGHT",left,"BOTTOMRIGHT",-16,14)
     local detail=CreateFrame("Frame",nil,q);detail:SetPoint("TOPLEFT",q,"TOPLEFT",342,0)
     detail:SetWidth(CONTENT_W-342);detail:SetHeight(CONTENT_H)
     T.parchment(detail);detail.parchment=true
@@ -1893,7 +1856,6 @@ end
 
 -- ===== "Get them all": route to pick up every open quest of the chosen dungeon (logic in DungeonRoute.lua) =====
 local ROUTE_OWNER="dungeonRoute"
-local routeWindow
 local ROUTE_ICONS={Walk="Interface\\Icons\\Ability_Rogue_Sprint",Fly="Interface\\Icons\\Ability_Mount_Gryphon_01",
     Boat="Interface\\Icons\\INV_Misc_Anchor",Zeppelin="Interface\\Icons\\INV_Misc_Anchor",Tram="Interface\\Icons\\INV_Misc_Gear_01",
     Hearth="Interface\\Icons\\INV_Misc_Rune_01",["Pick up"]="Interface\\GossipFrame\\AvailableQuestIcon",
@@ -1982,103 +1944,6 @@ local function stepText(step)
     return "Take the "..string.lower(step.kind).." to "..kw("place",step.to,KW_ROUTE)
 end
 local ROUTE_ROWS=40
-local function buildRoute()
-    if routeWindow then return routeWindow end
-    local f=S.window("QuestSharingDungeonRoute",460,560,"Get them all — route","dialog")
-    if not f then return nil end
-    f:SetPoint("CENTER",UIParent,"CENTER",120,0);f:Hide()
-    if UISpecialFrames then table.insert(UISpecialFrames,"QuestSharingDungeonRoute") end
-    S.closeButton(f,function() f:Hide() end)
-    f.summary=U.text(f,"",20,30,420);E.font(f.summary,13,1,0.82,0);bold(f.summary,{1,0.82,0})
-    f.notes=U.text(f,"",20,50,420);E.font(f.notes,11,0.85,0.78,0.62)
-    local list=CreateFrame("ScrollFrame",nil,f);list:SetPoint("TOPLEFT",f,"TOPLEFT",16,-92);list:SetWidth(428);list:SetHeight(400)
-    local content=CreateFrame("Frame",nil,list);content:SetWidth(428);content:SetHeight(400);list:SetScrollChild(content)
-    list:EnableMouseWheel(true)
-    list:SetScript("OnMouseWheel",function(self,delta)
-        self:SetVerticalScroll(math.max(0,math.min(self:GetVerticalScrollRange(),self:GetVerticalScroll()-delta*40)))
-    end)
-    f.list,f.content,f.rows=list,content,{}
-    for i=1,ROUTE_ROWS do
-        local b=CreateFrame("Button",nil,content);b:SetWidth(424);b:SetHeight(26)
-        b:SetPoint("TOPLEFT",content,"TOPLEFT",0,-(i-1)*27)
-        b.hl=S.fill(b,"BACKGROUND",1,0.82,0,0.10);b.hl:SetAllPoints(b);b.hl:Hide()
-        b.num=U.text(b,"",0,6,26);E.font(b.num,12,0.62,0.55,0.42);b.num:SetJustifyH("RIGHT")
-        b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetWidth(20);b.icon:SetHeight(20);b.icon:SetPoint("TOPLEFT",b,"TOPLEFT",32,-3)
-        b.text=U.text(b,"",58,3,310);E.font(b.text,12,0.93,0.88,0.75);b.text:SetWordWrap(false)
-        b.time=U.text(b,"",370,6,52);E.font(b.time,11,0.62,0.55,0.42);b.time:SetJustifyH("RIGHT")
-        b:RegisterForClicks("LeftButtonUp")
-        b:SetScript("OnEnter",function(self)
-            self.hl:Show()
-            local st=self.step
-            if not st then return end
-            local lines={}
-            for _,q in ipairs(st.quests or {}) do lines[#lines+1]="• "..q end
-            if st.seconds and st.seconds>=1 then lines[#lines+1]="About "..minutes(st.seconds) end
-            lines[#lines+1]="Click: put a pin on your world map (open it with M)."
-            U.tip(self,"Step "..self.index,lines)
-        end)
-        b:SetScript("OnLeave",function(self) self.hl:Hide();U.hideTip() end)
-        b:SetScript("OnClick",function(self)
-            local st=self.step
-            if st and st.point then pinPlace({source={name=st.npc or st.to or st.quest},point=st.point}) end
-        end)
-        b:Hide();f.rows[i]=b
-    end
-    f.assume=CreateFrame("Button",nil,f);f.assume:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",18,22);f.assume:SetWidth(230);f.assume:SetHeight(24)
-    f.assume.box,f.assume.tick=S.checkBox(f.assume);f.assume.box:SetPoint("LEFT",f.assume,"LEFT",0,0)
-    f.assume.text=U.text(f.assume,"Assume I know all flight paths",28,6,200);E.font(f.assume.text,12,0.93,0.88,0.75)
-    f.assume:RegisterForClicks("LeftButtonUp")
-    f.assume:SetScript("OnClick",function() ns.setSetting("routeAllFlights",not ns.db.routeAllFlights);D.planRoute() end)
-    f.refresh=E.button(f,"Refresh",90,function() D.planRoute() end);f.refresh:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-20,20)
-    routeWindow=f
-    return f
-end
-local function showRoute(f,result,area,doFirst,later)
-    local name=places[area] and places[area].name or "this dungeon"
-    if ns.db.routeAllFlights then f.assume.tick:Show() else f.assume.tick:Hide() end
-    if not result then
-        f.summary:SetText("Planning the route…");f.notes:SetText("");for _,b in ipairs(f.rows) do b:Hide() end;return
-    end
-    if result.noStart or result.nothing then
-        f.summary:SetText(result.noStart and "Can't plan from here" or (name..": nothing left to pick up"))
-        local lines={result.noStart and "Your position is unknown, for example inside a dungeon. Step outside and press Refresh."
-            or "Every quest you can take here is done or already in your quest log."}
-        if #doFirst>0 then lines[#lines+1]="Do these first: "..doFirst[1].name.." (needs "..doFirst[1].needs..")"..(#doFirst>1 and (" +"..(#doFirst-1).." more") or "") end
-        f.notes:SetText(table.concat(lines,"\n"))
-        for _,b in ipairs(f.rows) do b:Hide() end
-        return
-    end
-    local lead=0
-    for _,st in ipairs(result.steps) do if st.kind=="Pick up" and st.leadin then lead=lead+1 end end
-    f.summary:SetText(name..": "..kw("num",result.quests,KW_ROUTE).." quest"..(result.quests==1 and "" or "s").." · about "
-        ..kw("num",minutes(result.totalSeconds),KW_ROUTE)..(result.hearthUsed and " · uses your hearthstone" or ""))
-    local notes={}
-    if #doFirst>0 then
-        local list={}
-        for i,q in ipairs(doFirst) do if i<=4 then list[#list+1]=q.name.." (needs "..q.needs..")" end end
-        notes[#notes+1]="Do these first: "..table.concat(list,", ")..(#doFirst>4 and (" +"..(#doFirst-4).." more") or "")
-    end
-    if #result.unknown>0 then notes[#notes+1]="Not on the map (inside the dungeon or unknown): "..table.concat(result.unknown,", ") end
-    if later>0 then notes[#notes+1]=later.." more quest"..(later==1 and "" or "s").." need a higher level, another class or the other faction." end
-    for _,n in ipairs(result.notes) do notes[#notes+1]=n end
-    notes[#notes+1]="Times are estimates. Click a step for a map pin."
-    f.notes:SetText(table.concat(notes,"\n"))
-    local y=56+math.max(0,(f.notes.GetStringHeight and f.notes:GetStringHeight() or 14))
-    f.list:ClearAllPoints();f.list:SetPoint("TOPLEFT",f,"TOPLEFT",16,-y);f.list:SetHeight(math.max(120,560-y-60))
-    for i,b in ipairs(f.rows) do
-        local st=result.steps[i]
-        b.step,b.index=st,i
-        if st then
-            b.num:SetText(i..".");b.icon:SetTexture(ROUTE_ICONS[st.kind] or "Interface\\Icons\\INV_Misc_QuestionMark")
-            b.text:SetText(stepText(st));b.time:SetText(st.seconds and st.seconds>=1 and minutes(st.seconds) or "")
-            b:Show()
-        else b:Hide() end
-    end
-    f.content:SetHeight(math.max(400,#result.steps*27))
-    if #result.steps>ROUTE_ROWS then f.notes:SetText(f.notes:GetText().."\nShowing the first "..ROUTE_ROWS.." steps.") end
-end
--- Plans the route for a dungeon as the route window does; callback(result, doFirst, later[, err]) runs when it is done.
--- Used by the old window (D.planRoute) and the Route tab (DungeonRouteUI.lua).
 function D.routePlan(area,assumeAll,callback,valid)
     area=tonumber(area) or (filters and filters.dungeon) or 0
     if not ready or area==0 then return false end
@@ -2091,27 +1956,16 @@ function D.routePlan(area,assumeAll,callback,valid)
         local result=ns.dungeonRoute.plan(targets,options)
         D._lastRoute=result
         if callback then callback(result,doFirst,later) end
-    end,valid or function() return shown() or (routeWindow~=nil and routeWindow:IsShown()) end,function(ok,err)
+    end,valid or function() return shown() end,function(ok,err)
         if not ok and callback then callback(nil,doFirst,later,tostring(err)) end
     end,FOREGROUND_MS)
     return true
 end
-function D.planRoute()
-    local area=filters and filters.dungeon or 0
-    if not ready or area==0 then ns.print("choose a dungeon first, then plan the route.");return false end
-    local f=buildRoute()
-    if not f then return false end
-    f:Show();showRoute(f,nil,area)
-    return D.routePlan(area,ns.db.routeAllFlights,function(result,doFirst,later,err)
-        if err then f.summary:SetText("Could not plan the route: "..err)
-        elseif f:IsShown() then showRoute(f,result,area,doFirst,later) end
-    end,function() return f:IsShown() end)
-end
+
 D.entranceOf=function(area) return entranceOf(tonumber(area) or 0) end
 D.routeStepText=function(step) return stepText(step) end
 D.minutes=minutes
 D.pinPlace=pinPlace
-function D._routeWindow() return routeWindow end
 local function stop()
     generation=generation+1;ns.dataWork.cancel(OWNER)
     if loading then loading,ready=false,false end
@@ -2121,7 +1975,9 @@ function D.open(text)
     filters=filters or defaults(true)
     if not build() then return end
     E.show(OWNER)
-    if text and text~="" then filters.text=text;window.search:SetText(text);window.search.cancel() end
+    refreshHome()
+    local home=ns.dungeonHomeUI and ns.dungeonHomeUI._frame()
+    if home and text and text~="" then home.search:SetText(text) end
     focusTarget=currentDungeon()
     if ready then focusCurrentDungeon() end
     D.updateControls()
@@ -2135,7 +1991,7 @@ function D.purge()
     ns.dataWork.forget(SAVED);release()
     if window and shown() then D.scan();paint() end
 end
-ns.dataWork.onPurge("Dungeon quests",D.purge)
+ns.dataWork.onPurge("Dungeon journal",D.purge)
 -- Master disable: discard the scan entirely.
 function D.close() if window then E.close(OWNER);stop();release() end end
 function D._window() return window end

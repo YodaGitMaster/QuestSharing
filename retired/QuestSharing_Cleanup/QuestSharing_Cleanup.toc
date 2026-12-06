@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Bag cleanup
 ## Notes: Review leftover quest items before deleting them. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.46
+## Version: 0.4.47
 ## Dependencies: QuestSharing
 
 QuestCleanup.lua

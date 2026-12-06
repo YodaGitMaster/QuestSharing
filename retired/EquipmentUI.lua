@@ -405,7 +405,7 @@ function E.pageButtons(prev,next,total,page,count)
 end
 function E._menu() return menu end
 local controls
-local tabNames = {quests="Quest rewards",dungeons="Instance drops",dungeonQuests="Dungeon quests"}
+local tabNames = {quests="Quest rewards",dungeons="Instance drops"}
 local function labels()
     if not controls then return end
     for _,key in ipairs({"category","subtype","slot","mode","sort"}) do controls[key].refresh() end
@@ -486,10 +486,10 @@ local function build()
     if lining.SetFrameLevel and host.GetFrameLevel then lining:SetFrameLevel(host:GetFrameLevel()) end
     font(host.title,16,1,0.82,0)
     if host.plate then host.plate:SetWidth(430) end
-    for i, key in ipairs({ "quests", "dungeons", "dungeonQuests" }) do
+    for i, key in ipairs({ "quests", "dungeons" }) do
         tabs[key] = E.button(host, tabNames[key], 184, function()
             -- each page is a separate tool addon (Rewards, Dungeons): one that is not loaded says how to turn it on
-            local api = (key == "quests" and ns.rewards) or (key == "dungeons" and ns.loot) or (key == "dungeonQuests" and ns.dungeonQuests)
+            local api = (key == "quests" and ns.rewards) or (key == "dungeons" and ns.loot)
             if api then api.open() else ns.print(ns.moduleOffText(key == "quests" and "rewards" or "dungeons")) end
         end)
         tabs[key]:SetPoint("TOPLEFT", host, "TOPLEFT", 24 + (i-1)*194, -40)

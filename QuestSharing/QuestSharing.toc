@@ -2,9 +2,9 @@
 ## Title: Quest Sharing
 ## Notes: Shares your quests with a new party, says which ones you have in common, and posts friendly quest progress to chat when you click a tracked quest.
 ## Author: YodaGitMaster
-## Version: 0.4.46
+## Version: 0.4.47
 ## SavedVariables: QuestSharingDB, QuestSharingLog, QuestSharingCache
-## OptionalDeps: Questie, QuestieDB, ShortestPathForever, AnglerAtlas, AtlasLootClassic, AtlasLootContinued
+## OptionalDeps: Questie, QuestieDB, ShortestPathForever
 
 Compat.lua
 Core.lua
@@ -13,9 +13,8 @@ DataWork.lua
 Style.lua
 Questie.lua
 OptionalUI.lua
+QuestCatalog.lua
 TravelData.lua
-EquipmentUI.lua
-JournalTheme.lua
 Diagnostics.lua
 MinimapButton.lua
 Settings.lua

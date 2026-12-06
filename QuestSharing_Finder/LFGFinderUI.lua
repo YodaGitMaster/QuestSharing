@@ -1,6 +1,6 @@
 -- LFGFinderUI.lua: the small picker the minimap spyglass opens.
 --   Three columns (Healer, Tank, Damage): tick a role, untick the classes you do not want for it (healer: only
---   Paladin and Priest, damage: only Rogue and Warrior ...). Lowest item level -/+ . Find = one search of your
+--   Paladin and Priest, damage: only Rogue and Warrior ...). Find = one search of your
 --   party finder listing and the invites (the game needs this click for every search).
 local ADDON, ns = "QuestSharing", QuestSharingNS   -- the core addon's namespace (Core.lua)
 ns.inModule("finder")          -- Modules.lua: marks this tool's addon as loaded
@@ -70,7 +70,25 @@ local function build()
     if Minimap then f:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", -8, -8) else f:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
     S.closeButton(f, function() f:Hide() end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuestSharingFinder") end       -- Esc closes it
-    W = { win = f, roles = {}, classes = {} }
+    local win = f
+    local function tab(label, width, point, action)
+        local b = S.button(win, label, width, action)
+        b:SetPoint("TOPLEFT", win, "TOPLEFT", point, -29)
+        return b
+    end
+    f = CreateFrame("Frame", nil, win)
+    f:SetPoint("TOPLEFT", win, "TOPLEFT", 0, -25)
+    f:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, 0)
+    W = { win = win, pane = f, roles = {}, classes = {} }
+    W.invitesTab = tab("Invite setup", 110, 12, function()
+        W.players.pane:Hide()
+        W.pane:Show()
+        win:SetHeight(W.invitesHeight)
+        F.refresh()
+    end)
+    W.playersTab = tab("Players", 110, 130, function() F.showPlayers(true) end)
+    W.players = ns.lfgPlayers.build(win)
+
 
     W.listing = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     W.listing:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -30)
@@ -97,23 +115,11 @@ local function build()
     local y = TOP - (deepest + 1) * ROW_H - 10
     rule(f, y + 4)
 
-    -- lowest item level: - value +
-    W.ilvl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    W.ilvl:SetPoint("TOPLEFT", f, "TOPLEFT", 12, y - 4)
     W.info = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    W.info:SetPoint("TOPLEFT", f, "TOPLEFT", 12, y - 20)
+    W.info:SetPoint("TOPLEFT", f, "TOPLEFT", 12, y - 4)
     W.info:SetWidth(COL_W * 3)
     W.info:SetJustifyH("LEFT")
-    local function step(delta)
-        local v = (tonumber(ns.db.lfgMinIlvl) or 0) + delta * ((IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1)
-        ns.setSetting("lfgMinIlvl", math.max(0, math.min(300, v)))
-        F.refresh()
-    end
-    W.minus = S.button(f, "-", 24, function() step(-1) end, "Lower (Shift: by 5)")
-    W.minus:SetPoint("TOPRIGHT", f, "TOPRIGHT", -40, y)
-    W.plus = S.button(f, "+", 24, function() step(1) end, "Higher (Shift: by 5)")
-    W.plus:SetPoint("LEFT", W.minus, "RIGHT", 4, 0)
-    y = y - 40
+    y = y - 24
 
     W.super = check(f, 12, y, COL_W * 3 - 10, true, function() ns.setSetting("lfgSupercharge", not ns.db.lfgSupercharge) end)
     W.super:SetScript("OnEnter", function(self)
@@ -138,7 +144,7 @@ local function build()
         ns.setSetting("lfgMyRole", ROLE_CYCLE[ns.db.lfgMyRole or "auto"] or "auto"); F.refresh()
     end, "Your own role. The party is at most 1 tank, 1 healer and 3 damage, you included. Click to change.")
     W.me:SetPoint("LEFT", W.find, "RIGHT", 8, 0)
-    W.more = S.button(f, "Settings", 90, function() ns.toggleSettings(true, "finder") end, "Party finder settings: level range, unknown item level, whisper text and more")
+    W.more = S.button(f, "Settings", 90, function() ns.toggleSettings(true, "finder") end, "Party finder settings: level range, whisper text and more")
     W.more:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, y)
     y = y - 26
 
@@ -148,8 +154,9 @@ local function build()
     W.status:SetJustifyH("LEFT")
     if W.status.SetWordWrap then W.status:SetWordWrap(true) end
     W.status:SetHeight(28)
-    f:SetHeight(-y + 40)
-    f:Hide()
+    W.invitesHeight = -y + 65
+    win:SetHeight(W.invitesHeight)
+    win:Hide()
     return W
 end
 
@@ -170,8 +177,6 @@ function F.refresh()
             if allowed then cb.tick:Show() else cb.tick:Hide() end
         end
     end
-    local need = tonumber(d.lfgMinIlvl) or 0
-    W.ilvl:SetText("Lowest item level: " .. S.WHITE .. (need > 0 and tostring(need) or "any") .. "|r")
     W.super.label:SetText((d.lfgSupercharge and (S.GOLD .. "Supercharge: invite every match at once") or (S.GREY .. "Supercharge: invite every match at once (off: only what each role needs)")) .. "|r")
     if d.lfgSupercharge then W.super.tick:Show() else W.super.tick:Hide() end
     W.whisper.label:SetText((d.lfgWhisper and S.GOLD or S.GREY) .. "Whisper them which dungeon the invite is for|r")
@@ -208,7 +213,17 @@ function F.toggle(show)
     local w = build()
     if not w then return ns.print("party finder: this client does not allow the window") end
     if show == nil then show = not w.win:IsShown() end
-    if show then F.refresh(); w.win:Show() else w.win:Hide() end
+    if show then F.refresh(); w.win:Show(); ns.lfgPlayers.refresh() else w.win:Hide() end
+end
+
+function F.showPlayers(search)
+    local w = build()
+    if not w then return end
+    w.pane:Hide()
+    w.players.pane:Show()
+    w.win:SetHeight(w.players.height)
+    w.win:Show()
+    if search then ns.lfgPlayers.search() else ns.lfgPlayers.refresh() end
 end
 
 function F._window() return W end                -- for the tests

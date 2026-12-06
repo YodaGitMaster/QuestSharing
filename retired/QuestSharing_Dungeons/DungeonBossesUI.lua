@@ -693,24 +693,9 @@ function B.paintLore(boss)
             row:Show(); y = y + ABIL_H
         else row:Hide() end
     end
-    local quests = boss and B.neededFor(boss) or {}
-    if #quests > 0 then
-        if y > 0 then y = y + 8 end
-        W.questHead:ClearAllPoints(); W.questHead:SetPoint("TOPLEFT", W.side, "TOPLEFT", 0, -y); W.questHead:Show()
-        y = y + 20
-    else W.questHead:Hide() end
-    for i, row in ipairs(W.quests) do
-        local q = quests[i]
-        row.quest = q
-        if q then
-            row:ClearAllPoints(); row:SetPoint("TOPLEFT", W.side, "TOPLEFT", 0, -y)
-            row.label:SetText(q.title); row:Show(); y = y + QUEST_H
-        else row:Hide() end
-    end
-    if #quests > MAX_QUESTS then
-        W.questMore:ClearAllPoints(); W.questMore:SetPoint("TOPLEFT", W.side, "TOPLEFT", 0, -y)
-        W.questMore:SetText("+" .. (#quests - MAX_QUESTS) .. " more"); W.questMore:Show()
-    else W.questMore:SetText(""); W.questMore:Hide() end
+    W.questHead:Hide()
+    W.questMore:Hide()
+    for _, row in ipairs(W.quests) do row:Hide() end
     if y > 0 then W.side:Show() else W.side:Hide() end
     return top
 end

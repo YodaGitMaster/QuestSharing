@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Beta waypoint navigation
 ## Notes: Experimental: walking routes to your map waypoint and the data strip for the separate Windows companion. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.46
+## Version: 0.4.47
 ## Dependencies: QuestSharing
 
 BetaNavigation.lua

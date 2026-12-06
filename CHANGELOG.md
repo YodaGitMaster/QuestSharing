@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.4.47
+- Added a Players tab inside Party Finder for matching listings, reported areas and click-to-lookup Who buttons.
+- Removed item-level tracking, sharing and filters from Party finder. Listing zones still inform the distance sort.
+- Removed the zone-level badge overlay and its Map setting.
+- Removed bag quest-item marks, bookmark controls, and Bag cleanup. Gray-item auto-sell still protects active quest items and saved exclusions.
+- Added the opt-in Action Bars tool with native spell layouts, a configurable utility row, one Open All Bags button, and a combat visibility switch in Quest Sharing Settings.
+- Added Dungeon Quests pickups and destination suggestions with arrival alerts, plus configurable Zone Suggestions ranked by quest and estimated mob XP. Each has a minimap button and Settings page.
+- Removed quest-target pings, their keybind and their Quick chat ring slots. Quest highlights remain available.
+- Retired bag sorting, the previous Dungeon quests browser and pickup route, and saved fishing spots.
+- Removed Fight tools, Dungeon journal and loot, Quest reward browser, and Beta waypoint navigation from the addon package.
+
+**Upgrading from an older version:** Extract all 16 addon folders from `QuestSharing-0.4.47.zip` into `Interface/AddOns` and remove the old `QuestSharing_Cleanup`, `QuestSharing_Fishing`, `QuestSharing_Combat`, `QuestSharing_Dungeons`, `QuestSharing_Rewards`, and `QuestSharing_Beta` folders. The Windows navigation companion was retired with the Beta addon.
+
+Dungeon Quests and Zone Suggestions use the installed Forever QuestieDB. Party Finder can show only the names and areas provided by the game. Live WoW Forever verification is pending.
+
+Validation passed for 460 automated checks across nine suites, including installation from the ZIP. All 50 packaged Lua files compile under Lua 5.1.
+
 ## 0.4.46
 - Automatic turn-in now opens completed quests from the NPC quest list (gossip and quest-greeting screens), then follows the existing safe progress/reward steps; multiple reward choices and money costs remain manual.
 - Restored all 17 tool addons in the install ZIP. The split releases omitted seven folders, including World map tools (search) and Bags (autosell).

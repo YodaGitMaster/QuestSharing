@@ -12,6 +12,22 @@ BINDING_NAME_QUESTSHARING_QUICKCHAT = "Quick chat wheel (hold, point, release or
 BINDING_NAME_QUESTSHARING_LFGSCAN = "Party finder: search and invite"
 
 ns.defaults = {
+    actionBarsEnabled = false,
+    actionBarsCombatSwap = false,
+    actionBarsHideArt = true,
+    actionBarsHideBorders = true,
+    actionBarsOpacity = 85,
+    actionBarsSelected = 1,
+    actionBarsUtilityX = 0,
+    actionBarsUtilityY = 14,
+    actionBarsUtilityScale = 90,
+    actionBarsUtilityGap = 4,
+    dungeonArrivalAlerts = false,
+    zoneMinDrop = 0,
+    zoneMaxFarm = 0,
+    zoneMaxKills = 0,
+    zoneMaxTravel = 0,
+    zoneExcludeUnknown = false,
     dbVersion = 3,
     enabled = true,     -- master switch
     auto = true,        -- share automatically when you join / form a party, or a new member joins
@@ -41,55 +57,28 @@ ns.defaults = {
     nearCount = 5,      -- how many quests the tracker keeps while "near" is on
     nearPause = 10,     -- seconds the tracker and the pin leave your choice alone after you change the tracker yourself
     nearMode = "auto",  -- "auto" (distance if the client can measure it, else zone), "distance" or "zone"
-    fishingMap = false, -- optional fishing notes on the world map
     autoSpellRanks = false, -- opt-in: highest learned ranks on existing player spell buttons
-    zoneLevels = false, -- opt-in: questing level ranges on the world map
     itemSources = false, -- opt-in: QuestieDB source hints on item tooltips
     vendorSearch = false, -- opt-in: vendor search on the world map
     myTrainers = true, -- your class and profession trainers on zone and continent maps (needs QuestieDB)
     travelFaction = "mine", -- travel map: "mine" (own faction), "all", "Alliance" or "Horde" (neutral routes always show)
     travelMap = true, -- dungeon entrances, boats, zeppelins and nearest towns on the world map
     questPlanner = false, -- opt-in: prerequisite-aware quest route suggestions
-    betaWaypointNavigation = false, -- experimental: SPF walking guidance to the user's map waypoint
-    betaControlTelemetry = false, -- opt-in screen feedback for the separate Windows keyboard controller
-    betaAvoidMobs = false, -- nearby hostile NPC observations for small route-preserving detours
-    betaVisionProbes = false, -- optional nearby public-API detour queries for local vision
-    betaStopInCombat = true, -- controller stops when combat starts unless explicitly disabled
     questPlannerGoal = "all", -- quest guide aim: "all" (complete the zone), "xp", "selected" (questPlannerSelected) or "budget"
     questPlannerBudget = 30, -- minutes for the "budget" goal (5-240)
     questPlannerSelected = "", -- quest IDs for the "selected" goal, e.g. "123, 456"
     questPlannerScope = "all", -- quest levels the guide plans: "all" or "green-yellow"
-    routeAllFlights = false, -- (off) dungeon "Get them all" route: plan as if every flight path were known
     campMap = false, -- opt-in: the Quest guide's shared camps as circles on the world map
     autoAcceptQuests = false, -- opt-in: accept quests when their offer is shown
     autoCompleteQuests = false, -- opt-in: finish safe quest turn-ins without a reward decision
-    bagMarks = true,    -- quest items marked in the bags: gold = a quest of this zone, blue = a quest elsewhere
     hideTracker = false, -- hide the game's quest tracker (outside fights)
-    bagBookmarks = true, -- point at a bag item and press Space: it is bookmarked and never sold by the addon
-    autoSellGray = false, -- (off) sell every gray item when a vendor window opens (bookmarked and quest items stay)
-    autoSortBags = false, -- (off) arrange all bags, backpack included, by topic once they have been quiet for a moment
-    sortBy = "topic",   -- how bags are arranged: "topic", "quality" (best first) or "name" (A to Z)
-    sortBags = "all",   -- which bags are arranged: "all", "bags" (all but the backpack) or "backpack"
-    sortFrom = "start", -- where the items gather: "start" (empty slots at the end) or "end" (empty slots at the start)
-    sortDelay = 3,      -- seconds the bags must stay quiet before the automatic arrangement starts (1-30)
-    sortKeepBookmarked = false, -- (off) bookmarked items stay in their slot while the bags are arranged
-    sortLayout = "packed", -- "packed" (items one after another) or "rows" (each group starts on a new row)
-    sortView = "bags",  -- how the bags are shown, for the rows: "bags" (the game's bag windows, 4 a row) or "onebag"
-    sortColumns = 8,    -- slots a row in a one-bag view (a bag addon or combined bags), 4-16
-    sortCraftRows = true, -- crafting materials split into one group per kind (cloth, herbs, metal...)
-    sortMergeStacks = true, -- partial stacks of the same item are joined before the bags are arranged
-    chatLockNotice = 20, -- seconds between two "the chat box is locked" notes while you fight (5-120)
-    chatLock = false,   -- (off) no chat typing box while you are in a fight
-    aggroPlates = false, -- (off) tanks: my aggro % as a number on enemy nameplates while I fight
+    autoSellGray = false, -- (off) sell every gray item when a vendor window opens (protected items stay)
     debug = true,       -- diagnostic actions and outcomes, saved on /reload or logout
     shareByClick = false, -- share only on my clicks (set by itself when the game refuses an automatic share)
     pickup = false,     -- (off) say in party chat when I pick up a quest someone in the party has ("let's do it together?")
     mapPins = true,     -- show party members who run Quest Sharing on my world map, and send them where I am
     teamWaypoint = true, -- put a map pin where a teammate says they found the quest items
     coords = true,      -- add where I found / used the quest items to my messages, when someone in the party still needs them
-    ping = true,        -- the ping key / ring slot: Attack ping on the nearest quest creature, "look here" on quest objects
-    pingGap = 10,       -- anti-spam: outside combat a new ping only after this many seconds (or once the last one died)
-    pingObjects = true, -- with no quest creature in sight, ping the quest object you face ("look here")
     questItems = true,  -- icons next to the quests in the tracker for usable quest items in your bags, and the item key
     sound = true,       -- a soft sound for good news (someone accepted a quest I shared, a party member finished a shared quest)
     panelCombat = true, -- hide the Party quests window during combat
@@ -107,16 +96,22 @@ ns.defaults = {
     lfgLevelMode = "dungeon", -- party finder levels: "dungeon" (the listed dungeon's suggested levels) or "manual"
     lfgMinLevel = 1,    -- party finder: lowest character level to invite
     lfgMaxLevel = 60,   -- ... highest character level to invite
-    lfgMinIlvl = 0,     -- ... lowest average item level to invite (0 = any)
-    lfgUnknown = "invite", -- ... when the item level is unknown: "invite" or "skip" (only with a minimum)
-    lfgAskIlvl = true,  -- ... ask Quest Sharing users for their item level first (waits up to 2 s)
-    ilvlKeepDays = 14,  -- days a remembered item level stays valid (1-60)
     lfgBlockMinutes = 60, -- party finder: minutes before anyone we invited (answered, joined or left) is invited again
     lfgOrder = "balanced", -- party finder order: "balanced" (level and nearness), "level" or "near" (to the dungeon)
-    ilvlInspect = true, -- remember the item level of players I target or point at nearby (inspect)
-    ilvlShare = true,   -- tell other Quest Sharing users my item level and the ones I remember
 }
 ns.db = {}
+for i = 1, 8 do
+    local key = "actionBar" .. i
+    local defaults = ns.defaults
+    defaults[key .. "Enabled"] = i == 1
+    defaults[key .. "Rows"] = 1
+    defaults[key .. "Columns"] = 12
+    defaults[key .. "Gap"] = 2
+    defaults[key .. "Scale"] = 80
+    defaults[key .. "X"] = 0
+    defaults[key .. "Y"] = 42 + (i - 1) * 42
+    defaults["actionBarsUtility" .. i] = true
+end
 for k, v in pairs(ns.defaults) do ns.db[k] = v end        -- until the saved variables are loaded
 
 -- Output -----------------------------------------------------------------------------------------
@@ -197,12 +192,6 @@ end
 
 function ns.pick(list) return list[math.random(#list)] end
 
--- "1 bookmark removed" / "3 bookmarks removed" (the chat line after removing every bag bookmark)
-function ns.bookmarksRemovedText(n)
-    n = tonumber(n) or 0
-    if n == 0 then return "no bookmarks to remove" end
-    return string.format("%d bookmark%s removed", n, n == 1 and "" or "s")
-end
 
 -- Stacks, for the error log: what called what ------------------------------------------------------------------------
 -- The game's debugstack() lines, readable: our files as "QuestItems.lua:150: in function 'paint'", other addons and the
@@ -361,6 +350,7 @@ ns.on("ADDON_LOADED", function(_, name)
     end
     QuestSharingDB.dbVersion = ns.defaults.dbVersion
     QuestSharingDB.itemButton, QuestSharingDB.itemButtonPos = nil, nil     -- the on-screen item button was removed
+    QuestSharingDB.fishingMap = nil -- Keep saved waters, but stop old installs from drawing their pins.
     ns.db = QuestSharingDB
     ns.loaded = true
     if ns.forgetModuleSwitches then ns.forgetModuleSwitches() end
@@ -372,7 +362,7 @@ end)
 -- login so it is not buried under the login messages.
 -- RELEASE CHECKLIST: before each release, rewrite WHATS_NEW as one short line about the newest features of that
 -- release (the top of CHANGELOG.md), in the words the Settings window uses.
-local WHATS_NEW = "new Bags and Party finder pages, a search box at the top of the settings, and tank aggro on enemy nameplates (General > During a fight)"
+local WHATS_NEW = "new Bags and Party finder pages, a search box at the top of the settings"
 local greeted = false
 local function welcome()
     local d = ns.db
@@ -476,14 +466,18 @@ function ns.setSetting(key, value)
         ns.setNear(value)                         -- saves / restores the tracker list itself
     else
         d[key] = value
-        if (key == "betaWaypointNavigation" or key == "enabled") and ns.betaNavigation then ns.betaNavigation.settingChanged() end
-        if (key == "betaControlTelemetry" or key == "betaWaypointNavigation" or key == "enabled") and ns.betaTelemetry then ns.betaTelemetry.settingChanged() end
+        if ns.actionBars and (key == "enabled" or (type(key) == "string" and key:match("^actionBar") and key ~= "actionBarsSelected")) then
+            ns.actionBars.schedule()
+        end
+        if key == "enabled" and ns.chatVisibility then ns.chatVisibility.enabledChanged() end
+        if ns.dungeonPickups and (key == "enabled" or key == "dungeonArrivalAlerts") then ns.dungeonPickups.refresh() end
+        if ns.zoneSuggestions and (key == "enabled" or key == "zoneMinDrop" or key == "zoneMaxFarm"
+            or key == "zoneMaxKills" or key == "zoneMaxTravel" or key == "zoneExcludeUnknown") then
+            ns.zoneSuggestions.invalidate()
+        end
         if key == "debug" and value and ns.logSession then ns.logSession("debug log on") end
         if PARTY_CHAT[key] and value and d.mode ~= "send" then ns.print(sendNote(key)) end
-        if (key == "fishingMap" or key == "enabled") and ns.fishing then ns.fishing.refresh() end
-        if key == "enabled" and ns.rewards then ns.rewards.settingChanged() end
         if (key == "autoSpellRanks" or key == "enabled") and ns.spellRanks then ns.spellRanks.settingChanged() end
-        if (key == "zoneLevels" or key == "enabled") and ns.zoneLevels then ns.zoneLevels.refresh() end
         if (key == "itemSources" or key == "enabled") and ns.itemSources then ns.itemSources.refresh() end
         if (key == "itemSources" or key == "enabled") and ns.gatherSources then ns.gatherSources.refresh() end
         if (key == "vendorSearch" or key == "enabled") and ns.vendorMap then ns.vendorMap.refresh() end
@@ -495,12 +489,6 @@ function ns.setSetting(key, value)
         if key == "enabled" and ns.questPlanner then ns.questPlanner.masterChanged(value) end
         if (key == "campMap" or key == "enabled") and ns.campMap then ns.campMap.refresh() end
         if key == "enabled" and not value and ns.adventure then ns.adventure.close() end
-        if key == "enabled" and not value and ns.loot then ns.loot.close() end
-        if key == "enabled" and not value and ns.dungeonQuests then ns.dungeonQuests.close() end
-        if (key == "bagMarks" or key == "enabled") and ns.refreshBagMarks then ns.refreshBagMarks() end
-        if (key == "bagBookmarks" or key == "autoSortBags" or key == "enabled" or (type(key) == "string" and string.sub(key, 1, 4) == "sort")) and ns.bagTools then ns.bagTools.refresh() end
-        if (key == "chatLock" or key == "enabled") and ns.chatLock then ns.chatLock.refresh() end
-        if (key == "aggroPlates" or key == "enabled") and ns.aggro then ns.aggro.settingChanged() end
         if (key == "hideTracker" or key == "enabled") and ns.applyTrackerHidden then ns.applyTrackerHidden() end
         if key == "quickSend" and value then               -- you ask for it again: refused channels get another try
             if type(d.chatRefused) == "table" and next(d.chatRefused) then
@@ -543,6 +531,16 @@ local function onoff(arg, current)
     return not current
 end
 
+-- Release saved keys that pointed to the removed addon button.
+ns.on("PLAYER_LOGIN", function()
+    if not (GetBindingKey and SetBinding) then return end
+    local keys = { GetBindingKey("CLICK QuestSharingPingButton:LeftButton") }
+    if #keys == 0 then return end
+    for _, key in ipairs(keys) do SetBinding(key) end
+    local save = SaveBindings or AttemptToSaveBindings
+    if save then save(GetCurrentBindingSet and GetCurrentBindingSet() or 1) end
+end)
+
 local function status()
     local d = ns.db
     local function f(v) return v and "on" or "off" end
@@ -552,14 +550,12 @@ local function status()
 end
 
 local help = {
-    "/qs loot [search]    search instance drops and the boss or creature that drops each item",
-    "/qs dungeons [search]  browse dungeon quests, pickup locations and prerequisites",
-    "/qs bossdump         boss portrait IDs the game found (npcID=displayID), to send to the author",
-    "/qs lfg              party finder: search your listing's dungeon and invite (also: healer|tank|dps on|off, ilvl <n>, level <low> <high>, unknown invite|skip, watch on|off)",
-    "/qs ilvl             your item level and how many players' item levels are remembered",
+    "/qs actionbars  open the Action Bars settings page",
+    "/qs hidechat  toggle chat window visibility",
+    "/qs dungeonpickups  dungeon quest pickups in your zone and available destinations",
+    "/qs zonesuggestions  rank zones by estimated quest and mob XP",
+    "/qs lfg              party finder: search and invite (also: players, healer|tank|dps on|off, level <low> <high>, watch on|off)",
     "/qs adventure [quest ID or title]  open the Quest invitation window (any chat)",
-    "/qs fishing [on|off]  Fishing spots on the world map; no argument opens the Fishing spots window",
-    "/qs rewards          browse quest reward equipment for your class, level and faction",
     "/qs plan [refresh|next|follow|busy|hide|on|off]  open the Quest guide, replan, waypoint to the next stop, walk there with Shortest Path Forever, mark the selected camp busy, close it",
     "/qs plan camps [on|off|table]  shared camps on the world map (blue = 2+ quests), or the camps table",
     "/qs plan all|xp|budget <minutes>|selected <quest IDs or names>  what the route aims for: complete zone, quest XP/hour, time limit, chosen quests",
@@ -584,27 +580,17 @@ local help = {
     "/qs pickup on|off    say when I pick up a quest someone in the party has (let's do it together?)",
     "/qs coords on|off    add where I found the quest items to my messages, when someone still needs them",
     "/qs shareclick on|off share only when I click Share (on by itself where the game refuses automatic sharing)",
-    "/qs bagmarks on|off  mark quest items in your bags: gold for quests here, blue for quests elsewhere (the bank can keep them)",
     "/qs hidetracker on|off hide the game's quest tracker (outside fights)",
-    "/qs bookmarks [on|off|list|clear]  Space on a bag item bookmarks it (never sold); list or clear the bookmarks",
-    "/qs sellgray on|off  sell the gray items when a vendor opens (bookmarked and quest items stay)",
-    "/qs sort [on|off]    arrange your bags now; on/off = do it by itself when the bags change",
-    "/qs sort by topic|quality|name, bags all|bags|backpack, from start|end, keep on|off   how and what to arrange",
-    "/qs chatlock on|off  no chat typing box while you are in a fight",
+    "/qs sellgray on|off  sell the gray items when a vendor opens (protected items stay)",
     "/qs sound on|off     a soft sound when someone accepts your quest or a teammate finishes a shared quest",
-    "/qs aggro on|off     tanks: my aggro % as a number on enemy nameplates while I fight",
     "/qs debug on|off     the debug log: every action and its outcome, saved to the addon's file on /reload or logout",
     "/qs log [clear]      all diagnostics in one copyable window (clear empties the debug log)",
     "/qs memory           how much memory Quest Sharing and QuestieDB use, and which catalogues are loaded",
     "/qs memory purge     free every catalogue read from QuestieDB (each reads again when next used)",
-    "/qs pingkey <KEY>    the key that pings the nearest quest creature (Attack) or quest object (look here); none removes it",
     "/qs itemkey <KEY>    the key that uses the item of your nearest quest (a torch, a flare...); none removes it",
     "/qs items on|off     item icons next to the quests in the tracker, and the quest item key",
-    "/qs cleanup         review leftover quest items in your bags and delete confirmed stacks",
     "/qs gather [item]    why an item does or does not show where to gather it (default: the last item you hovered)",
     "/qs questie          does Quest Sharing read Questie's quest database? (with a real lookup from your quest log)",
-    "/qs ping             checks every step of the ping key (and says where it stops); /qs ping on|off switches it",
-    "/qs pingobjects on|off  also ping the quest object you face when no quest enemy is near",
     "/qs mappins on|off   party members running Quest Sharing on my world map (and my position to them)",
     "/qs waypoint on|off  a map pin where a teammate found the quest items",
     "/qs markers on|off   mark shared quests in the quest log",
@@ -623,17 +609,14 @@ local help = {
     "/qs probe            show what this game client supports (send this to the author if something fails)",
 }
 
-local BOOLS = { minimap = "minimap", auto = "auto", new = "shareNew", chat = "chat", click = "click", link = "link", solo = "panelSolo", pickup = "pickup", coords = "coords", shareclick = "shareByClick", debug = "debug", bagmarks = "bagMarks", hidetracker = "hideTracker", sellgray = "autoSellGray", chatlock = "chatLock", aggro = "aggroPlates", mappins = "mapPins", waypoint = "teamWaypoint", sound = "sound", ping = "ping", pingobjects = "pingObjects", items = "questItems",
+local BOOLS = { minimap = "minimap", auto = "auto", new = "shareNew", chat = "chat", click = "click", link = "link", solo = "panelSolo", pickup = "pickup", coords = "coords", shareclick = "shareByClick", debug = "debug", hidetracker = "hideTracker", sellgray = "autoSellGray", mappins = "mapPins", waypoint = "teamWaypoint", sound = "sound", items = "questItems",
                 sync = "sync", announce = "announce", markers = "markers", panel = "panel" }
 
 -- /qs map: the world map switches, wherever they are in the settings
-local MAP_SWITCHES = { "zoneLevels", "travelMap", "travelFaction", "myTrainers", "mapPins", "teamWaypoint", "vendorSearch",
-                       "itemSources", "fishingMap" }
+local MAP_SWITCHES = { "travelMap", "travelFaction", "myTrainers", "mapPins", "teamWaypoint", "vendorSearch",
+                       "itemSources" }
 -- after a command changed a setting: one line naming it as the Settings window does
 local function said(key) ns.print(ns.settingLine(key)) end
-local SORT_USAGE = "usage: /qs sort by topic|quality|name, bags all|bags|backpack, from start|end, layout packed|rows, " ..
-    "view bags|onebag, columns 4-16, crafts on|off, merge on|off, keep on|off"
-
 SLASH_QUESTSHARING1, SLASH_QUESTSHARING2 = "/qs", "/questsharing"
 SlashCmdList["QUESTSHARING"] = function(msg)
     ns.log("command", "/qs " .. tostring(msg or ""))
@@ -642,48 +625,22 @@ SlashCmdList["QUESTSHARING"] = function(msg)
     local d = ns.db
     if ns.commandAllowed and not ns.commandAllowed(cmd) then return end
     if cmd == "share" then ns.shareClick()
-    elseif cmd == "loot" then ns.loot.open(arg)
-    elseif cmd == "dungeons" or cmd == "dungeonquests" then ns.dungeonQuests.open(arg)
+    elseif cmd == "dungeonquests" or cmd == "dungeons" or cmd == "loot" or cmd == "bossdump"
+        or cmd == "rewards" or cmd == "chatlock" or cmd == "aggro" or cmd == "sort" or cmd == "fishing"
+        or cmd == "ping" or cmd == "pingkey" or cmd == "pingobjects"
+        or cmd == "ilvl" or cmd == "bagmarks" or cmd == "bookmarks" or cmd == "cleanup" then
+        ns.print("That Quest Sharing feature has been retired.")
+    elseif cmd == "actionbars" then ns.toggleSettings(true, "actionBars")
+    elseif cmd == "hidechat" then ns.chatVisibility.toggle()
+    elseif cmd == "dungeonpickups" then ns.dungeonPickups.open()
+    elseif cmd == "zonesuggestions" then ns.zoneSuggestions.open()
     elseif cmd == "plan" then ns.questPlanner.command(arg)
-    elseif cmd == "cleanup" then ns.questCleanup.open()
-    elseif cmd == "sort" then
-        local what, val = string.match(string.lower(arg or ""), "^(%S+)%s*(%S*)$")
-        local SORT_OPTS = { by = { "sortBy", topic = 1, quality = 1, name = 1 }, bags = { "sortBags", all = 1, bags = 1, backpack = 1 },
-                            from = { "sortFrom", start = 1, ["end"] = 1 }, layout = { "sortLayout", packed = 1, rows = 1 },
-                            view = { "sortView", bags = 1, onebag = 1 } }
-        local SORT_SWITCHES = { keep = "sortKeepBookmarked", crafts = "sortCraftRows", merge = "sortMergeStacks" }
-        local cols = what == "columns" and tonumber(val)
-        if arg == "on" or arg == "off" then ns.setSetting("autoSortBags", arg == "on"); said("autoSortBags")
-        elseif what and SORT_SWITCHES[what] and (val == "on" or val == "off") then
-            ns.setSetting(SORT_SWITCHES[what], val == "on"); said(SORT_SWITCHES[what])
-        elseif cols and cols >= 4 and cols <= 16 and cols == math.floor(cols) then
-            ns.setSetting("sortColumns", cols); said("sortColumns")
-        elseif what and SORT_OPTS[what] then
-            local o = SORT_OPTS[what]
-            if o[val] then ns.setSetting(o[1], val); said(o[1])
-            else ns.print(SORT_USAGE) end
-        elseif what == "columns" or (what and SORT_SWITCHES[what]) then ns.print(SORT_USAGE)
-        else ns.bagTools.sort(true) end
     elseif cmd == "lfg" or cmd == "finder" then ns.lfgInvite.command(arg)
-    elseif cmd == "ilvl" then ns.itemLevel.command(arg)
-    elseif cmd == "bookmarks" then
-        if arg == "on" or arg == "off" then ns.setSetting("bagBookmarks", arg == "on"); said("bagBookmarks")
-        elseif arg == "clear" then ns.print(ns.bookmarksRemovedText(ns.bagTools.clearBookmarks()))
-        elseif arg == "list" then
-            local l = ns.bagTools.listBookmarks()
-            ns.print(#l == 0 and "no bookmarked items (point at a bag item and press Space)" or ("bookmarked: " .. table.concat(l, ", ")))
-        else ns.setSetting("bagBookmarks", not d.bagBookmarks); said("bagBookmarks") end
     elseif cmd == "questmap" then ns.print("quest symbols on the world map and minimap have been removed")
     elseif cmd == "adventure" then ns.adventure.command(arg)
     elseif cmd == "gather" then ns.gatherSources.command(arg)
-    elseif cmd == "rewards" then ns.rewards.open()
-    elseif cmd == "fishing" then
-        if arg == "on" or arg == "off" then ns.setSetting("fishingMap", arg == "on"); said("fishingMap")
-        else ns.fishing.open() end
     elseif cmd == "stop" then ns.stopShare("stopped by you")
     elseif cmd == "on" or cmd == "off" then ns.setSetting("enabled", cmd == "on"); said("enabled")
-    elseif cmd == "ping" and (arg == "" or arg == "test" or arg == "status") then
-        for _, l in ipairs(ns.pingReport()) do ns.print(l) end
     elseif cmd == "panel" and arg == "" then ns.setSetting("panel", true); said("panel") -- no argument shows it; the x hides it
     elseif BOOLS[cmd] and (arg == "" or arg == "on" or arg == "off") then ns.setSetting(BOOLS[cmd], onoff(arg, d[BOOLS[cmd]])); said(BOOLS[cmd])
     elseif cmd == "area" and (arg == "zone" or arg == "all") then ns.setSetting("area", arg); said("area")
@@ -702,7 +659,6 @@ SlashCmdList["QUESTSHARING"] = function(msg)
     elseif cmd == "friends" then
         if arg == "on" or arg == "off" then ns.setSetting("friends", arg == "on"); said("friends") else ns.addPartyFriends(true) end
     elseif cmd == "highlight" then ns.highlightCommand(arg)
-    elseif cmd == "pingkey" then ns.setPingKey(arg)
     elseif cmd == "itemkey" then ns.setItemKey(arg)
     elseif cmd == "questie" then for _, l in ipairs((ns.questie.report())) do ns.print(l) end
     elseif cmd == "doctor" then ns.doctor()

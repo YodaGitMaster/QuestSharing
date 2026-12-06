@@ -2,7 +2,7 @@
 --   left click: open the settings window     right click: show / hide the Party quests window
 --   the tooltip shows how things are right now (party, tracker, quick chat key, problems)
 --   drag it around the minimap edge to move it       /qs minimap off  hides it
--- Three shortcut buttons sit beside it (Quest guide, Dungeon quests, Party finder) so nobody has to search the menus; they move
+-- Tool shortcut buttons sit beside it so nobody has to search the menus; they move
 -- with it and are hidden with it.
 local ADDON, ns = ...
 ns.inModule(nil)          -- core: always on (Modules.lua)
@@ -89,11 +89,17 @@ local function buildShortcuts()
     shortcut(1, "QuestSharingGuideButton", "Interface\\Icons\\INV_Misc_Map_01", "Quest guide",
         "Click: open the Quest guide (route for this zone).",
         function() local P = ns.questPlanner; if P and P.open then P.open(); return true end end, "guide")
-    shortcut(2, "QuestSharingDungeonButton", "Interface\\Icons\\INV_Misc_Key_03", "Dungeon quests",
-        "Click: browse dungeon quests, pickups and chains.",
-        function() local D = ns.dungeonQuests; if D and D.open then D.open(); return true end end, "dungeons")
+    shortcut(3, "QuestSharingDungeonPickupsButton", "Interface\\Icons\\INV_Misc_Key_03", "Dungeon Quests",
+        "Click: see dungeon quest pickups and destinations.",
+        function() ns.dungeonPickups.open(); return true end, "dungeonPickups")
+    shortcut(4, "QuestSharingZoneSuggestionsButton", "Interface\\Icons\\INV_Misc_Map_01", "Zone Suggestions",
+        "Click: rank zones by remaining quest and mob XP.",
+        function() ns.zoneSuggestions.open(); return true end, "zoneSuggestions")
+    shortcut(5, "QuestSharingChatVisibilityButton", "Interface\\Icons\\INV_Misc_Note_01", "Chat Visibility",
+        "Click: hide or show the chat windows.",
+        function() ns.chatVisibility.toggle(); return true end, "chatVisibility")
     -- party finder: left click opens the picker (roles, classes, Find), right click the settings
-    local f = shortcut(3, "QuestSharingFinderButton", "Interface\\Icons\\INV_Misc_Spyglass_03", "Party finder",
+    local f = shortcut(2, "QuestSharingFinderButton", "Interface\\Icons\\INV_Misc_Spyglass_03", "Party finder",
         "", function() return true end)
     if f then
         f:SetScript("OnClick", function(_, which)

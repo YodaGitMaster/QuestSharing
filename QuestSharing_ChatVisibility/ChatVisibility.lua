@@ -1,0 +1,99 @@
+local ns = QuestSharingNS
+ns.inModule("chatVisibility")
+local chat = {}
+ns.chatVisibility = chat
+
+local hidden = false
+local previouslyShown = {}
+local controls = {"GeneralDockManager", "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
+    "ChatFrameToggleVoiceMuteButton"}
+
+local button, edgeY
+
+local function syncButton()
+    if not ns.db.enabled or not ChatFrame1 then
+        if button then button:Hide() end
+        return
+    end
+    if not button then
+        button = CreateFrame("Button", "QuestSharingChatEdgeButton", UIParent, "UIPanelButtonTemplate")
+        button:SetWidth(24)
+        button:SetHeight(24)
+        button:SetFrameStrata("MEDIUM")
+        button:SetClampedToScreen(true)
+        button:SetScript("OnClick", function() chat.toggle() end)
+        button:SetScript("OnEnter", function(self)
+            ns.optionalUI.tip(self, hidden and "Show chat" or "Hide chat")
+        end)
+        button:SetScript("OnLeave", ns.optionalUI.hideTip)
+    end
+    button:ClearAllPoints()
+    if hidden then
+        button:SetPoint("LEFT", UIParent, "BOTTOMLEFT", 3, edgeY or 120)
+        button:SetText(">")
+    else
+        button:SetPoint("RIGHT", ChatFrame1, "LEFT", -2, 0)
+        button:SetText("<")
+    end
+    button:Show()
+end
+
+local function hide(frame)
+    if frame and frame.IsShown and frame:IsShown() then
+        frame:Hide()
+        previouslyShown[frame] = true
+    end
+end
+
+local function hideChat()
+    for i = 1, NUM_CHAT_WINDOWS or 10 do
+        local name = "ChatFrame" .. i
+        hide(_G[name .. "Tab"])
+        hide(_G[name .. "ButtonFrame"])
+        hide(_G[name])
+    end
+    for _, name in ipairs(controls) do hide(_G[name]) end
+end
+
+function chat.isHidden()
+    return hidden
+end
+
+function chat.show()
+    if not hidden then return end
+    hidden = false
+    for frame in pairs(previouslyShown) do frame:Show() end
+    previouslyShown = {}
+    syncButton()
+    ns.refreshSettings()
+end
+
+function chat.enabledChanged()
+    if not ns.db.enabled then chat.show() end
+    syncButton()
+end
+
+function chat.toggle()
+    if hidden then chat.show(); return end
+    if not ns.db.enabled then return end
+    local frame = ChatFrame1
+    if not frame then return end
+    local _, y
+    if frame.GetCenter then _, y = frame:GetCenter() end
+    local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or UIParent:GetEffectiveScale()
+    edgeY = y and y * scale / UIParent:GetEffectiveScale() or nil
+    hidden = true
+    hideChat()
+    syncButton()
+    ns.optionalUI.hideTip()
+    ns.refreshSettings()
+end
+
+for _, event in ipairs({"PLAYER_ENTERING_WORLD", "UPDATE_CHAT_WINDOWS"}) do
+    ns.on(event, function()
+        ns.after(0, function()
+            if hidden then hideChat() end
+            syncButton()
+        end)
+    end)
+end

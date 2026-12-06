@@ -1,9 +1,8 @@
 ## Interface: 16001
-## Title: Quest Sharing: Quest markers & pings
-## Notes: The ! above quest enemies, object highlights and the ping key. Part of Quest Sharing; needs the Quest Sharing addon.
+## Title: Quest Sharing: Quest markers
+## Notes: The ! above quest enemies, and object highlights. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.46
+## Version: 0.4.47
 ## Dependencies: QuestSharing
 
-Ping.lua
 Highlight.lua

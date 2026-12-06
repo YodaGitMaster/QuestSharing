@@ -71,10 +71,6 @@ function H.tooltipLines(row)
     if not row then return lines end
     local lv = lvText(row)
     if lv ~= "" then lines[#lines + 1] = { text = "Level " .. string.sub(lv, 4), color = T.C.text } end
-    local open, total, done = tonumber(row.open) or 0, tonumber(row.total) or 0, tonumber(row.done) or 0
-    local counts = total .. (total == 1 and " quest" or " quests") .. ": " .. open .. " to pick up"
-    if done > 0 then counts = counts .. ", " .. done .. " done" end
-    lines[#lines + 1] = { text = counts, color = T.C.text }
     local lore = loreOf(row)
     if lore then lines[#lines + 1] = { text = lore, color = T.C.muted, wrap = true } end
     lines[#lines + 1] = { text = "Click to open the dungeon.", color = T.GOLD }
@@ -162,41 +158,12 @@ local function paint(card, row)
     paintArt(card, row.area)
     card.title:SetText(row.name or ("Dungeon " .. tostring(row.area)))
     card.lv:SetText(lvText(row))
-    card.count:SetText(countText(row))
-    -- crests left of the count, Horde nearest
-    local anchor = card.count
-    for _, faction in ipairs({ "Horde", "Alliance" }) do
-        local crest = card.crests[faction]
-        if yes(row[string.lower(faction)]) then
-            crest:ClearAllPoints()
-            crest:SetPoint("RIGHT", anchor, "LEFT", -4, 0)
-            crest:Show(); anchor = crest
-        else
-            crest:Hide()
-        end
-    end
-    local open, total = tonumber(row.open) or 0, tonumber(row.total) or 0
-    card.done = open == 0 and total > 0
-    if card.done then card.tick:Show(); card.glow:Show() else card.tick:Hide(); card.glow:Hide() end
     card:Show()
 end
 
 local function matches(row)
     local text = lower(home and home.query)
-    if text ~= "" and not string.find(lower(row.name), text, 1, true) then
-        -- a quest title in the dungeon also matches (D.summaries rows carry row.quests)
-        local hit = false
-        if type(row.quests) == "table" then
-            for _, title in ipairs(row.quests) do
-                if string.find(lower(title), text, 1, true) then hit = true; break end
-            end
-        end
-        if not hit then return false end
-    end
-    local faction = home and home.faction
-    if faction == "Alliance" and not yes(row.alliance) then return false end
-    if faction == "Horde" and not yes(row.horde) then return false end
-    return true
+    return text == "" or string.find(lower(row.name), text, 1, true) ~= nil
 end
 
 local function layout()
@@ -215,7 +182,7 @@ local function layout()
     for i = #shown + 1, #home.cards do home.cards[i].row = nil; home.cards[i]:Hide() end
     home.visible = shown
     home.content:SetHeight(math.max(1, math.ceil(#shown / 2) * ROW))
-    if #rows == 0 then home.status:SetText("Reading dungeon quests...")
+    if #rows == 0 then home.status:SetText("Reading dungeon data...")
     elseif #shown == 0 then home.status:SetText("No dungeon matches your search.")
     else home.status:SetText("") end
     local range = T.try(home.scroll, "GetVerticalScrollRange") or 0
@@ -320,8 +287,6 @@ function H.build(parent, width, height, onOpen)
     box:SetScript("OnEscapePressed", function(self) clearSearch(); self:ClearFocus() end)
     box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     f.search = box
-    f.alliance = crestButton(f.bar, "Alliance", MARGIN + 276)
-    f.horde = crestButton(f.bar, "Horde", MARGIN + 316)
     f.rule = T.fill(f, "ARTWORK", T.C.border, .7)
     f.rule:SetHeight(1)
     f.rule:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -BAR - 2); f.rule:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -BAR - 2)

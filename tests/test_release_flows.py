@@ -193,6 +193,139 @@ def test_installed_npc_selects_next_ready_quest_on_next_list_event(style):
         assert list(g.eval("ACTIONS").values()) == ["progress", "reward:0", "progress", "reward:0"]
 
 
+def test_retired_features_are_absent_from_clean_install(style):
+    saved = ("autoSortBags=true, fishingMap=true, fishingWaters={[1]={name='saved'}}, "
+             "chatLock=true, aggroPlates=true, betaWaypointNavigation=true, betaControlTelemetry=true")
+    with installed(style, WORLD, saved) as g:
+        assert len(list(g.eval("NS.MODULES").values())) == 15
+        for module in ("combat", "dungeons", "rewards", "beta", "professions"):
+            assert g.eval(f"NS.moduleById.{module}") is None
+        for api in ("aggro", "chatLock", "dungeonQuests", "loot", "rewards", "betaNavigation",
+                    "betaTelemetry", "equipmentUI", "fishing", "bagTools.sort"):
+            assert g.eval(f"NS.{api}") is None
+        for cmd in ("sort on", "fishing on", "dungeonquests", "dungeons", "loot", "bossdump",
+                    "rewards", "chatlock on", "aggro on"):
+            g.run("PRINTED = {}")
+            g.run(f'SlashCmdList.QUESTSHARING("{cmd}")')
+            assert any("has been retired" in line for line in g.printed()), cmd
+        assert g.eval("QuestSharingDungeonButton") is None
+        assert g.eval("NS.questPlanner.open") is not None
+        assert g.eval("NS.lfgInvite.scan") is not None
+        for key in ("autoSortBags", "fishingMap", "chatLock", "aggroPlates", "betaWaypointNavigation",
+                    "betaControlTelemetry"):
+            assert g.eval("NS.settingPath")(key) == "Settings", key
+        assert g.eval("NS.db.fishingMap") is None
+        assert g.eval("NS.db.fishingWaters[1].name") == "saved"
+
+
+def test_quest_ping_retirement_keeps_markers_and_other_ring_slots(style):
+    pre = WORLD + """
+        SetBinding("G", "CLICK QuestSharingPingButton:LeftButton")
+        SetBinding("SHIFT-G", "CLICK QuestSharingPingButton:LeftButton")
+        SetBinding("H", "QUESTSHARING_QUICKCHAT")
+    """
+    saved = """ping=true,
+        quickItems={"@ping", {text="Keep me"}, {text="@ping attack", label="Ping"}},
+        quickPages={{title="Custom", items={{text="@ping"}, {text="Keep me too"}}}}
+    """
+    with installed(style, pre, saved) as g:
+        assert g.eval('NS.moduleOn("markers")') is True
+        assert g.eval("QuestSharingPingButton") is None
+        assert g.eval("NS.settingPath")("ping") == "Settings"
+        assert g.eval('GetBindingAction("G")') == ""
+        assert g.eval('GetBindingAction("SHIFT-G")') == ""
+        assert g.eval('GetBindingAction("H")') == "QUESTSHARING_QUICKCHAT"
+        assert g.eval("SAVED_BINDINGS") == 1
+        for cmd in ("ping", "pingkey G", "pingobjects on"):
+            g.run("PRINTED = {}")
+            g.run(f'SlashCmdList.QUESTSHARING("{cmd}")')
+            assert any("has been retired" in line for line in g.printed()), cmd
+        g.run("""
+            local pages = NS.quickPageList()
+            assert(#pages[1].items == 1 and pages[1].items[1].text == "Keep me")
+            assert(#pages[2].items == 1 and pages[2].items[1].text == "Keep me too")
+            NS.quickAdd("@ping", "Ping", 1)
+            NS.quickEdit(1, "@ping attack", 2)
+            assert(#pages[1].items == 1 and pages[2].items[1].text == "Keep me too")
+        """)
+
+
+def test_chat_visibility_toggle_keeps_untoggled_windows_closed(style):
+    pre = """
+        ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
+        function ChatFrame1:GetCenter() return 140, 155 end
+        ChatFrame2 = CreateFrame("Frame", "ChatFrame2", UIParent)
+        ChatFrame2:Hide()
+        ChatFrame1Tab = CreateFrame("Frame", "ChatFrame1Tab", UIParent)
+        GeneralDockManager = CreateFrame("Frame", "GeneralDockManager", UIParent)
+    """
+    with installed(style, pre, "minimap=true") as g:
+        g.advance(1)
+        g.run("""
+            local button = assert(QuestSharingChatEdgeButton)
+            assert(button:IsShown() and button.point[2] == ChatFrame1 and button:GetText() == "<")
+            button.scripts.OnClick(button)
+            assert(button:IsShown() and button.point[2] == UIParent and button.point[3] == "BOTTOMLEFT")
+            assert(button.point[5] == 155 and button:GetText() == ">")
+            assert(NS.chatVisibility.isHidden())
+            assert(not ChatFrame1:IsShown() and not ChatFrame1Tab:IsShown() and not GeneralDockManager:IsShown())
+            SlashCmdList.QUESTSHARING("hidechat")
+            assert(ChatFrame1:IsShown() and ChatFrame1Tab:IsShown() and GeneralDockManager:IsShown())
+            assert(not ChatFrame2:IsShown())
+            assert(not NS.chatVisibility.isHidden())
+            assert(button:IsShown() and button.point[2] == ChatFrame1 and button:GetText() == "<")
+            QuestSharingChatVisibilityButton.scripts.OnClick(QuestSharingChatVisibilityButton)
+            button.scripts.OnClick(button)
+            assert(ChatFrame1:IsShown() and not ChatFrame2:IsShown())
+            for i, row in ipairs(NS.settingRows) do
+                if row.tab == "chatVisibility" and row.kind == "action" then NS.settingsAction(i) end
+            end
+            assert(not ChatFrame1:IsShown())
+            NS.setSetting("enabled", false)
+            assert(ChatFrame1:IsShown() and not ChatFrame2:IsShown() and not button:IsShown())
+            NS.setSetting("enabled", true)
+            assert(button:IsShown() and button.point[2] == ChatFrame1)
+        """)
+
+
+def test_retired_bag_features_are_absent(style):
+    with installed(style, WORLD, "bagMarks=true, bagBookmarks=true") as g:
+        assert g.eval("NS.moduleById.cleanup") is None
+        assert g.eval("NS.questCleanup") is None
+        assert g.eval("NS.refreshBagMarks") is None
+        assert g.eval("NS.bagTools.toggleBookmark") is None
+        assert g.eval("NS.settingPath")("bagMarks") == "Settings"
+        assert g.eval("NS.settingPath")("bagBookmarks") == "Settings"
+        for cmd in ("bagmarks on", "bookmarks list", "cleanup"):
+            g.run("PRINTED = {}")
+            g.slash(cmd)
+            assert any("has been retired" in line for line in g.printed()), cmd
+
+
+def test_autosell_protects_questiedb_objective_ids_without_bag_marks(style):
+    pre = WORLD + """
+        QuestDB = {Get=function(id, key)
+            if key == "objectives" then return {[3]={{5}}} end
+        end}
+    """
+    with installed(style, pre, "autoSellGray=true") as g:
+        g.fire("MERCHANT_SHOW")
+        g.advance(3)
+        assert list(g.eval("SOLD").values()) == [1]
+
+
+def test_zone_level_overlay_absent_with_existing_opt_in(style):
+    with installed(style, SETUP, "zoneLevels=true, travelMap=true, vendorSearch=true") as g:
+        assert g.eval("NS.zoneLevels") is None
+        assert g.eval("NS.settingPath")("zoneLevels") == "Settings"
+        assert g.eval("NS.zoneSuggestions.open") is not None
+        assert g.eval("NS.vendorMap.refresh") is not None
+        assert g.eval("NS.travelMap") is not None
+        g.run("PRINTED = {}")
+        g.slash("map")
+        assert not any("zone questing level ranges" in line.lower() for line in g.printed())
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, test in list(globals().items()):

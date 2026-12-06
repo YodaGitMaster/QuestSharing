@@ -102,15 +102,15 @@ def test_highest_numeric_learned_rank_updates_every_bar_copy_and_hidden_pages(st
     assert g.eval("NS.spellRanks.update")(True)==0 and g.eval("#PLACEMENTS")==4
 
 
-def test_spell_ranks_can_be_left_out_without_losing_fishing(style):
-    """Spell ranks and Fishing are separate tool addons (QuestSharing_SpellRanks, QuestSharing_Fishing)."""
+def test_spell_ranks_can_be_left_out_without_losing_action_bars(style):
+    """Spell ranks and Action Bars can load independently."""
     from harness import TOOL_ADDONS
     g = Game(style, DATA + (MODERN if style == "modern" else LEGACY), fresh=True,
              tools=[a for a in TOOL_ADDONS if a != "QuestSharing_SpellRanks"])
     g.start(); g.advance(1)
     assert g.eval("NS.spellRanks") is None and g.eval('NS.moduleOn("spellRanks")') is False
     assert g.eval("#PLACEMENTS") == 0
-    assert g.eval('NS.moduleOn("professions")') and g.eval("NS.fishing") is not None
+    assert g.eval('NS.moduleOn("actionBars")') and g.eval("NS.actionBars") is not None
     g.slash("settings")
     assert [e for e in (g.eval("NS.db.errors") or {})] == []
     g = game(style)

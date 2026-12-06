@@ -1,15 +1,15 @@
 # Architecture
-Last updated: 2026-11-26
+Last updated: 2026-12-06
 
 ## File tree
 <!-- bpmn:file-tree -->
 ```
-cutpdf/
+questsharing-retirement/
 ├── .gitignore                                        # Exclude caches and release output
 ├── bugs.txt                                          # User-provided v0.4.26 Stormwind diagnostic report
 ├── build_release.py                                  # Allowlist build + verify of the install ZIP and release notes (--check, --force)
 ├── CHANGELOG.md                                      # Release history
-├── companion/ # Separate Windows download; excluded from addon ZIP (tuning.py: shared tunable values, saved to navigation_tuning.json)
+├── companion/ # Archived Windows navigation companion source; excluded from addon ZIP (tuning.py: shared tunable values, saved to navigation_tuning.json)
 │   ├── menu.py # Movable topmost Tk controls, countdown Start/Stop, live feedback and optional shortcuts
 │   ├── navigate.py # Snapshot capture, session/steering policy and Windows SendInput controller
 │   ├── mobs.py # Soft exposure/deviation ranking and fixed small-corridor following
@@ -51,17 +51,31 @@ cutpdf/
 │   ├── ux-review-verdicts-2026-11-19.json            # Verifier verdicts per UX id (confirmed/partly/refuted + fix notes) used by the ux-fix builders
 │   └── walkable-routing-research.md                  # Terrain-routing feasibility, provider sources and proposed integration (not implemented)
 ├── questidea.txt                                     # User-provided predictive quest optimizer design requirements
+├── retired/ # Source archives excluded from the install ZIP
+│   ├── DungeonRouteUI.lua # Former pickup route tab
+│   ├── QuestSharing_Fishing/ # Former fishing module source and manifest
+│   ├── QuestSharing_Beta/ # Former waypoint navigation and Windows telemetry addon
+│   ├── QuestSharing_Combat/ # Former combat chat lock and aggro display addon
+│   ├── QuestSharing_Dungeons/ # Former dungeon journal and loot addon
+│   ├── QuestSharing_Rewards/ # Former quest reward browser addon
+│   ├── QuestSharing_Bags/ # Former bag marks and bookmark controls
+│   ├── QuestSharing_Cleanup/ # Former leftover quest-item review and deletion
+│   ├── QuestSharing_Finder/ # Archived item-level inspection and sharing
+│   ├── tests/ # Archived item-level test suite
+│   ├── ZoneLevels.lua # Former world-map level badges and panel
+│   ├── Ping.lua # Archived quest-target ping action and button
+│   ├── EquipmentUI.lua # Archived equipment browser
+│   └── JournalTheme.lua # Archived dungeon journal UI helpers
 ├── QuestSharing/ # Core addon: settings window, saved settings, shared helpers/data, /qs commands (always loaded)
 │   ├── Bindings.xml # Key bindings; keys say how to turn on Quick/Finder when those tools are not loaded
 │   ├── Compat.lua # Compat.lua: one place that knows the differences between the classic and the modern quest APIs.
 │   ├── Core.lua # Core.lua: settings, timers, events, chat helpers and the /qs commands.
 │   ├── DataWork.lua # Cooperative guide/map database work: one small shared slice, and nothing polls when idle.
 │   ├── Diagnostics.lua # Diagnostics.lua: /qs log, /qs errors and /qs doctor open one complete copyable diagnostic snapshot.
-│   ├── EquipmentUI.lua # One explorer shared by quest rewards, dungeon drops and dungeon quests.
-│   ├── JournalTheme.lua # Dungeon Journal look: palette and small builders. Client textures only (paths or FileDataIDs), no bundled medi
 │   ├── MinimapButton.lua # MinimapButton.lua: a small button on the minimap.
 │   ├── Modules.lua # Tool registry (ns.MODULES), which tool addons are loaded, ns.inModule/moduleOn/moduleState, /qs command gating
 │   ├── OptionalUI.lua # Small shared controls for the optional tools; no dependency on client-specific dropdown templates.
+│   ├── QuestCatalog.lua # Async quest snapshot, character gates, pickup pins and list window
 │   ├── Questie.lua # Questie.lua: if the Questie addon is installed, its quest database tells us where a quest starts and which que
 │   ├── QuestSharing.toc # Client metadata, optional dependencies and runtime load order
 │   ├── Settings.lua # Settings.lua: plain-language settings grouped by the thing the player wants to change.
@@ -71,46 +85,27 @@ cutpdf/
 │   ├── QuestAutomation.lua # Optional quest dialog actions. Calls happen only in response to the game's own quest events.
 │   └── QuestSharing_Automation.toc # Addon metadata; lists this tool's files and depends on the core
 ├── QuestSharing_Bags/ # Tool addon "Quest Sharing: Bags" (## Dependencies: QuestSharing)
-│   ├── Bags.lua # Bags.lua: quest items marked in your bags, so you only carry what this zone needs.
-│   ├── BagTools.lua # BagTools.lua: three small helpers for your bags, each with its own switch in Settings > Bags.
+│   ├── BagQuestProtection.lua # Native and QuestieDB quest-item checks for vendor selling
+│   ├── BagTools.lua # Opt-in vendor sales with active quest items and legacy sale exclusions protected.
 │   └── QuestSharing_Bags.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_Beta/ # Tool addon "Quest Sharing: Beta waypoint navigation" (## Dependencies: QuestSharing)
-│   ├── BetaAvoidance.lua # Bounded public-API local detour/cost probes and cancellation
-│   ├── BetaMobPath.lua # Short public-API offset/parallel/rejoin corridors for enemy preference
-│   ├── BetaNavigation.lua # BetaNavigation.lua: opt-in walking guidance to the game's user waypoint.
-│   ├── BetaPath.lua # Strict full-walk cursor; one-yard bend advancement, independent of arrow
-│   ├── BetaTelemetry.lua # Opt-in 472x8 v4 palette/CRC16 strip with live SPF steering feedback for Windows companion
-│   ├── BetaThreat.lua # Hostile NPC observations without protected nameplate measurements
-│   └── QuestSharing_Beta.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_Cleanup/ # Tool addon "Quest Sharing: Bag cleanup" (## Dependencies: QuestSharing)
-│   ├── QuestCleanup.lua # On-demand bag cleanup. Absence from the quest log is a review candidate, never proof an item is useless.
-│   └── QuestSharing_Cleanup.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_Combat/ # Tool addon "Quest Sharing: Fight tools" (## Dependencies: QuestSharing)
-│   ├── Aggro.lua # Aggro.lua: for tanks (aggroPlates). While you fight, every enemy nameplate shows your share of its aggro as a
-│   ├── ChatLock.lua # ChatLock.lua: while you are in a fight the chat box cannot be opened (chatLock). A box that is already open is
-│   └── QuestSharing_Combat.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_Dungeons/ # Tool addon "Quest Sharing: Dungeon journal & loot" (## Dependencies: QuestSharing)
-│   ├── BossPortraitResolver.lua # Finds a boss's creature display ID in the game client: one hidden PlayerModel (1x1, alpha 0, on UIParent, made
-│   ├── DungeonBossData.lua # Official boss list per dungeon, in fight order (Blizzard DungeonEncounter, WoW Forever client 1.60.1.70959).
-│   ├── DungeonBossesUI.lua # Dungeon Journal look: the "Bosses & drops" page of one dungeon (data from ns.loot.bossesOf).
-│   ├── DungeonHomeUI.lua # Dungeon Journal look: the home page. A search box, Alliance/Horde crest filters and a full-width 2-column grid
-│   ├── DungeonLore.lua # Dungeon and boss lore from Blizzard's Encounter Journal. GENERATED by tools/build_dungeon_lore.py: do not edit
-│   ├── DungeonMapUI.lua # Dungeon Journal look: the Map page. The client's own dungeon map art (C_Map art layers, else the 12 classic
-│   ├── DungeonQuestData.lua # Generated: quests of every WoW Forever dungeon, from Wowhead's guide "Every Dungeon Quest in WoW Forever"
-│   ├── DungeonQuests.lua # Explicit-open quest catalogue. Dungeon association follows quest locations, not reward equipment or pickup zon
-│   ├── DungeonRoute.lua # "Get them all": the shortest route to pick up every open quest of one dungeon, across zones and continents.
-│   ├── DungeonRouteUI.lua # Dungeon Journal look: the Route page ("get them all"): summary, notes, numbered steps with icons and times
-│   ├── JournalItems.lua # Item buttons and item tooltips for the Dungeon Journal look: full game tooltip on hover, Shift compares,
-│   ├── Loot.lua # On-demand instance loot search. AtlasLoot supplies encounter tables; QuestieDB is a labelled partial fallback.
-│   └── QuestSharing_Dungeons.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_Finder/ # Tool addon "Quest Sharing: Party finder & item level" (## Dependencies: QuestSharing)
-│   ├── ItemLevel.lua # ItemLevel.lua: the average item level of players, as far as the game lets an addon know it.
-│   ├── LFGFinderUI.lua # LFGFinderUI.lua: the small picker the minimap spyglass opens.
-│   ├── LFGInvite.lua # LFGInvite.lua: find players who list themselves in the game's party finder and invite the roles you want.
+├── QuestSharing_Finder/ # Tool addon "Quest Sharing: Party finder" (## Dependencies: QuestSharing)
+│   ├── LFGFinderUI.lua # Shared Party Finder window and tab navigation.
+│   ├── LFGInvite.lua # Activity search, browse response isolation and invite rules.
+│   ├── LFGPlayers.lua # Players tab rows, page navigation and on-click Who.
 │   └── QuestSharing_Finder.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_Fishing/ # Tool addon "Quest Sharing: Fishing" (## Dependencies: QuestSharing)
-│   ├── Fishing.lua # Water-specific notes belong to the user. AnglerAtlas is read at runtime for a separate zone overview;
-│   └── QuestSharing_Fishing.toc # Addon metadata; lists this tool's files and depends on the core
+├── QuestSharing_ActionBars/ # Opt-in native spell layout and utility row
+│   ├── ActionBars.lua # Native layout snapshots, secure visibility and utility buttons
+│   └── QuestSharing_ActionBars.toc # Optional addon load order
+├── QuestSharing_ChatVisibility/ # Optional in-game chat toggle
+│   ├── ChatVisibility.lua # Chat-edge arrow and native chat visibility snapshot
+│   └── QuestSharing_ChatVisibility.toc # Optional addon load order
+├── QuestSharing_DungeonPickups/ # Dungeon quest pickup and destination lists
+│   ├── DungeonQuestData.lua # Classic and Forever dungeon names and known quest associations
+│   ├── DungeonPickups.lua # Live zone pickup rows, prerequisite associations and arrival alerts
+│   └── QuestSharing_DungeonPickups.toc # Optional addon load order
+├── QuestSharing_ZoneSuggestions/ # Zone rankings and quest XP breakdown
+│   ├── ZoneSuggestions.lua # Filters, prerequisite stages, estimated travel and quest/mob XP
+│   └── QuestSharing_ZoneSuggestions.toc # Optional addon load order
 ├── QuestSharing_Guide/ # Tool addon "Quest Sharing: Quest guide" (## Dependencies: QuestSharing)
 │   ├── CampMap.lua # Shared camps: the Quest guide's planned kill and collect objectives, grouped into its 100-yard camps.
 │   ├── QuestCalibration.lua # QuestCalibration.lua: learns how long the player really takes per kill and per quest giver visit, so the quest
@@ -130,17 +125,12 @@ cutpdf/
 │   ├── TrainerIndex.lua # Finds every class and profession trainer in QuestieDB once (a low-priority background job that runs only while
 │   ├── TravelMap.lua # World map overlay: every dungeon entrance, the boat / zeppelin / tram links, and (on hover) the lines between
 │   ├── VendorMap.lua # Optional QuestieDB vendor lookup on Blizzard's existing world map. Only reads QuestieDB and draws addon-owned
-│   └── ZoneLevels.lua # Read-only map information: own click-through labels, never Blizzard map pins or map navigation.
-├── QuestSharing_Markers/ # Tool addon "Quest Sharing: Quest markers & pings" (## Dependencies: QuestSharing)
+├── QuestSharing_Markers/ # Tool addon "Quest Sharing: Quest markers" (## Dependencies: QuestSharing)
 │   ├── Highlight.lua # Highlight.lua: make quest objectives easier to find.
-│   ├── Ping.lua # Ping.lua: one key (or a click on the ring) pings the nearest creature one of your quests needs with the game's
 │   └── QuestSharing_Markers.toc # Addon metadata; lists this tool's files and depends on the core
 ├── QuestSharing_Quick/ # Tool addon "Quest Sharing: Quick chat ring" (## Dependencies: QuestSharing)
 │   ├── QuestSharing_Quick.toc # Addon metadata; lists this tool's files and depends on the core
 │   └── Quick.lua # Quick.lua: a quick-chat wheel.
-├── QuestSharing_Rewards/ # Tool addon "Quest Sharing: Quest reward browser" (## Dependencies: QuestSharing)
-│   ├── QuestSharing_Rewards.toc # Addon metadata; lists this tool's files and depends on the core
-│   └── Rewards.lua # A local, on-demand catalogue of quest reward equipment. QuestieDB owns reward links and quest restrictions;
 ├── QuestSharing_Sharing/ # Tool addon "Quest Sharing: Quest sharing & party window" (## Dependencies: QuestSharing)
 │   ├── Adventure.lua # Player-triggered quest invitations: a direct chat question, plus an optional role-play editor.
 │   ├── Friends.lua # Friends.lua (BETA): add the people you group with to your friends list.
@@ -194,9 +184,9 @@ cutpdf/
 │   ├── test_gather_sources.py # Gathering items: tooltip lists the three best zones for my level and faction (name · zone · chance); Ctrl+righ
 │   ├── test_highlight.py # Making quest objectives easy to find: quest icons over creatures, pinning the nearest quest, the game-settings
 │   ├── test_instance_focus.py # Open on the current recognized dungeon without fighting manual navigation.
-│   ├── test_item_level.py # Item levels of other players (inspect nearby, Quest Sharing users answer) and the party finder filters.
 │   ├── test_items.py # Quest items you can use: a tracker icon and a key for the item of your nearest quest.   python tests/test_item
 │   ├── test_lfg_invite.py # Party finder: search with one click, invite solo players listed with a wanted role.
+│   ├── test_lfg_players.py # Extracted ZIP player rows, client restrictions and browse/invite isolation.
 │   ├── test_log.py # The debug log: every action and its outcome, errors or not, kept in QuestSharingLog (the game saves it to the
 │   ├── test_look.py # The beautification round: the settings window's layout, setting the key by pressing it, the welcome, the good-
 │   ├── test_loot.py # Instance loot GUI: real Lua parser, public AtlasLoot API contracts and partial QuestieDB fallback.
@@ -214,6 +204,8 @@ cutpdf/
 │   ├── test_quest_planner_path.py # SPF's optional Follow adapter. The quest guide never asks SPF for walking estimates to plan.
 │   ├── test_quest_planner_ui.py # Quest planner panel movement, readable pickup rows, level bands, and map actions.
 │   ├── test_quest_planner_zone_steps.py # Westfall-only quest plans and readable grouped travel/work instructions.
+│   ├── test_action_bars.py # Extracted install layout, secure driver mock, and restoration
+│   ├── test_quest_suggestions.py # Extracted ZIP tests for pins, alerts, shared kills and filter propagation
 │   ├── test_questmap.py # How-to quest text, plus guards that retired quest symbols cannot return to either map.
 │   ├── test_questsharing.py # Tests of the real addon files, run in Lua 5.1 against a mock of the WoW API, for both the modern
 │   ├── test_quick.py # The quick chat wheel: key, wheel, placeholders, channels, editing, key binding.
@@ -265,10 +257,45 @@ cutpdf/
 
 ## Flowchart
 
-### Install package coverage (v0.4.46)
 ```mermaid
 flowchart LR
-    Builder[build_release.py: addon_dirs / plan] --> Zip[Core + all 17 tool folders]
+    Entry[Finder minimap / Settings / Core commands] --> Finder[LFGFinderUI.lua]
+    Finder --> Players[LFGPlayers.lua]
+    Finder --> Invite[LFGInvite.lua]
+    Players --> Invite
+    Invite --> LFG[C_LFGList]
+    Players --> Who[C_FriendList or native Who command]
+```
+
+```mermaid
+flowchart LR
+    Settings[Settings.lua Action Bars] --> Core[Core.lua ns.setSetting]
+    Core --> Bar[ActionBars.lua]
+    Bar --> Native[MainActionBar and MultiBar frames]
+    Bar --> Utility[QuestSharingActionBarUtility]
+    Bar --> State[Secure visibility drivers]
+    Utility --> Bags[WoW Open All Bags action]
+```
+
+
+```mermaid
+flowchart LR
+    Controls[MinimapButton.lua / Settings.lua / Core.lua commands] --> D[DungeonPickups.lua]
+    Controls --> Z[ZoneSuggestions.lua]
+    D --> C[QuestCatalog.lua]
+    Z --> C
+    C --> Q[Questie.lua / installed Forever QuestieDB]
+    C --> W[DataWork.lua]
+    D --> A[DungeonQuestData.lua]
+    D --> P[Compat.lua setWaypoint]
+    Z --> P
+```
+
+
+### Install package coverage (v0.4.47)
+```mermaid
+flowchart LR
+    Builder[build_release.py: addon_dirs / plan] --> Zip[Core + 15 tool folders]
     Zip --> Install[Interface/AddOns]
     Install --> Maps[QuestSharing_Maps: VendorMap.lua search]
     Install --> Bags[QuestSharing_Bags: BagTools.lua autosell]
@@ -281,9 +308,9 @@ flowchart LR
 ### Addon modules: core + one addon per tool (2026-11-23, Modules.lua)
 ```mermaid
 flowchart LR
-    AddOns[Game AddOns list: player ticks tools] --> Core[QuestSharing core: Core, Modules, Settings, Diagnostics, MinimapButton, Questie, EquipmentUI, shared data]
+    AddOns[Game AddOns list: player ticks tools] --> Core[QuestSharing core: Core, Modules, Settings, Diagnostics, MinimapButton, Questie, shared data]
     Core -->|sets global QuestSharingNS| NS((ns table))
-    Core -->|Dependencies: QuestSharing| Tools[17 QuestSharing_Tool addons]
+    Core -->|Dependencies: QuestSharing| Tools[15 QuestSharing_Tool addons]
     Tools -->|local ADDON, ns = QuestSharing, QuestSharingNS| NS
     Tools -->|ns.inModule id marks tool loaded| Reg[ns.moduleOn / moduleState]
     Reg --> Gate[Gates: /qs commands, Settings rows and buttons, minimap shortcuts, Bindings.xml, Diagnostics lines]
@@ -294,8 +321,6 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Menu[companion/menu.py: Start / Stop / Diagnostic / Copy diagnostic / Tuning] --> Session[navigate.py: Session]
-    Menu --> Tune[tuning.py: T sliders <-> navigation_tuning.json]
     Tune --> Session
     Console[Optional console shortcuts] --> Session
     Session --> Countdown[5-second refocus countdown]
@@ -314,34 +339,15 @@ flowchart LR
     MobChoice --> MobLane[Fixed entry / parallel / rejoin corridor]
     MobLane --> Windows
     Scout --> Recovery
-    Session --> Feedback[Menu status / next-turn feedback / Copy diagnostics]
 ```
 
 ```mermaid
 flowchart LR
-    Guidance[SPF Guidance.waypoints + JourneyState] --> Cursor[BetaPath.lua: one-yard bend cursor]
-    Cursor --> Telemetry[BetaTelemetry.lua]
-    Probes[BetaAvoidance.lua: public WalkPath left/right + water cost comparisons] --> Telemetry
-    NPCs[BetaThreat.lua: hostile NPC observations] --> MobMap[BetaMobPath.lua: fixed offset corridor]
-    Cursor --> MobMap
-    MobMap --> Telemetry
-    NPCs --> Telemetry
-    Position[UnitPosition + GetPlayerFacing] --> Telemetry
-    CombatSetting[Core.lua betaStopInCombat; Settings.lua checkbox] --> Telemetry
-    Telemetry --> Strip[Opt-in pixel strip: live direction / distance / progress]
-    Strip --> Win[companion/navigate.py: focused WoW snapshot]
-    Win --> Decode[companion/telemetry.py: marker search + CRC16]
-    Decode --> Win
-    Win --> Input[Windows SendInput: W/A/D; S only during opt-in recovery]
     Input --> Position
 ```
 
 ```mermaid
 flowchart LR
-    CoreSettings[Core.lua: betaWaypointNavigation] --> Beta[BetaNavigation.lua]
-    SettingsBeta[Settings.lua: Beta] --> CoreSettings
-    NativePin[C_Map.GetUserWaypoint] --> Beta
-    Beta --> SPF[SPF API NavigateRoute: walking]
     SPF --> Display[SPF map / minimap / arrow]
 ```
 
@@ -357,11 +363,8 @@ flowchart TD
     Diagnostics --> Report[QuestSharingReport: issue overview, full details, Copy all, Refresh and Clear records]
     Core --> Share[Share.lua: quest offers; ns.shareBusy true while a round offers quests]
     Share -->|ns.shareBusy: Share button reads Stop -> ns.stopShare| PanelWin[Panel.lua: Party quests window; close x -> ns.closePanel sets db.panel=false]
-    Core --> BagTools[BagTools.lua: Space bookmarks, sell grays at vendor, arrange bags: packed or rows per group, merge stacks]
-    Bags[Bags.lua: ns.bagEachSlot, bagItemFor] --> BagTools
-    Core --> ChatLock[ChatLock.lua: closes the chat box in combat]
-    Core --> Aggro[Aggro.lua: aggroPlates, plain threat % number over each enemy nameplate in a fight; A.status() diagnosis]
-    Aggro -->|ns.getCVar/ns.setCVar, ns.markerFor| Highlight[Highlight.lua]
+    Core --> BagTools[BagTools.lua: sell grays at vendor]
+    BagTools --> BagProtection[BagQuestProtection.lua: identify protected quest items]
     Core --> DataWork[DataWork.lua: shared optional database work budget + onPurge/purge registry + saved ID lists in QuestSharingCache (W.saved/W.save); W.fighting for combat status]
     Core --> Sync[Sync.lua: party addon messages]
     DB[Optional QuestieDB] --> Q[Questie.lua: ns.questie]
@@ -387,7 +390,6 @@ flowchart TD
     Planner --> Style[Style.lua: opaque compact guide, current/upcoming rows, navigation and mini mode]
     Planner --> Preview[tools/preview_quest_planner.py: real Lua rows to browser emulation]
     Preview --> PreviewTemplate[tools/quest-guide-preview.html: interactive reference-led guide]
-    DungeonQuests --> JournalRender[tools/render_journal.py: dev-only PNG preview of the Dungeon Journal pages from the real Lua frame tree; client art via wago.tools by FileDataID, cached in /tmp; output context/renders/*.png]
     Planner -->|Follow button only| Path[QuestPlannerPath.lua: optional SPF Follow bridge]
     Path --> SPF[Optional ShortestPathForever.API: Navigate only, never used for planning]
     Path -. unsupported or missing .-> Planner
@@ -396,12 +398,6 @@ flowchart TD
     Settings[Settings.lua: sidebar categories + search box] --> Tools[Extra tools: utility cards]
     Settings --> Search[ns.settingsResults: matches across all tabs, grouped Page > Section]
     Settings --> Browser[Browser DB: lookup cards]
-    Tools --> Fishing[Fishing.lua: water notes]
-    Tools --> Cleanup[QuestCleanup.lua: review leftovers on demand]
-    Core --> Cleanup
-    Cleanup --> Q
-    Cleanup --> Compat
-    Cleanup --> BagAPI[Carried bags and explicit cursor item deletion]
     Browser --> ItemSources[ItemSources.lua: item tooltip source hints]
     Browser --> VendorMap[VendorMap.lua: item/vendor search and map pins]
     VendorMap -->|pointOnMap, continentPoint| TravelMap[TravelMap.lua: dungeon, boat, zeppelin pins + hover lines + nearest town per faction; every pin is a Button, click sets a waypoint]
@@ -417,57 +413,20 @@ flowchart TD
     TrainerIndex --> Q
     TrainerIndex --> DataWork
     TravelMap --> ExistingMap
-    Browser --> Rewards[Rewards.lua: reward browser; R.markGiver = Mark quest giver waypoint]
-    Rewards --> Waypoint
-    OptionalUI[OptionalUI.lua] --> Equipment[EquipmentUI.lua: shared WoW-style journal; equipment tabs Rare+ only]
-    Equipment --> NativeJournalArt[Built-in dialog, QuestBG, Quickslot2 and red button textures]
-    Equipment --> Parchment[Scoped dark-ink scrollable detail pages]
-    Equipment --> Rewards
-    Equipment --> Loot
-    Rewards --> Group[EquipmentUI.groupItems: filter first, one row per name]
-    Loot --> Group
-    Group --> Inline[Single inline detail pane: every matching source and version]
-    Equipment --> StatAPI[WoW GetItemStats: lazy link cache, invalidated on item events]
     Tools --> Ranks[SpellRanks.lua: opt-in action-bar rank updates]
     Core --> Ranks
     Ranks --> SpellBook[WoW learned player spell book]
     Ranks --> ActionSlots[WoW normal action slots, out of combat and cursor clear]
-    Settings --> ZoneLevels[ZoneLevels.lua: zone questing ranges]
-    Core --> ZoneLevels
     Settings --> QuestAutomation[QuestAutomation.lua: optional event-driven quest actions]
     Core --> QuestAutomation
     QuestAutomation --> QuestAPI[WoW GOSSIP_SHOW / QUEST_GREETING selection then QUEST_DETAIL / QUEST_PROGRESS / QUEST_COMPLETE]
-    ZoneLevels --> NativeMap[C_Map level ranges, zone bounds and hover info]
-    ZoneLevels --> ZoneGuides[Local UI-map guides and labelled known-quest spans; fallback only]
-    ZoneLevels --> MapLabels[Own click-through map labels and panel]
-    OptionalUI --> Fishing
-    OptionalUI --> Rewards
-    Fishing --> Waters[(QuestSharingDB.fishingWaters)]
-    Atlas[Optional AnglerAtlas] --> Fishing
-    Rewards --> Q
     ItemSources --> Q
     VendorMap --> DataWork
     VendorMap --> Q
     VendorMap --> ExistingMap[WorldMapFrame and C_Map]
     VendorMap --> Waypoint[Compat.lua: user waypoint]
-    Rewards --> Items[WoW item info and comparison tooltips]
-    Browser --> Loot[Loot.lua: instance drop search]
-    Browser --> DungeonQuests[DungeonQuests.lua: dungeon quest catalogue, kept for the session; D.purge via DataWork.purge]
     Settings --> DataWork
-    DungeonQuests --> Equipment
-    DungeonQuests --> Q
-    DungeonQuests --> Loot
-    DungeonQuests --> QuestXP[QuestieDB QuestXP support: base experience]
-    DungeonQuests --> RewardLinks[QuestieDB Item.questRewards: first-hover reward index]
-    DungeonQuests --> DataWork
-    DungeonQuests --> Menu[Menu.lua: quest and pickup actions]
-    DungeonQuests --> Route[DungeonRoute.lua: get-them-all route; TAXIMAP_OPENED learns flight paths]
     Route --> TravelData[TravelData.lua: flight towns, boat/zeppelin/tram stops + ride seconds, dungeon entrances]
-    Loot --> AtlasLoot[Optional AtlasLoot encounter tables]
-    Loot --> Q
-    Loot --> Items
-    Loot --> Location[WoW GetInstanceInfo and localized subzone names]
-    Loot --> Rewards
     QuestMenu[Menu.lua: Ask in chat to do this quest] --> Adventure[Adventure.lua: question and prepare]
     Adventure --> Composer[Optional editor: Extra tools or qs adventure]
     Core --> Adventure
@@ -480,7 +439,6 @@ UX fix round 2026-11-19 (run r-20261119-104206-0145): shared key warnings, teamm
 ```mermaid
 flowchart TD
     QuestItems[QuestItems.lua: ns.setItemKey] --> KeyHelp[Quick.lua: ns.keyRefused, ns.keyUsedToDo, ns.keyActionWords]
-    Ping[Ping.lua: ping key] --> KeyHelp
     LFGKey[LFGInvite.lua: party finder key] --> KeyHelp
     QuickKey[Quick.lua: quick chat key] --> KeyHelp
     KeyHelp -->|protected check BEFORE unbinding the old key| Bindings[SetBinding / GetBindingAction]
@@ -496,33 +454,13 @@ flowchart TD
 Dungeon Journal look (2026-11-20, runs r-20261120-102551-f86e + round 2 r-20261120-111056-9c21 + round 3 r-20261120-114959-1c34): the Dungeon quests page is a shell with a home view and a dungeon view. Inspired by the Dungeon Journal addon, but no code or media from it. Only client textures are used.
 ```mermaid
 flowchart TD
-    DQ[DungeonQuests.lua: shell, D.summaries / D.openDungeon / D.home / D.openBoss / D.openQuest / D.questsForNpc, applyView; window.filterBar one row + window.filterPanel popover, hidden on home] --> Home[DungeonHomeUI.lua: H.build/H.refresh, only home search + clear button, crest filters, 2-col grid H.cardWidth ~488px, card hover tooltip with lore]
-    DQ --> Header[dungeon view: < Dungeons, LFG icon, name, LV, entrance pin, muted lore line, T.tab Map/Bosses/Quests/Route]
     LoreGen[tools/build_dungeon_lore.py: wago.tools retail DB2 CSVs, cached /tmp/ejdata, + D.names] -->|generates offline| Lore[DungeonLore.lua: ns.dungeonLore L.dungeons by area, L.bosses by L.norm name; L.dungeon / L.boss]
-    Home --> Lore
     Header --> Lore
-    Bosses --> Lore
-    Bosses -->|B.neededFor: D.questsForNpc npcID, view.area; click -> D.openQuest| DQ
     Header --> Content[window.content 1000x560 at TOPLEFT 16,-140; modulePage builds each page lazily, safely via xpcall]
-    Content --> QuestsPage[questsPage: DungeonQuests list + renderPanel, items 3 columns, More details fit rule]
-    Content --> Bosses[DungeonBossesUI.lua: boss rows + loot rows; right panel description, Abilities, Needed for, facts]
-    Content --> MapPage[DungeonMapUI.lua: floors, tiles, zoom, entrance pin]
-    Content --> RoutePage[DungeonRouteUI.lua: route steps via D.routePlan / D.routeStepText / D.minutes / D.pinPlace]
-    Home --> Theme[JournalTheme.lua: T.C palette, panel/parchment/button/tab/pill/crest/badge/tick/round, T.cardArt, T.lfgIcon, T.glow/classIcon/dungeonIcon/chainIcon, T.hasFile]
-    Header --> Theme
-    Bosses --> Theme
-    QuestsPage --> Theme
     QuestsPage --> Items[JournalItems.lua: I.button / I.attach item tooltips, compare, chat link, dress-up, Drops from boss line]
-    Bosses --> Items
-    Items -->|click item a boss here drops: setOpener| DQ
     QuestsPage -->|Plan route| RoutePage
     QuestsPage -->|Share button: shareLine, repaint on GROUP_ROSTER_UPDATE / QUEST_LOG_UPDATE| Game[WoW quest share]
-    Bosses -->|L.bossesOf name, done, area| Loot[Loot.lua: AtlasLoot encounter tables, else QuestieDB scan in background + bossWaiters; officialRows: official list = only rows, drops attach items]
     BossGen[tools/build_boss_data.py: DungeonEncounter 1.60.1.70959 + Wowhead classic pages / Forever suggestions, cached /tmp/bossdata] -->|generates offline| BossData[DungeonBossData.lua: ns.dungeonBossData B.bosses by area, B.list]
-    Loot --> BossData
-    Bosses -->|B.portrait: ejFile, by-name EJ art classic areas only, displayID, else R.displayFor / R.request, else skull| Resolver[BossPortraitResolver.lua: hidden PlayerModel SetCreature -> GetDisplayInfo, FIFO max 12, paused in combat / loading]
-    Resolver --> BossCache[(QuestSharingDB.bossDisplays npcID -> displayID; /qs bossdump)]
-    MapPage --> CMap[C_Map map group + art layers, else WorldMap folder tiles; local CLASSIC table of 19 dungeons]
     RoutePage --> Route[DungeonRoute.lua]
 ```
 
@@ -532,12 +470,53 @@ flowchart TD
     Style[Style.lua] --> Frame[S.frame / S.window: opaque S.stone inside UI-DialogBox-Border; dialog 32px + title plate, hud 16px]
     Style --> Button[S.button: plain-texture UI-Panel-Button Up/Down/Highlight art, gold label, white on hover]
     Style --> Panel[S.panel = S.stone + S.rim; S.inset = recessed black box + bronze rim]
-    Frame --> Windows[Settings, OptionalUI U.window journal/fishing/cleanup/adventure, Diagnostics report, Panel, Menu, QuestPlanner guide, Fishing overview]
-    Panel --> Overlays[VendorMap search, ZoneLevels panel/labels, QuestGuidance legend, U.box / Settings edit boxes]
-    Button --> Journal[EquipmentUI E.button / E.listButton reuse S.button art]
+    Frame --> Windows[Settings, OptionalUI U.window journal/cleanup/adventure, Diagnostics report, Panel, Menu, QuestPlanner guide]
+    Panel --> Overlays[VendorMap search, QuestGuidance legend, U.box / Settings edit boxes]
 ```
 
 ## Sequence diagrams
+
+```mermaid
+sequenceDiagram
+    participant Player
+    participant Bar as ActionBars.lua
+    participant Native as Native action bars
+    participant Secure as WoW visibility driver
+    Player->>Bar: Enable layout and change Settings
+    Bar->>Native: Snapshot and apply layout out of combat
+    Bar->>Secure: Register combat visibility
+    Secure->>Native: Show spell holders in combat
+    Secure->>Native: Hide spell holders out of combat
+    Player->>Bar: Disable layout
+    Bar->>Native: Restore snapshot and extra-bar settings
+```
+
+
+```mermaid
+sequenceDiagram
+    participant Game as WoW events or Settings
+    participant Tool as DungeonPickups.lua / ZoneSuggestions.lua
+    participant Catalog as QuestCatalog.lua
+    participant Provider as Forever QuestieDB
+    Game->>Tool: Open, update character state or change filters
+    Tool->>Catalog: Get snapshot
+    Catalog->>Provider: Enumerate quest IDs and project records in DataWork slices
+    Catalog-->>Tool: Notify when snapshot is ready
+    Tool->>Tool: Build local pickup rows or rank filtered XP
+    Game->>Tool: Click a quest
+    Tool->>Catalog: Set a map waypoint at the pickup
+```
+
+
+```mermaid
+sequenceDiagram
+    participant Login as Core.lua
+    participant Bindings as WoW bindings
+    participant Quick as Quick.lua
+    Login->>Bindings: Clear saved keys for removed ping button
+    Quick->>Quick: Drop legacy @ping slots when reading saved rings
+```
+
 
 
 ### Addon load order with separate tool addons (2026-11-23)
@@ -591,30 +570,7 @@ sequenceDiagram
 ```
 
 
-```mermaid
-sequenceDiagram
-    participant Units as BetaThreat.lua
-    participant Map as BetaMobPath.lua
-    participant Wire as BetaTelemetry.lua
-    participant Controller
-    participant AI as Local Scout
-    Units->>Wire: Hostile NPC observation/encounter token
-    Map->>Wire: Checked entry/parallel/rejoin targets + stage/plan
-    Wire->>Controller: v4 pixels (check only when hostile nameplates seen; re-check after 8 yd progress)
-    Controller->>Controller: Release keys; wait for 2 fresh at-rest packets
-    Controller->>AI: Capture with the at-rest pose
-    AI-->>Controller: Relative enemy scores + terrain estimates
-    alt Stale / slow / error / capture failure
-        Controller->>Controller: Skip check; keep yellow route (soft)
-    else Confident forward hazard, no checked side
-        Controller->>Controller: Hard stop (Recovery.hard_stop)
-    else Center gap or marginal improvement
-        Controller->>Controller: Keep yellow route; accept possible engagement
-    else Clearly better small checked side
-        Controller->>Controller: Follow fixed lane, <=2.75yd cross-track
-        Controller->>Controller: Explicit rejoin, preserve original destination
-    end
-```
+
 
 
 ```mermaid
@@ -668,61 +624,46 @@ sequenceDiagram
     Menu->>Session: Cancel pending start and release keys
 ```
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant Lua as BetaTelemetry.lua
-    participant Win as navigate.py
-    participant Game as Windows / WoW
-    User->>Lua: Enable route + controller strip
-    Lua->>Lua: Read measured own SPF leg and full waypoints
-    Lua->>Lua: BetaPath selects strict bend; read position and facing
-    Lua->>Lua: Apply optional combat stop and required other blocks
-    Lua-->>Win: 10 Hz palette pixels with sequence and CRC16
-    Win->>Win: Capture top-left 1024x192, locate/cache marker and validate CRC
-    User->>Win: Start countdown then refocus (or optional shortcut)
-    Win->>Win: Require two live packets and valid guidance
-    Win->>Game: Hold/release forward and turn keys
-    Game-->>Lua: Updated position/facing
-    User->>Win: Stop/Escape/close, or focus/data/progress lost
-    Win->>Game: Release owned keys and disarm
-```
 
-```mermaid
-sequenceDiagram
-    participant Player
-    participant Beta as BetaNavigation.lua
-    participant SPF as ShortestPathForever.API
-    Player->>Beta: Enable Settings > Beta and set waypoint
-    Beta->>Beta: Validate pin; wait through combat/loading
-    Beta->>SPF: NavigateRoute(QuestSharingBetaWaypoint, stop, walking)
-    SPF-->>Player: Walking route and direction arrow
-    Beta->>SPF: Read Ended / JourneyState every 0.5 seconds
-    Player->>Beta: Change/clear pin or disable
-    Beta->>SPF: Cancel only Beta owner; submit changed pin if enabled
-```
+
+
 ```mermaid
 sequenceDiagram
     participant Player
     participant MB as MinimapButton.lua: QuestSharingFinderButton / key QUESTSHARING_LFGSCAN
     participant L as LFGInvite.lua: ns.lfgInvite
     participant API as C_LFGList
-    participant IL as ItemLevel.lua
-    participant Them as Listed player's Quest Sharing
-    Player->>MB: left click -> LFGFinderUI.lua picker; Find (hardware event)
+    Player->>MB: Click Find or press the search binding
     MB->>L: scan()
-    L->>API: HasActiveEntryInfo / GetActiveEntryInfo().activityIDs (not listed -> stop)
-    L->>L: freeSpots() (leader/solo, < 5 incl. pending invites)
-    L->>API: Search(categoryID of my 1st activity, 0, 0, nil, false, nil, my activityIDs)
+    L->>API: Search activities in the current listing
     API-->>L: LFG_LIST_SEARCH_RESULTS_RECEIVED
-    L->>API: GetFilteredSearchResults / GetSearchResultInfo / GetSearchResultPlayerInfo(id,1)
-    L->>L: matches(): shares one of my activityIDs, numMembers==1, lfgRoles in lfgHealer/lfgTank/lfgDps + class not in lfgClassOff, sorted level desc, level in lfgMinLevel..lfgMaxLevel, not invited/skipped < 300 s
-    L->>IL: ItemLevel.lua known(name)
-    alt unknown and lfgMinIlvl > 0 and lfgAskIlvl
-        IL->>Them: QSILVL "Q" whisper (+ "Q:name" to party)
-        Them-->>IL: "M:33" / "S:name:33:age" (or nothing within 2 s -> lfgUnknown)
+    L->>API: Read solo listings and player area when supplied
+    L->>L: Filter roles, classes and levels and rank by configured preference
+    L->>Player: Invite matches for open roles and show the listing area
+```
+
+```mermaid
+sequenceDiagram
+    participant Player
+    participant UI as LFGFinderUI.lua / LFGPlayers.lua
+    participant Search as LFGInvite.lua
+    participant API as C_LFGList
+    participant Who as C_FriendList
+    Player->>UI: Open Players or click Search players
+    UI->>Search: browse current listing
+    Search->>API: Search activity category
+    API-->>Search: LFG_LIST_SEARCH_RESULTS_RECEIVED
+    Search-->>UI: Refresh named matching players and their areas
+    opt Game leaves area blank
+        Player->>UI: Click Who on a row
+        UI->>Who: SendWho for the character
+        alt Area available
+            Who-->>UI: WHO_LIST_UPDATE
+            UI-->>Player: Add area after character and realm match
+        else Addon call denied or unavailable
+            UI-->>Player: Prepare native Who command in chat
+        end
     end
-    L->>Player: C.invite(name) or skip + chat line "(healer, ilvl 33)"
 ```
 ```mermaid
 sequenceDiagram
@@ -767,136 +708,13 @@ sequenceDiagram
 ```
 
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant D as DungeonQuests.lua
-    participant Work as DataWork.lua
-    participant Q as Questie.lua / QuestieDB
-    participant Menu as Menu.lua
-    participant Game as Compat.lua waypoint
-    User->>D: Open Dungeon quests / qs dungeons
-    D->>Work: Start visible-only cooperative scan (8ms foreground budget per 100ms)
-    Work->>Q: Quest categories, restrictions and source locations
-    Q-->>Work: Records, prerequisites and explicit follow-ups
-    Work->>D: Associate dungeons, outdoor chains and bidirectional chain links; ready catalogue
-    User->>D: Select dungeon, faction, class and level
-    D->>D: Show independent chain status, task type and pickup/turn-in lines
-    User->>D: Hover quest
-    D->>Q: Read QuestXP base row; cached pickup and turn-in sources
-    D->>Work: First hover only: enumerate item reward links in small slices
-    Work-->>D: Per-quest reward item IDs
-    D-->>User: Refresh active tooltip with XP and all known item rewards
-    User->>D: Right-click quest
-    D->>Menu: Usual actions plus two pickup actions
-    User->>Menu: Show pickup on map
-    Menu->>D: Resolve mapped pickup source
-    D->>Game: Native waypoint when coordinates supported
-    D-->>User: Pickup coordinates; open map manually with M
-    Game->>D: QUEST_LOG_UPDATE (debounced 0.2 s) -> D.refresh(true)
-    alt Our menu open (menu.entry == menuEntry) and its quest still listed with same log membership
-        D->>D: Keep menu, copy index/complete/title from C.findEntry into menuEntry
-    else Quest left results or was abandoned/accepted
-        D->>Menu: closeQuestMenu()
-    end
-    Note over D,Menu: D.refresh() without argument (filters, search, buttons), D.go, f.suspend, D.scan still close the menu. Other windows' menus untouched
-    Note over Work: Combat and close/Esc/tab switch pause the scan (reopen resumes); master disable and Refresh data cancel it
-```
-### Dungeon Journal: home -> dungeon page -> tabs (2026-11-20)
-```mermaid
-sequenceDiagram
-    participant User
-    participant D as DungeonQuests.lua shell
-    participant H as DungeonHomeUI.lua
-    participant P as Page module (Bosses / Map / Route)
-    participant L as Loot.lua
-    User->>D: Open Dungeon quests (filters.dungeon = 0)
-    D->>H: first time: H.build(homeView, 1000, 636, onOpen, {completed, inLog, search})
-    D->>H: H.refresh(D.summaries()) on every list render (so also when the scan finishes); hide boxes anchored to H._frame().bar
-    User->>H: Click a card
-    H->>D: onOpen(area) -> D.openDungeon(area, "quests")
-    D->>D: applyView: header (name, LV from summaryOf, T.lfgIcon), tabs SetSelected, questsPage shown
-    User->>D: Click tab Map / Bosses / Route
-    D->>P: modulePage(key): build(page, 1000, 560) once, then show(area, name); old tab hide()
-    P->>L: Bosses only: L.bossesOf(name, done, area)
-    L-->>P: list now (AtlasLoot) or done(list, source, reason) after the background scan
-    User->>D: Click a reward/drop item (JournalItems opener)
-    D->>D: D.dropSource(id) -> boss of this dungeon? else pendingOpen while boss list LOADING (cleared on quest/tab change, item leave)
-    D->>P: D.openBoss(boss): openDungeon(area,"bosses") then B.select(boss) (view.want kept only while loading)
-    User->>P: Bosses: click a "Needed for" quest
-    P->>D: D.openQuest(id): in list? else All quests (filters reset, keep dungeon); still loading -> wantQuest, opens after the scan
-    D->>D: openDungeon(area,"quests"), select the quest on its page
-    User->>D: Plan route (Quests page) -> D.openDungeon(area,"route")
-    User->>D: < Dungeons -> D.home(): hide module, levelError cleared, home view again
-```
 
-### Forever boss portraits: in-game display resolver (2026-11-21, BossPortraitResolver.lua)
-```mermaid
-sequenceDiagram
-    participant UI as DungeonBossesUI.lua B.portrait
-    participant R as BossPortraitResolver.lua
-    participant M as hidden PlayerModel (1x1, alpha 0, UIParent, lazy)
-    participant DB as QuestSharingDB.bossDisplays
-    UI->>UI: no ejFile, no by-name EJ art (area < 16000 only), no boss.displayID
-    UI->>R: R.displayFor(npcID)
-    R->>DB: bossDisplays[npcID]
-    alt cached
-        R-->>UI: displayID -> staged display portrait
-    else unknown
-        UI->>R: ask(): R.request(npcID, done) once per page (view.asked), shows the muted skull
-        R->>R: FIFO queue (max 12), one lookup at a time; pump() skips while InCombatLockdown or loading
-        R->>M: c.before = GetDisplayInfo(); ClearModel(); SetCreature(npcID)
-        alt OnModelLoaded (c.loaded) or 0.2 s timer read, up to 5 tries
-            M-->>R: GetDisplayInfo() > 0 (equal to previous / before only after OnModelLoaded)
-            R->>DB: bossDisplays[npcID] = displayID
-            R-->>UI: done(displayID): same view.token -> repaintNpc(row + header)
-        else 5 tries without a value
-            R->>R: failed[npcID] = true (this session; skull stays)
-        end
-    end
-    Note over R,M: PLAYER_REGEN_DISABLED / PLAYER_LEAVING_WORLD: interrupt(), active lookup back to the queue front; PLAYER_REGEN_ENABLED / PLAYER_ENTERING_WORLD: pump()
-    Note over UI,R: B.show of another area and B.hide call R.clear() (queued lookups + callbacks dropped)
-    Note over R: /qs bossdump prints sorted npcID=displayID lines + session misses
-```
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant D as DungeonQuests.lua
-    participant R as DungeonRoute.lua
-    participant T as TravelData.lua
-    participant Game as WoW client
-    User->>D: Choose dungeon, click "Plan route to get them all"
-    D->>D: routeTargets: open + takeable quests, talk-only lead-ins (with unlocks), "do first", later
-    D->>R: plan(targets, {start = player pos, finish = entrance, assumeAllFlights})
-    R->>Game: GetWorldPosFromMapPos (yards), GetBindLocation, hearthstone count/cooldown
-    R->>T: towns (known flights per ns.db.knownFlights), docks + routes
-    R->>R: Dijkstra legs (walk, fly, boat/zeppelin/tram) per stop; nearest-eligible order; or-opt + 2-opt; hearth on best leg
-    R-->>D: steps (grouped by NPC), totalSeconds, unknown, notes
-    D-->>User: Read-only route window; click a step = native waypoint
-    Game-->>R: TAXIMAP_OPENED -> learnFlights() saves known nodes
-```
 
-```mermaid
-sequenceDiagram
-    participant Player
-    participant Tool as QuestCleanup.lua
-    participant Quest as Compat.lua + Questie.lua
-    participant Bags as WoW bag/cursor APIs
-    Player->>Tool: Extra tools Review items or /qs cleanup
-    Tool->>Quest: Snapshot all current quests and required/source/special items
-    Tool->>Bags: Read carried bag stacks and native quest flags
-    Tool->>Quest: Check item class, startQuest, relatedQuests
-    Tool-->>Player: Possible leftovers, count and bag slot
-    Player->>Tool: Review stack, then Delete stack
-    Tool->>Quest: Recheck current quest requirements
-    Tool->>Bags: Recheck same slot, item, link, count and empty readable cursor
-    Tool->>Bags: Pick up reviewed stack; verify cursor identity
-    Tool->>Quest: Recheck after synchronous pickup callbacks
-    Tool->>Bags: Verify cursor again; DeleteCursorItem
-    Tool-->>Player: Rescan or explain client refusal
-    Note over Tool: Bag/quest/combat events invalidate review; no background scans
-```
+
+
+
+
 
 ```mermaid
 sequenceDiagram
@@ -913,27 +731,6 @@ sequenceDiagram
     Note over UI: Quick chat editor shares the scroll body; category changes reset scroll
 ```
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant Map as Existing world map
-    participant Levels as ZoneLevels.lua
-    participant Data as C_Map
-    User->>Map: Open or navigate map normally
-    Levels->>Map: Read shown map, canvas and normalized cursor
-    Levels->>Data: Read outdoor zone levels and child-zone rectangles
-    alt Native range missing, zero or invalid
-        Levels->>Levels: Use verified UI-map guide or labelled known-quest span; cities/sanctuary have role labels
-        Note over Levels: Do not cache fallback; unknown future areas remain unknown
-    else Valid native range
-        Levels->>Levels: Cache native range; prefer over guide
-    end
-    Levels->>Map: Draw own click-through range badges and information panel
-    Note over Levels,Map: Never opens, navigates or refreshes Blizzard map/pins
-    User->>Map: Hover or view another zone
-    Levels->>Data: Read hovered zone and its range
-    Levels->>Map: Update own text only
-```
 
 ```mermaid
 sequenceDiagram
@@ -991,7 +788,6 @@ sequenceDiagram
     participant Core as Core.lua
     participant Saved as QuestSharingDB
     Game->>Core: ADDON_LOADED(addon name)
-    Core->>Saved: Once-only zoneLevels opt-in migration, then preserve later choices
     Core->>Saved: Fill missing defaults and migrate dbVersion
     Core->>Core: ns.db = QuestSharingDB
     Core->>Core: Refresh settings if available
@@ -1026,41 +822,7 @@ sequenceDiagram
 ```
 
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant Fishing as Fishing.lua
-    participant Saved as QuestSharingDB.fishingWaters
-    participant Map as World map canvas
-    User->>Map: Open map with M, Alt-click water
-    Map->>Fishing: OnMouseDown with normalized coordinates
-    Fishing->>User: Water editor with selected coordinates
-    User->>Fishing: Save name, skill, fish and notes
-    Fishing->>Saved: Validate and store WaterNote
-    Fishing->>Map: Draw own overlay frames for this map
-    Note over Fishing,Map: Never opens or redraws Blizzard's map
-```
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant Rewards as Rewards.lua
-    participant Items as QuestieDB ItemDB
-    participant Q as Questie.lua
-    participant Game as WoW item APIs
-    User->>Rewards: Open shared EquipmentUI quest tab
-    Rewards->>Items: GetAllIds; read 100 items per timer batch
-    Items-->>Rewards: Equipment and questRewards links
-    Rewards->>Q: Read quest level, class/race masks and starter
-    Rewards->>Game: Get item details for eligible rewards
-    Rewards->>Rewards: Group filtered equipment by name; collect every eligible quest route
-    Rewards->>User: Paginated unique equipment names
-    Game-->>Rewards: GET_ITEM_INFO_RECEIVED
-    Rewards->>User: Debounced refresh of cached item details
-    User->>Rewards: Hover item / click quest
-    Rewards->>Game: Item and equipped comparison tooltip
-    Rewards->>User: All matching quest starters/prerequisites inline; map directions use first route
-```
 
 ```mermaid
 sequenceDiagram
@@ -1085,54 +847,9 @@ sequenceDiagram
     User->>Chat: Press Enter to send
 ```
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant Loot as Loot.lua
-    participant Atlas as AtlasLoot ItemDB
-    participant Questie as Questie.lua
-    participant Game as WoW item APIs
-    User->>Loot: Open instance drops
-    Loot->>Game: Read current party-instance ID, name and subzone
-    Loot->>Atlas: Read installed Classic/Forever dungeon tables; reject raids/world bosses
-    alt Compatible AtlasLoot data available
-        Atlas-->>Loot: Instances, encounters, difficulties and item IDs
-    else No compatible encounter catalogue
-        Loot->>Questie: Enumerate item drops from instance NPC/object spawns
-        Note over Loot,Questie: Label coverage as partial
-    end
-    Loot->>Loot: Index up to 100 rows per timer batch
-    Loot->>Loot: After indexing, select recognized current dungeon and reveal its navigation page
-    Note over User,Loot: Manual location/search changes cancel pending focus; later refreshes preserve browsing
-    Loot->>Game: Load up to 10 item details per timer batch (Rewards.itemInfo)
-    User->>Loot: Filter dungeon, encounter or item/boss text; shared type/slot/level filters
-    Loot->>Loot: Require recognized equipment slot and native quality 3+; hide unknown items
-    Loot->>Loot: Group filtered names; combine each supplier's difficulty labels
-    Loot->>User: One equipment row per name; all suppliers and versions inline
-    Game-->>Loot: GET_ITEM_INFO_RECEIVED
-    Loot->>User: Debounced equipment classification and name refresh
-```
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant E as EquipmentUI.lua
-    participant Page as Rewards.lua / Loot.lua
-    User->>E: Open quest or dungeon tab
-    E->>Page: Hide old page and suspend pending work
-    E->>Page: Show selected child in same host
-    User->>E: Apply type, slot, inclusive level range or up to three stat minimums
-    User->>E: Search dropdown choices / type live query / scroll results
-    E->>Page: Debounced search or direct filter selection; keep quality 3+
-    Page->>E: matches native item metadata
-    E->>E: Read cached native stat table only for active conditions; require all minimums
-    Page->>E: groupItems(filtered sources) by normalized name
-    E->>Page: Sort unique equipment; preserve selected name if visible
-    User->>Page: Select item card
-    Page->>E: Update inline route/source pane
-    User->>E: Close explorer
-    E->>Page: Cancel unfinished timers and hide child
-```
+
+
 
 ```mermaid
 sequenceDiagram
@@ -1340,25 +1057,60 @@ sequenceDiagram
 ```
 
 ### Catalogue open with saved QuestieDB ID lists (2026-11-19)
-```mermaid
-sequenceDiagram
-    participant Win as DungeonQuests / Rewards / Loot / VendorMap / TrainerIndex / QuestPlanner
-    participant W as DataWork.lua
-    participant Disk as QuestSharingCache (SavedVariables)
-    participant Q as Questie.lua -> QuestieDB
-    Win->>W: saved(name, scope)
-    W->>Disk: stamp == build + addon/Questie/QuestieDB versions? (once per session; mismatch wipes)
-    alt saved list
-        W-->>Win: ID list
-        Win->>Q: read only those records
-    else none / Refresh data
-        Win->>Q: ids(kind) full enumeration + reads
-        Win->>W: save(name, scope, kept IDs)
-    end
-    Note over Win: hide pauses the scan; reopen continues; Purge (W.purge) frees memory and sets QuestSharingCache=nil
-```
+
 
 ## Class diagram
+
+```mermaid
+classDiagram
+    class LFGFinderUI {
+        Invite setup tab
+        Players tab
+    }
+    class LFGPlayers {
+        page
+        pending Who request
+        temporary area cache
+    }
+    class FinderPlayerRow {
+        name
+        level
+        class
+        area
+    }
+    LFGFinderUI --> LFGPlayers
+    LFGPlayers --> FinderPlayerRow
+```
+
+```mermaid
+classDiagram
+    class QuestCatalog {
+        questID to quest records
+        character eligibility
+    }
+    class QuestRecord {
+        starters
+        objectives
+        turnIns
+        prerequisites
+        baseXP
+    }
+    class DungeonPickup {
+        dungeon
+        status
+        starter
+    }
+    class ZoneRank {
+        map
+        questXP
+        mobXP
+        totalXP
+    }
+    QuestCatalog --> QuestRecord
+    DungeonPickup --> QuestRecord
+    ZoneRank --> QuestRecord
+```
+
 
 ```mermaid
 classDiagram
@@ -1393,52 +1145,9 @@ classDiagram
     Session --> Windows : sample and release keys
 ```
 
-```mermaid
-classDiagram
-    class BetaPath { +target() +reset() }
-    class BetaTelemetry { +packet() +settingChanged() }
-    BetaTelemetry --> BetaPath : full-walk cursor
-    class Frame { +sequence +flags +error +distance +protocol +context +route_token +enemy_token +mob_plan +cross_track +mob_polar_targets }
-    class Scout { +request() +poll() +cancel() +generation }
-    class Assessment { +camera_forward +sides +enemy +jumpable +clear() +enemy_risk() }
-    Scout --> Assessment : strict local JSON
-    class Lane { +side +plan +route +stage +target() }
-    class Choice { +side +reason }
-    Lane --> Frame : source-probed targets
-    Choice --> Assessment : estimated exposure
-    class Recovery { +phase +attempts +vision_mode +jump_enabled +provide_scene() +start() +step() +cancel() +reset() }
-    Recovery --> Assessment : estimates plus mapped candidate bits
-    class Controller { +step() +stop() +armed +unstuck_enabled +pulse_until +observe_until +pulse_keys }
-    Controller --> Recovery : opt-in after two seconds without position progress
-    class Windows { +read() +apply() +hotkeys() +window() }
-    BetaTelemetry --> Frame : encoded pixels
-    class Image { +width +height +bgra }
-    Windows --> Image : atomic GDI capture
-    Image --> Frame : telemetry.locate_strip
-    Controller --> Frame : consumes
-    Windows --> Controller : live feedback
-```
 
-```mermaid
-classDiagram
-    class BetaNavigation {
-        settingChanged()
-        retry()
-        status()
-    }
-    class NativeWaypoint {
-        uiMapID
-        position
-    }
-    class SPFStop {
-        map
-        x
-        y
-        title
-    }
-    BetaNavigation --> NativeWaypoint : validates
-    BetaNavigation --> SPFStop : submits walking journey
-```
+
+
 
 ```mermaid
 classDiagram
@@ -1602,7 +1311,6 @@ classDiagram
         loot
         equipmentUI
         spellRanks
-        zoneLevels
         itemSources
         vendorSearch
         questPlanner
@@ -1624,16 +1332,6 @@ classDiagram
         help_by_selected_value_optional
     }
     Namespace --> SettingRow : settingRows drives Settings.lua
-    class CleanupStack {
-        bag
-        slot
-        id
-        count
-        link
-        name
-        quest
-    }
-    Namespace --> CleanupStack : questCleanup results and pending review, session only
     class Settings {
         debug_default_true
         diagnosticsDefaultMigrated
@@ -1641,14 +1339,11 @@ classDiagram
         betaStopInCombat
         betaVisionProbes
         enabled
-        bagMarks
         fishingMap
         autoSpellRanks
-        zoneLevels
         autoAcceptQuests
         autoCompleteQuests
         questPlanner
-        zoneLevelsOptInMigrated
         fishingWaters
         hideTracker
     }

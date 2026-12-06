@@ -1,5 +1,78 @@
 # State
-Last updated: 2026-11-26
+Last updated: 2026-12-06
+
+## Party Finder Players tab — 2026-12-06
+- The existing Quest Sharing Party Finder window has Invite setup and Players tabs. Players searches for the activities in the current listing and shows each named player returned by WoW, including members of listed groups. Same finder addon and minimap entry.
+- Shows the reported area when available. Who on a row attempts an exact character lookup on click and fills the area when returned. If the call is blocked or unavailable, the addon fills the chat box with the native command.
+- Browse searches preserve auto-invite separation. Explicit invite scans and the existing Watch flow remain available.
+- Local ZIP: core plus 15 tools, 67 files, SHA256 04ab5894453888a1e42ae3c470b2bae1d1db3a7a4ce6bc1bd7cf84a89a5a5b21. Players 4/4, finder 96/96 and extracted-install flows 32/32 pass. Unpublished. Live Forever behavior remains unverified.
+
+## Party finder item-level retirement and Who check — 2026-12-06
+- Removed item-level inspection, saved-data access, broadcasts, filters and controls. Party finder retains listed player area, role, class, character-level and distance sorting. Legacy saved item-level settings no longer affect invitations.
+- Forever FrameXML documents WhoInfo.area, but no coordinates, and marks SendWho restricted. Existing Party Finder gets the listing's area when the game supplies it. This was a feasibility check; no automatic Who queries were added.
+- Local ZIP: core plus 15 tools / 66 files, SHA256 b432a500ea22b279dc40cbf92091f451f7d1eea7d7480852f1946e86157b12eb. Party finder 96/96 and extracted-install checks 32/32 pass. Unpublished; native WoW unverified.
+
+## Zone-level overlay retired — 2026-12-06
+- Removed the ZoneLevels.lua world-map badges and panel, the Map setting, Tools switch, and /qs map summary entry. Zone Suggestions, travel pins and vendor search remain.
+- Archived source under retired/ZoneLevels.lua. The ZIP contains 16 folders and 67 files, SHA256 dba1f49b568a5326ea6288905e6a48b0bb8dee1153fb092eef931340c7f2d7b8. Extracted release flows 32/32 and quest suggestions 4/4 pass. Unpublished.
+
+## Bag feature retirements — 2026-12-06
+- Removed bag quest/bank overlays, bookmark controls and key handling, and Bag cleanup. Bags tool retains opt-in gray-item auto-sell. Existing bookmark exclusions and active quest items stay protected, including QuestieDB item objective IDs.
+- Old Bag cleanup folder should be removed from Interface/AddOns when upgrading. Quest item shortcuts and the Quest markers tool are independent.
+- Local ZIP: 16 folders (core and 15 tools), 68 files, SHA256 4852c4ae63f86d47977f5365f480e3827335c6845e8b74e01778bb063de2ba7c. Release flows 30/30, Action Bars 2/2, Quest Suggestions 4/4. Unpublished. Native WoW checks pending.
+
+## Action Bars sub-addon — 2026-12-06
+- Added opt-in QuestSharing_ActionBars, configured under Quest Sharing Settings > Action Bars or /qs actionbars. Per-bar enable, rows, column cap, scale, padding and position. Shared opacity and independent decorative art and slot border switches. Selectable utility shortcuts include one native Open All Bags button.
+- Keeps existing native action buttons and uses secure holders for the optional combat swap. Layout writes defer during combat. Turning off restores captured frame layout and native extra-bar visibility options. Native Edit Mode, gamepad and override transitions are guarded where supported.
+- Local ZIP has 17 addon folders / 70 files, SHA256 c7257d4e73112e06c0f83426427b142c78867adb47b45630ac3c3763ba290beb. Release flows 26/26, action-bar scenarios 2/2, quest suggestions 4/4. CRC, source bytes and all 52 Lua 5.1 chunks verified. No live Forever validation or publication.
+
+## Minimal action-bar research — 2026-12-06
+- Requested movable, resizable, nearly transparent spell rows with individually enabled extra bars. Optional visibility swap shows utilities plus one all-bags button out of combat and spells in combat.
+- Bartender4 4.19.2 release explicitly lists Forever 1.60.1 (CurseForge file 9702743). Upstream has scale/alpha/layout controls, per-bar Hide in Combat and Hide out of Combat via secure visibility driver, and a single-button Bag Bar option. The single-slot mode retains the native backpack button. Forever's separate Open All Bags action matters for reagent bags.
+- Research only. No action bar sub-addon or configuration applied. If building custom, test combat, default bindings, native bag action and override/vehicle bars in the live Forever client.
+
+## Chat edge toggle — 2026-12-06
+- Chat Visibility adds a small arrow beside ChatFrame1. When chat is hidden, the arrow stays visible at the left screen edge at the previous chat height; a click restores chat. The button is parented to UIParent and follows the master switch.
+- Rebuilt local 0.4.47 ZIP: 16 folders / 68 files, SHA256 934dae82f5da3351993f740b4fc34c3d53dedd92c3e23146143460a57f9f69c8. Extracted-install checks 26/26, including anchor and visibility states on both mocks. Native WoW unverified.
+
+## Chat Visibility — 2026-12-06
+- Added optional QuestSharing_ChatVisibility with minimap button, Settings page, and /qs hidechat. Hide chats for the session and restore affected frames when toggled back or Quest Sharing is disabled.
+- Local 0.4.47 ZIP: 16 addon folders / 68 files, SHA256 20d15fcfaf1f72d7364f4b1f76cff31acc46c9c6c25d8df5fb4a54dcbfabc5c8. Extracted-install checks pass 26/26. Unpublished and native WoW unverified.
+
+## Dungeon Quests and Zone Suggestions — 2026-12-06
+- Added two optional tools to the local 0.4.47 candidate, each with minimap, Settings, and slash command (/qs dungeonpickups and /qs zonesuggestions).
+- Dungeon Quests joins known Classic/Forever dungeon associations with QuestieDB starters, targets, turn-ins and prerequisites. Current zone updates live, Where to go includes actionable pickups, and optional arrival notices only count available quests. Click to pin.
+- Zone Suggestions ranks by estimated quest and mob XP by pickup zone. Editable drop, farming, kill and travel thresholds plus unknown-data toggle recompute prerequisite reachability. Share concurrent same-zone kills, separate sequential stages, and mark incomplete estimates.
+- Shared QuestCatalog reads installed QuestieDB on demand via cooperative DataWork. Full live quest coverage and native WoW behavior remain unverified. XP and walking time are estimates.
+- Local ZIP has 15 folders / 66 files, SHA256 d93a3f0ea9620b41fc676730fd313a4b7352e1888f76c090569b509ab8bbd9e6. Extracted suggestion scenarios 4/4 and release flows 24/24 passed. Archive CRC, source bytes and Lua 5.1 compilation pass. Unpublished.
+
+## QuestieDB version check — 2026-12-06
+- Latest official Forever release v1.1.10, published 2026-12-02 for WoW 1.60.1. GitHub latest and CurseForge agree. Release corrects quest class/race requirements and spawn data.
+- No local copy located in the workspace or standard Mac WoW locations. Installed version and complete quest coverage unverified.
+
+## Forever quest coverage check — 2026-12-06
+- Questie.lua enumerates installed QuestieDB IDs, and QuestPlanner.lua applies zone and character filters. No complete bundled quest list or coverage audit.
+- QuestieDB documents an active Forever dataset with corrections and trace-based relations. Archived DungeonQuestData.lua names all nine new dungeons, with explicit quest IDs for eight and no explicit Shaper's Terrace list. Its browser stays retired.
+- No runtime edits. Coverage of a future catalogue needs verification against the installed Forever dataset and current game content.
+
+## Quest pings retired — 2026-12-06
+- Removed the quest-target ping action, Settings page, slash help, Quick chat overlay and ping diagnostics. Renamed the active tool to Quest markers and retained enemy and object highlights.
+- On login, clear only keys bound to the retired QuestSharingPingButton. Quick chat removes saved @ping actions on load or read and rejects recreating them. Archive source in retired/Ping.lua.
+- Rebuilt local 0.4.47 ZIP: 13 folders, 60 files, SHA256 2e96f18c2eaeefcfb2e5078007622462a3432c4deac1916da8c9c75c30701f15. CRC and byte match pass. 46 Lua 5.1 files compile. Extracted flows 24/24, markers 23/23, Quick chat 131/131. Unpublished and native WoW pending.
+
+## Four additional tool retirements — 2026-12-06
+- Current local 0.4.47 candidate removes Fight tools, Dungeon journal and loot, Quest reward browser, and Beta waypoint navigation. Their addon folders and shared journal helpers are archived under `retired/`; the Windows companion source stays archived outside the addon package.
+- Updated Tools registry, Settings, diagnostics, minimap and help. Old slash commands report retirement. Optional Quest guide Follow and world-map dungeon entrance pins remain available.
+- `questsharing-retirement/dist/QuestSharing-0.4.47.zip` contains 13 folders (core plus 12 tools) and 61 files. SHA256 `18e864cbd45fe6efbf37b4fb142626a1239886541dbf449ca97315b9fa88777c`. CRC and byte match pass; 47 Lua 5.1 files compile.
+- Focused checks pass: extracted install 22/22, Quest guide Follow 4/4, travel map 50/50. Broader legacy suites and native WoW were not rerun. Candidate is unpublished.
+- Existing installs should remove QuestSharing_Combat, QuestSharing_Dungeons, QuestSharing_Rewards, QuestSharing_Beta and QuestSharing_Fishing from Interface/AddOns before extracting.
+
+## Initial tool retirements — 2026-12-06
+- Prepared local QuestSharing 0.4.47 from published source tag v0.4.46 in `questsharing-retirement/`.
+- Retired addon's manual and automatic bag sorting, Dungeon quests browser and pickup route, and saved fishing spots. Preserved bag marks, bookmarks, protected gray-item selling, dungeon bosses/maps and instance loot. Existing saved waters retained.
+- Local candidate `questsharing-retirement/dist/QuestSharing-0.4.47.zip`: 17 folders (core and 16 tools), 87 files, CRC and source-byte check pass. Extracted install flows 22/22 and 69 Lua 5.1 files compile. Native game validation pending.
+- Broader suite run on the candidate passed 68 of 83 suites. Legacy assertions still exercise the retired options, including old journal UI and Settings paths. Final focused extracted-install checks pass.
+- Upgrades should remove the old QuestSharing_Fishing folder from Interface/AddOns. Draft is local and unpublished.
 
 ## Active publication — v0.4.46 — 2026-11-26
 - User explicitly requested “release it”; authorized corrected candidate publication, superseding prior local-only status.
