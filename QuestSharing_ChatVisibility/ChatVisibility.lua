@@ -16,7 +16,8 @@ local function syncButton()
         return
     end
     if not button then
-        button = CreateFrame("Button", "QuestSharingChatEdgeButton", UIParent, "UIPanelButtonTemplate")
+        button = CreateFrame("Button", "QuestSharingChatEdgeButton", UIParent)
+        ns.style.skinButton(button, "<", true)
         button:SetWidth(24)
         button:SetHeight(24)
         button:SetFrameStrata("MEDIUM")
@@ -30,10 +31,10 @@ local function syncButton()
     button:ClearAllPoints()
     if hidden then
         button:SetPoint("LEFT", UIParent, "BOTTOMLEFT", 3, edgeY or 120)
-        button:SetText(">")
+        button:SetLabel(">")
     else
         button:SetPoint("RIGHT", ChatFrame1, "LEFT", -2, 0)
-        button:SetText("<")
+        button:SetLabel("<")
     end
     button:Show()
 end

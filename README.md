@@ -557,14 +557,6 @@ draft is kept and the invitation is appended only if it fits; changing channels 
 first. Completed/abandoned quests cannot be advertised. Generated invitations fit the 255-byte chat limit; unusually
 long quest links fall back to a shortened plain title. This works without a party or Questie.
 
-## Action Bars
-
-Open **Quest Sharing > Settings > Action Bars** or type `/qs actionbars`. Turn on **Use the Quest Sharing bar layout**, then select a bar to set its rows, button count, size, spacing and position. Bar 1 is the main spell bar. Enable the extra bars you want. Set opacity and hide decorative art or slot borders under **Appearance**.
-
-The combat HUD puts health and mana or current power in cool metal orbs on either side of the main spell row. The compact XP strip sits under health. Enabled extra bars stack above the orbs and main row. While exploring, the enabled utility shortcuts appear as plain text across one or more rows. Clear **Hide main spell bar while exploring** to keep the same Bar 1 visible outside combat. Turn on **Unlock bar position** to drag the layout.
-
-You can enable or disable individual utility shortcuts and select extra bars under **Settings → Action Bars**. Protected layout edits apply after combat. Turn off **Use the Quest Sharing bar layout** to restore the native layout before removing the sub-addon.
-
 ## Chat Visibility
 
 Click the small **<** beside chat to hide the messages and input. Click **>** at the left edge of the screen to bring it back. The minimap button, **Settings > Chat Visibility**, and `/qs hidechat` also toggle chat for the session.
@@ -583,7 +575,7 @@ Both tools have their own minimap button and Settings page. Zone Suggestions use
 
 ## Install
 
-Version 0.4.50 includes the core and 16 optional tools in one ZIP. Action Bars, Auto Buffs, Party Finder, Dungeon Quests, Zone Suggestions, and Chat Visibility are configured in Quest Sharing Settings.
+The addon ZIP includes the core and 15 optional tools. When upgrading, remove the retired `QuestSharing_ActionBars` folder from `Interface/AddOns`. To keep the Party quests window visible during fights, enable **Keep the Party quests window open during combat** on the **Party** settings page.
 **Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.50), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
@@ -615,7 +607,6 @@ in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only wh
 
 | Folder | Tool | Needs |
 |---|---|---|
-| `QuestSharing_ActionBars` | Spell bars, utility row and combat swap | - |
 | `QuestSharing_ChatVisibility` | Hide and reopen chat | - |
 | `QuestSharing_DungeonPickups` | Dungeon quest pickups and destinations | QuestieDB |
 | `QuestSharing_AutoBuffs` | Missing friendly-player buffs with per-class alternatives and one-click casting | None |
@@ -679,6 +670,7 @@ in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only wh
 | `/qs settings` | open the settings window |
 | `/qs tools` | open the in-game tool and feature switches |
 | `/qs map` | the world map switches and where they are in the settings |
+| `/way The Barrens 49.0 94.9` | set a waypoint at zone coordinates and open that zone on your map to see it; use `/qs way` if another addon owns `/way` |
 | `/qs adventure [quest ID or exact title]` | preview a role-play invitation for an unfinished quest, then prepare it in any chosen chat |
 | `/qs friends` | (beta) add everybody in your party to your friends list now |
 | `/qs friends on\|off` | (beta) do it automatically when a party forms or someone joins (default off) |

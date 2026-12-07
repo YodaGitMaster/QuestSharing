@@ -273,7 +273,8 @@ def test_tabs_show_only_their_own_rows(style):
     tracker = visible_texts(W)
     assert W.tab == "tracker" and not set(general) & set(tracker)
     assert any("Automatically track nearby quests" in t for t in tracker) and any("Pause after I edit the quest list" in t for t in tracker)
-    assert W.tabs.tracker.text.text.startswith("|cffffd100") and W.tabs.general.text.text.startswith("|cffffffff"), "the open tab is gold, the others white"
+    assert W.tabs.tracker.text.text.startswith(g.eval("NS.style.GOLD"))
+    assert W.tabs.general.text.text.startswith(g.eval("NS.style.WHITE"))
     assert W.ed.frame.shown is False, "the message editor belongs to the Quick chat tab only"
     g.eval("NS.settingsTab")("quick")
     assert W.ed.frame.shown is True

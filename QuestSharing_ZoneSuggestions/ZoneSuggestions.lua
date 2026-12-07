@@ -258,14 +258,15 @@ local function filters()
 end
 
 local function show()
-    local rows, title = {}, "Estimated XP by pickup zone · Click a zone for its quests"
+    local rows, title = {}, "Zones ranked by estimated XP"
     for _, zone in ipairs(results or {}) do
         if selected == zone.map then
             title = string.format("%s · %d XP (%d quest + %d mob)", A.mapName(zone.map), zone.total, zone.questXP, zone.mobXP)
             for _, row in ipairs(zone.rows) do
                 rows[#rows + 1] = {
-                    label = row.q.name .. " · " .. (row.xp .. " quest XP")
-                        .. " · " .. row.stage
+                    title = row.q.name,
+                    metric = row.xp .. " quest XP",
+                    detail = row.stage
                         .. (row.chain and " · " .. row.chain or "")
                         .. (row.minutes and string.format(" · ~%.1f min", row.minutes) or "")
                         .. (row.money and string.format(" · %.2f silver", row.money/100) or "")
@@ -274,20 +275,24 @@ local function show()
                         .. (row.travel and string.format(" · %.1f min travel", row.travel) or " · travel unknown")
                         .. (row.filterUnknown and (" · unknown: " .. table.concat(W.sortedKeys(row.filterUnknown), ", ")) or "")
                         .. (row.unknown and " · incomplete estimate" or ""),
+                    action = "Click to pin this pickup",
                     click = function() A.pin(row.pickup) end,
                 }
             end
             break
         elseif not selected then
             rows[#rows + 1] = {
-                label = string.format("%s · %d XP (%d quest + %d mob) · %d quests%s",
-                    A.mapName(zone.map), zone.total, zone.questXP, zone.mobXP, #zone.rows,
-                    zone.incomplete > 0 and " · partial estimate" or ""),
+                title = A.mapName(zone.map),
+                metric = string.format("%d XP", zone.total),
+                detail = string.format("%d quest XP  ·  %d mob XP  ·  %d quests%s",
+                    zone.questXP, zone.mobXP, #zone.rows, zone.incomplete > 0 and "  ·  Partial estimate" or ""),
+                action = "Click to see quests in this zone",
                 click = function() selected = zone.map; view.page = 1; show() end,
             }
         end
     end
     if #rows == 0 then title = "No known quests match your filters and character." end
+    ns.style.selectButton(view.rankings, not selected)
     A.draw(view, title, rows)
 end
 
@@ -325,12 +330,15 @@ function Z.open()
         view = A.window("QuestSharingZoneSuggestions", "Zone Suggestions", Z.refresh)
         if not view then return end
         local function button(label, x, action)
-            local b = ns.style.button(view.frame, label, 150, action)
-            b:SetPoint("TOPLEFT", view.frame, "TOPLEFT", x, -39)
+            local b = A.control(view.frame, label, 120, action)
+            b:SetPoint("TOPLEFT", view.frame, "TOPLEFT", x, -47)
+            return b
         end
-        button("Zone rankings", 18, function() selected = nil; view.page = 1; Z.refresh() end)
-        button("Quest filters", 178, function() ns.toggleSettings(true, "zoneSuggestions") end)
-        button("Refresh data", 338, function() A.reset(); Z.invalidate() end)
+        view.rankings = button("Zone rankings", 20, function() selected = nil; view.page = 1; Z.refresh() end)
+        ns.style.selectButton(view.rankings, not selected)
+        button("Quest filters", 146, function() ns.toggleSettings(true, "zoneSuggestions") end)
+        local refresh = A.control(view.frame, "Refresh data", 108, function() A.reset(); Z.invalidate() end)
+        refresh:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -20, -47)
         view.frame:SetScript("OnHide", function() W.cancel(owner); dirty = true end)
     end
     view.frame:Show()

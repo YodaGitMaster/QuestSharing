@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Bags
 ## Notes: Optionally sell gray items when a vendor opens. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.50
+## Version: 0.4.51
 ## Dependencies: QuestSharing
 
 BagQuestProtection.lua

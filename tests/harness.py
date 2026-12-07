@@ -119,6 +119,7 @@ local function newObject()
     end
     function o:Show() self.shown = true end
     function o:Hide() self.shown = false end
+    function o:SetShown(v) self.shown = not not v end
     function o:IsShown() return self.shown end
     function o:IsVisible() return self.shown end
     function o:SetText(t) self.text = t; self.sets = (self.sets or 0) + 1 end

@@ -83,7 +83,6 @@ ns.settingTabs = {
     { id = "party", title = "Party window", intro = "Show who has each quest, choose what clicks do, and manage party friends." },
     { id = "finder", title = "Party finder", intro = "List your group in the game's party finder first; then the addon invites solo players who fit what you choose here. The minimap spyglass or the key below opens the picker." },
     { id = "autoBuffs", title = "Auto Buffs", intro = "Select a friendly player to see learned spells you can cast. Choose a spell icon to cast once. Profiles are separate for each caster class." },
-    { id = "actionBars", title = "Action Bars", intro = "Set up the spell bars and utility row here. Changes to layout apply out of combat." },
     { id = "chatVisibility", title = "Chat Visibility", intro = "Hide or show your chat windows." },
     { id = "quick", title = "Quick chat", intro = "Send a saved message from a ring of choices. Set the key and edit messages below." },
     { id = "maps", group = "Map & route", title = "Map", intro = "Show dungeon entrances, boats, zeppelins, your trainers and party members on the world map. Map search and gathering marks are in Item lookup." },
@@ -101,28 +100,6 @@ local function numericFilter(key, max)
         if not value or value ~= value then return ns.db[key] end
         return math.max(0, math.min(max, value))
     end
-end
-
-local function actionBarKey(suffix)
-    return "actionBar" .. (ns.db.actionBarsSelected or 1) .. suffix
-end
-
-local function actionBarNumber(label, keyFor, min, max, desc)
-    return {tab = "actionBars", kind = "text", label = label, keyFor = keyFor, maxLetters = 6,
-        clean = function(text)
-            local value = tonumber(text)
-            if not value or value ~= value then return ns.db[keyFor()] end
-            return math.floor(math.max(min, math.min(max, value)) + 0.5)
-        end,
-        desc = desc}
-end
-
-local function barNumber(label, suffix, min, max, desc)
-    return actionBarNumber(label, function() return actionBarKey(suffix) end, min, max, desc)
-end
-
-local function utilityNumber(label, suffix, min, max, desc)
-    return actionBarNumber(label, function() return "actionBarsUtility" .. suffix end, min, max, desc)
 end
 
 local function rowKey(row)
@@ -145,52 +122,6 @@ ns.settingRows = {
     { tab = "autoBuffs", kind = "info", label = "Classes without targeted buffs",
       desc = "Only spells that can buff a selected friendly player are offered.",
       info = function() return "Warrior shouts, hunter aspects, rogue poisons and shaman totems are not spells for an arbitrary selected player. Earth Shield is offered only if learned." end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsEnabled", label = "Use the Quest Sharing bar layout",
-      desc = "Arrange the native bars and enable the custom layout. Turn off to restore the game layout." },
-    { tab = "actionBars", kind = "info", label = "Layout status",
-      info = function() return ns.actionBars.status() end },
-    { tab = "actionBars", kind = "bool", key = "actionBarsHideMainOutOfCombat", label = "Hide main spell bar while exploring",
-      desc = "Turn off to keep the same main bar visible while exploring. Enabled extra bars always stay above it." },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUnlock", label = "Unlock bar position",
-      desc = "Drag the action bar handle outside combat to move the layout." },
-    { tab = "actionBars", kind = "header", label = "Appearance" },
-    actionBarNumber("Bar opacity (%)", function() return "actionBarsOpacity" end, 5, 100,
-      "Lower the opacity of the spell rows."),
-    { tab = "actionBars", kind = "bool", key = "actionBarsCompactXP", label = "Compact experience bar",
-      desc = "Show a thin experience bar under the health orb during combat." },
-    { tab = "actionBars", kind = "bool", key = "actionBarsHideArt", label = "Hide native bar decorations" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsHideBorders", label = "Hide spell slot backgrounds and borders" },
-    { tab = "actionBars", kind = "header", label = "Spell bars" },
-    { tab = "actionBars", kind = "number", key = "actionBarsSelected", label = "Bar to configure", min = 1, max = 8 },
-    { tab = "actionBars", kind = "bool", label = "Show selected bar",
-      get = function() return ns.db[actionBarKey("Enabled")] end,
-      set = function(value)
-          if ns.db.actionBarsSelected ~= 1 then
-              ns.db.actionBarsExtraDefaultsApplied = true
-              ns.setSetting(actionBarKey("Enabled"), value)
-          end
-      end,
-      inactive = function(d) return d.actionBarsSelected == 1 end,
-      desc = "Select an extra bar above, then turn it on or off. Bar 1 is the main spell bar." },
-    barNumber("Rows", "Rows", 1, 12, "The number of rows to use for this bar."),
-    barNumber("Buttons per row (maximum)", "Columns", 1, 12, "The game provides up to 12 spell slots per bar."),
-    barNumber("Button scale (%)", "Scale", 40, 160, "Resize the icons on this bar."),
-    barNumber("Button spacing", "Gap", 0, 20, "Change the gap between buttons."),
-    barNumber("Horizontal position", "X", -2000, 2000, "Move the selected bar horizontally. Extra bars use an offset from the main bar."),
-    barNumber("Vertical position", "Y", 0, 1200, "Height above the bottom. Enabled extras stack above the main bar and orbs."),
-    { tab = "actionBars", kind = "header", label = "Utility row" },
-    utilityNumber("Utility scale (%)", "Scale", 40, 160, "Resize the utility buttons."),
-    utilityNumber("Utility button spacing", "Gap", 0, 20, "Change the gap between utility buttons."),
-    utilityNumber("Utility horizontal position", "X", -2000, 2000, "Offset from the center of the screen. Negative moves left."),
-    utilityNumber("Utility vertical position", "Y", 0, 1200, "Height above the bottom of the screen."),
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility1", label = "Character button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility2", label = "Spellbook button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility3", label = "Talents button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility4", label = "Quest log button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility5", label = "Guild button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility6", label = "Group finder button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility7", label = "Game menu button" },
-    { tab = "actionBars", kind = "bool", key = "actionBarsUtility8", label = "Open All Bags button" },
     { tab = "chatVisibility", kind = "action", label = "Chat windows", button = "Hide / show",
       desc = "Toggle the chat windows for this session.",
       action = function() ns.chatVisibility.toggle() end },
@@ -309,8 +240,10 @@ ns.settingRows = {
       desc = "Turn on to show nearby quests and which party members have them. Left-click offers a quest; right-click opens its action menu." },
     { tab = "party", kind = "bool", key = "panelSolo", needs = "panel", label = "Also show the Party quests window when playing alone",
       desc = "Turn on to show your nearby quests without a party." },
-    { tab = "party", kind = "bool", key = "panelCombat", needs = "panel", label = "Hide the Party quests window during combat",
-      desc = "Turn on to hide this window during fights and bring it back afterward." },
+    { tab = "party", kind = "bool", needs = "panel", label = "Keep the Party quests window open during combat",
+      get = function() return not ns.db.panelCombat end,
+      set = function(keep) ns.setSetting("panelCombat", not keep) end,
+      desc = "Leave the Party quests window visible during fights. Turn off to hide it until combat ends." },
     { tab = "party", kind = "number", key = "panelScale", needs = "panel", label = "Party quests window size (%)", min = 70, max = 150, step = 10,
       desc = "100 is the normal size. Increase to make the window and its text bigger." },
     { tab = "party", kind = "action", label = "Move the Party quests window back to its starting position", button = "Move back",
@@ -916,32 +849,16 @@ local function clickable(parent, w, h, onClick)
     return f
 end
 
--- Four 1-px lines around `anchor` (default: the owner frame), drawn on `owner`: the classic option-panel edge.
-local function edges(owner, anchor, r, g, b)
-    anchor = anchor or owner
-    local list = {}
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local e = S.fill(owner, "BORDER", r or 0.62, g or 0.5, b or 0.22, 1)
-        if side == "TOP" or side == "BOTTOM" then
-            e:SetHeight(1); e:SetPoint(side .. "LEFT", anchor, side .. "LEFT", 0, 0); e:SetPoint(side .. "RIGHT", anchor, side .. "RIGHT", 0, 0)
-        else
-            e:SetWidth(1); e:SetPoint("TOP" .. side, anchor, "TOP" .. side, 0, 0); e:SetPoint("BOTTOM" .. side, anchor, "BOTTOM" .. side, 0, 0)
-        end
-        list[#list + 1] = e
-    end
-    return list
-end
-
--- A recessed dark well with a bronze edge, painted on the window itself so every child frame draws above it.
+-- Recessed setting groups sit on the window so controls draw above their edges.
 local function well(f, x, y, w, h)
-    local base = S.fill(f, "BACKGROUND", 0.03, 0.025, 0.02, 1)
+    local base = S.fill(f, "BACKGROUND", unpack(S.palette.well))
     base:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
     base:SetWidth(w); base:SetHeight(h)
-    edges(f, base, 0.42, 0.33, 0.18)
+    S.rim(f, base)
     return base
 end
 
--- A tool card: warm opaque plate with a gold edge. Shown and hidden as one piece.
+-- A tool card and its rim draw as one piece.
 local function showCard(r, on)
     if on then r.card:Show() else r.card:Hide() end
     for _, e in ipairs(r.cardEdges) do if on then e:Show() else e:Hide() end end
@@ -1325,11 +1242,9 @@ local function paintRow(r, row)
             b.value = value
             b:SetWidth(w)
             b:ClearAllPoints(); b:SetPoint("TOPLEFT", r.frame, "TOPLEFT", (i - 1) * (w + 6), -y)
-            -- the picked choice: gold text on lit button art with a gold rule; the others are dimmed
+            -- Mark the picked choice with an edge and a text indicator.
             b:SetLabel((selected and GOLD or DIM) .. (selected and "[x] " or "[ ] ") .. ((row.names and row.names[value]) or tostring(value)) .. "|r")
-            local lit = selected and 1 or 0.55
-            b.bg:SetVertexColor(lit, lit, lit)
-            if selected then b.edge:Show() else b.edge:Hide() end
+            S.selectButton(b, selected)
             b:Show()
         end
         y = y + 30
@@ -1505,11 +1420,11 @@ buildRow = function(f, n)
     local r = { choices = {} }
     local frame = clickable(f, CONTENT, ROW_H, nil)
     r.frame = frame
-    r.card = S.fill(frame, "BACKGROUND", 0.13, 0.095, 0.06, 1)
+    r.card = S.fill(frame, "BACKGROUND", unpack(S.palette.row))
     r.card:SetAllPoints(frame)
-    r.cardEdges = edges(frame)
+    r.cardEdges = S.rim(frame)
     showCard(r, false)
-    r.hover = S.fill(frame, "BACKGROUND", 1, 0.82, 0, 0.08)
+    r.hover = S.fill(frame, "BACKGROUND", unpack(S.palette.highlight))
     r.hover:SetAllPoints(frame); r.hover:Hide()
     r.box, r.tick = S.checkBox(frame)
     r.box:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 1)
@@ -1526,7 +1441,7 @@ buildRow = function(f, n)
     r.toggleText:SetJustifyH("LEFT"); r.toggleText:SetWordWrap(true)
     r.value = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     r.value:SetJustifyH("RIGHT")
-    r.line = S.fill(frame, "ARTWORK", 1, 0.82, 0, 0.45)
+    r.line = S.fill(frame, "ARTWORK", unpack(S.palette.edge))
     r.line:SetHeight(1)
     r.line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 2)
     r.line:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 2)
@@ -1594,7 +1509,7 @@ local function build()
     W.searchHint:SetPoint("LEFT", search, "LEFT", 8, 0)
     W.searchHint:SetText(GREY .. "Search settings (e.g. key, map, vendor)|r")
 
-    -- Left: the category list in a dark well, grouped under gold captions (like the game's Interface Options).
+    -- Left: the category list in a dark well.
     well(f, NAV_X, 46, NAV_W, HEIGHT - 70)
     W.groups = {}
     local y = 58
@@ -1604,7 +1519,7 @@ local function build()
             local cap = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
             cap:SetPoint("TOPLEFT", f, "TOPLEFT", NAV_X + 10, -y)
             cap:SetText(GOLD .. string.upper(t.group) .. "|r")
-            local rule = S.fill(f, "ARTWORK", 1, 0.82, 0, 0.45)
+            local rule = S.fill(f, "ARTWORK", unpack(S.palette.edge))
             rule:SetHeight(1); rule:SetWidth(NAV_W - 20)
             rule:SetPoint("TOPLEFT", f, "TOPLEFT", NAV_X + 10, -(y + 14))
             W.groups[#W.groups + 1] = { text = cap, rule = rule }
@@ -1612,13 +1527,13 @@ local function build()
         end
         local b = clickable(f, NAV_W - 12, TAB_H, function() ns.settingsTab(t.id) end)
         b:SetPoint("TOPLEFT", f, "TOPLEFT", NAV_X + 6, -y)
-        local bg = S.fill(b, "BACKGROUND", 1, 0.82, 0, 0.16)          -- the open category's gold wash
+        local bg = S.fill(b, "BACKGROUND", 0.44, 0.19, 0.16, 0.53)
         bg:SetAllPoints(b); bg:Hide()
         local hover = S.fill(b, "BACKGROUND", 1, 1, 1, 0.07)
         hover:SetAllPoints(b); hover:Hide()
         b:SetScript("OnEnter", function() hover:Show() end)
         b:SetScript("OnLeave", function() hover:Hide() end)
-        local under = S.fill(b, "ARTWORK", 1, 0.82, 0, 1)
+        local under = S.fill(b, "ARTWORK", unpack(S.palette.selected))
         under:SetWidth(3); under:SetHeight(TAB_H)
         under:SetPoint("LEFT", b, "LEFT", 0, 0)
         local text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")

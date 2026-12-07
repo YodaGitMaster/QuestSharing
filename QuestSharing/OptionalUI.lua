@@ -48,8 +48,8 @@ function U.scrollText(parent, x, y, width, height)
     end, scroll
 end
 
-function U.window(name, width, height, title)
-    local f = S.window(name, width, height, title, "dialog")
+function U.window(name, width, height, title, kind)
+    local f = S.window(name, width, height, title, kind or "dialog")
     if not f then return end
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     S.closeButton(f, function() f:Hide() end)

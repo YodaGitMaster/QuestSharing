@@ -168,44 +168,82 @@ function A.pin(pickup)
     elseif p then ns.print(string.format("%s — %s %.1f, %.1f", pickup.source.name or "Pickup", A.mapName(p.map), p.x, p.y)) end
 end
 
-function A.window(name, title, update)
-    local f = U.window(name, 720, 510, title)
+local S = ns.style
+local P = S.palette
+local PAGE_SIZE = 8
+local MUTED = S.GREY
+local METRIC_TINT = {
+    ["Can take"] = S.GREEN,
+    Completed = MUTED,
+    Locked = S.GOLD,
+    ["After prerequisites"] = S.GOLD,
+    ["In progress"] = S.BLUE,
+}
+
+function A.control(parent, label, width, click)
+    local button = S.button(parent, label, width, click)
+    button:SetHeight(25)
+    button:RegisterForClicks("LeftButtonUp")
+    return button
+end
+
+function A.window(name, title, update, controlsHeight)
+    controlsHeight = controlsHeight or 0
+    local f = U.window(name, 740, 528 + controlsHeight, title, "questList")
     if not f then return end
     local view = {frame = f, page = 1, rows = {}}
-    view.header = U.text(f, "", 18, 69, 680)
-    for i = 1, 11 do
-        local row = ns.style.button(f, "", 680, function()
-            local data = view.rows[(view.page - 1) * 11 + i]
-            if data and data.click then data.click() end
+    view.header = U.text(f, "", 20, 83 + controlsHeight, 700)
+    for i = 1, PAGE_SIZE do
+        local row = CreateFrame("Button", nil, f)
+        row:SetWidth(700)
+        row:SetHeight(43)
+        row:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -108 - controlsHeight - (i - 1) * 46)
+        S.fill(row, "BACKGROUND", unpack(P.row)):SetAllPoints(row)
+        S.fill(row, "HIGHLIGHT", unpack(P.highlight)):SetAllPoints(row)
+        row.title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        row.title:SetPoint("TOPLEFT", row, "TOPLEFT", 11, -7)
+        row.title:SetJustifyH("LEFT")
+        row.title:SetWidth(500)
+        row.title:SetWordWrap(false)
+        row.detail = U.text(row, "", 11, 25, 677)
+        row.detail:SetWordWrap(false)
+        row.metric = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        row.metric:SetPoint("TOPRIGHT", row, "TOPRIGHT", -12, -7)
+        row:RegisterForClicks("LeftButtonUp")
+        row:SetScript("OnClick", function(self) if self.data then self.data.click() end end)
+        row:SetScript("OnEnter", function(self)
+            local data = self.data
+            if data then U.tip(self, data.title, {data.detail, data.action}) end
         end)
-        row:SetHeight(28)
-        row.label:SetWidth(658)
-        row.label:SetJustifyH("LEFT")
-        row:SetPoint("TOPLEFT", f, "TOPLEFT", 18, -101 - (i - 1) * 32)
+        row:SetScript("OnLeave", U.hideTip)
         view[i] = row
     end
-    local prev = ns.style.button(f, "Previous", 90, function() view.page = math.max(1, view.page - 1); update() end)
-    prev:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 17)
-    local nextPage = ns.style.button(f, "Next", 90, function()
-        view.page = math.min(math.max(1, math.ceil(#view.rows / 11)), view.page + 1)
-        update()
-    end)
-    nextPage:SetPoint("LEFT", prev, "RIGHT", 8, 0)
-    view.count = U.text(f, "", 225, 475, 380)
+    view.prev = A.control(f, "Previous", 84, function() view.page = view.page - 1; update() end)
+    view.prev:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 16)
+    view.next = A.control(f, "Next", 70, function() view.page = view.page + 1; update() end)
+    view.next:SetPoint("LEFT", view.prev, "RIGHT", 6, 0)
+    view.count = U.text(f, "", 201, 495 + controlsHeight, 519)
+    view.count:SetJustifyH("RIGHT")
     return view
 end
 
 function A.draw(view, header, rows)
     view.rows = rows
-    local pages = math.max(1, math.ceil(#rows / 11))
-    view.page = math.min(view.page, pages)
+    local pages = math.max(1, math.ceil(#rows / PAGE_SIZE))
+    view.page = math.max(1, math.min(view.page, pages))
     view.header:SetText(header)
-    view.count:SetText(string.format("Page %d / %d", view.page, pages))
-    for i = 1, 11 do
-        local row = rows[(view.page - 1) * 11 + i]
-        if row then
-            view[i]:SetLabel(row.label)
-            view[i]:Show()
-        else view[i]:Hide() end
+    view.count:SetText(pages > 1 and (MUTED .. string.format("Page %d of %d", view.page, pages) .. "|r") or "")
+    view.prev:SetShown(view.page > 1)
+    view.next:SetShown(view.page < pages)
+    for i = 1, PAGE_SIZE do
+        local data = rows[(view.page - 1) * PAGE_SIZE + i]
+        local row = view[i]
+        if data then
+            row.title:SetText(data.title)
+            row.detail:SetText(MUTED .. data.detail .. "|r")
+            row.metric:SetText((METRIC_TINT[data.metric] or S.GOLD) .. data.metric .. "|r")
+        end
+        row.data = data
+        row:SetShown(data ~= nil)
     end
 end

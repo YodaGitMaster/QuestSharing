@@ -57,24 +57,66 @@ def test_dungeon_pickups_update_alert_and_pin(style):
         g.run('QuestSharingDungeonPickupsButton.scripts.OnClick(QuestSharingDungeonPickupsButton)')
         g.advance(4)
         g.run('''
-            function FIND_ROW(window, text)
+            function FIND_ROW(window, title, metric)
                 for _, child in ipairs(window.children) do
-                    if child.shown and child.text and child.text:find(text, 1, true) then return child end
+                    if child.shown and child.data and child.data.title == title
+                        and (not metric or child.data.metric == metric) then return child end
+                end
+            end
+            function FIND_BUTTON(window, text)
+                for _, child in ipairs(window.children) do
+                    if child.kind == "Button" and child.shown then
+                        for _, region in ipairs(child.children or {}) do
+                            if region.text == text then return child end
+                        end
+                    end
                 end
             end
             local window = QuestSharingDungeonPickups
-            local pickup = assert(FIND_ROW(window, "City Prerequisite · Can take"))
-            assert(FIND_ROW(window, "Done Already · Completed"))
-            assert(FIND_ROW(window, "Too Early · Locked"))
-            local destinations = assert(FIND_ROW(window, "Where to go"))
+            local pickup = assert(FIND_ROW(window, "City Prerequisite", "Can take"))
+            assert(FIND_ROW(window, "Done Already", "Completed"))
+            assert(FIND_ROW(window, "Too Early", "Locked"))
+            local destinations = assert(FIND_BUTTON(window, "Where to go"))
             destinations.scripts.OnClick(destinations)
-            assert(FIND_ROW(window, "Orgrimmar · The Hall of Thanes · City Prerequisite"))
-            assert(not FIND_ROW(window, "Too Early · Locked"))
+            local suggested = assert(FIND_ROW(window, "City Prerequisite", "Can take"))
+            assert(suggested.detail.text:find("Orgrimmar  ·  The Hall of Thanes", 1, true))
+            assert(suggested.title.text == "City Prerequisite" and suggested.metric.text:find("Can take", 1, true))
+            assert(destinations.edge:IsShown())
+            assert(not FIND_ROW(window, "Too Early", "Locked"))
             assert(not FIND_ROW(window, "Barrens Follow-up"))
-            local localZone = assert(FIND_ROW(window, "Current zone"))
+            local localZone = assert(FIND_BUTTON(window, "Current zone"))
             localZone.scripts.OnClick(localZone)
             pickup.scripts.OnClick(pickup)
             assert(WAYPOINT.map==1454 and WAYPOINT.x==.45 and WAYPOINT.y==.55)
+        ''')
+        g.run('''
+            local window = QuestSharingDungeonPickups
+            local search = QuestSharingDungeonPickupSearch
+            local nativeSetText = search.SetText
+            function search:SetText(text)
+                nativeSetText(self, text)
+                self.scripts.OnTextChanged(self)
+            end
+            local function click(text)
+                local button = assert(FIND_BUTTON(window, text))
+                button.scripts.OnClick(button)
+            end
+            search:SetText("hall GIVER")
+            click("Locked")
+            assert(FIND_ROW(window, "Too Early", "Locked"))
+            assert(not FIND_ROW(window, "Done Already") and not FIND_ROW(window, "City Prerequisite"))
+            assert(QuestSharingDungeonPickupsButton.badge:IsShown())
+            search:SetText("No such quest")
+            assert(not FIND_ROW(window, "Too Early"))
+            click("Where to go")
+            assert(not FIND_BUTTON(window, "Locked"))
+            search:SetText("Orgrimmar prerequisite")
+            assert(FIND_ROW(window, "City Prerequisite", "Can take"))
+            click("Current zone")
+            assert(not FIND_ROW(window, "City Prerequisite"), "current-zone status filter is restored")
+            click("Clear filters")
+            assert(search:GetText() == "" and FIND_ROW(window, "City Prerequisite"))
+            assert(FIND_ROW(window, "Too Early") and FIND_ROW(window, "Done Already"))
         ''')
         assert sum("available in Orgrimmar" in line for line in g.printed()) == 1
         assert g.eval("QuestSharingDungeonPickupsButton.badge:IsShown()")
@@ -82,7 +124,7 @@ def test_dungeon_pickups_update_alert_and_pin(style):
         g.run('MAP_ID = 1413')
         g.fire("ZONE_CHANGED_NEW_AREA")
         g.advance(2)
-        assert g.eval('FIND_ROW(QuestSharingDungeonPickups, "Barrens Follow-up · Locked")')
+        assert g.eval('FIND_ROW(QuestSharingDungeonPickups, "Barrens Follow-up", "Locked")')
         assert not any("available in The Barrens" in line for line in g.printed())
         assert not g.eval("QuestSharingDungeonPickupsButton.badge:IsShown()")
         assert g.eval("PICKUP_SOUND") == 1
@@ -92,8 +134,13 @@ def test_dungeon_pickups_update_alert_and_pin(style):
         g.run('MAP_ID=1413')
         g.fire("ZONE_CHANGED_NEW_AREA")
         g.advance(1)
-        assert g.eval('FIND_ROW(QuestSharingDungeonPickups, "Barrens Follow-up · Can take")')
+        assert g.eval('FIND_ROW(QuestSharingDungeonPickups, "Barrens Follow-up", "Can take")')
         assert any("available in The Barrens" in line for line in g.printed())
+
+def visible_zone_metrics(g):
+    rows = g.eval("QuestSharingZoneSuggestions.children")
+    return [row.metric.text for row in rows.values() if row.shown and row.metric]
+
 
 def test_zone_xp_filters_chains_and_shared_kills(style):
     with installed(style, FIXTURE, "minimap=true") as g:
@@ -126,7 +173,7 @@ def test_zone_xp_filters_chains_and_shared_kills(style):
         ''')
         g.advance(2)
         assert g.eval("QuestSharingZoneSuggestions:IsShown()")
-        assert any("2430 XP" in (child.text or "") for child in g.eval("QuestSharingZoneSuggestions.children").values())
+        assert any("2430 XP" in metric for metric in visible_zone_metrics(g))
 
 def test_zone_unknown_xp_and_count_filter(style):
     with installed(style, FIXTURE, "zoneMinDrop=99") as g:
@@ -199,8 +246,33 @@ def test_zone_include_item_drops_checkbox(style):
             assert(NS.db.zoneIncludeDrops==false)
         ''')
         g.advance(2)
-        assert not any("17530 XP" in (child.text or "") for child in g.eval("QuestSharingZoneSuggestions.children").values())
-        assert any("2430 XP" in (child.text or "") for child in g.eval("QuestSharingZoneSuggestions.children").values())
+        assert not any("17530 XP" in metric for metric in visible_zone_metrics(g))
+        assert any("2430 XP" in metric for metric in visible_zone_metrics(g))
+
+def test_quest_list_pager_buttons_and_row_reuse(style):
+    with installed(style, FIXTURE) as g:
+        g.run('''
+            local catalog = NS.questCatalog
+            local view, rows, clicked
+            rows = {}
+            local function render() catalog.draw(view, "Test quests", rows) end
+            view = catalog.window("TestQuestList", "Test quests", render)
+            for i = 1, 9 do
+                rows[i] = {title="Quest " .. i, detail="Pickup", metric="Can take",
+                    click=function() clicked = i end}
+            end
+            render()
+            assert(view.next:IsShown() and not view.prev:IsShown())
+            view.next.scripts.OnClick()
+            assert(not view.next:IsShown() and view.prev:IsShown())
+            assert(view[1].title.text == "Quest 9" and not view[2]:IsShown())
+            view[1].scripts.OnClick(view[1])
+            assert(clicked == 9)
+            table.remove(rows)
+            render()
+            assert(view.page == 1 and view[1].title.text == "Quest 1")
+            assert(not view.next:IsShown() and not view.prev:IsShown())
+        ''')
 
 if __name__ == "__main__":
     for style in ("modern", "classic"):
@@ -208,4 +280,5 @@ if __name__ == "__main__":
         test_zone_xp_filters_chains_and_shared_kills(style)
         test_zone_unknown_xp_and_count_filter(style)
         test_zone_include_item_drops_checkbox(style)
-    print("Quest suggestions: 8 passed")
+        test_quest_list_pager_buttons_and_row_reuse(style)
+    print("Quest suggestions: 10 passed")

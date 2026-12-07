@@ -1315,7 +1315,7 @@ local function ensurePanel()
         if not guideLocked then self:StopMovingOrSizing(); panelMoved = true end
     end)
     panel:EnableMouse(true)
-    -- Word buttons keep the classic button art; symbol buttons ("...", "?", arrows, minus) stay bare text.
+    -- Word buttons use themed art; symbol buttons stay bare text.
     local function smallButton(label, width, x, y, action, tip, art)
         local b = S.button(panel, label, width, action, tip)
         b:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y)
@@ -1341,7 +1341,7 @@ local function ensurePanel()
         panel:SetMovable(not guideLocked)
         self:SetLabel(guideLocked and "Unlock" or "Lock")
     end, "Lock or unlock the guide position", true)
-    local headerLine = S.fill(panel, "ARTWORK", 0.56, 0.39, 0.14, 1)
+    local headerLine = S.fill(panel, "ARTWORK", unpack(S.palette.edge))
     headerLine:SetPoint("TOPLEFT", panel, "TOPLEFT", 7, -29)
     headerLine:SetWidth(PLAN_WIDTH - 14); headerLine:SetHeight(1)
     previousButton = smallButton("<", 20, 8, 34, function() P.navigate(-1) end, "Previous step")
@@ -1384,10 +1384,10 @@ local function ensurePanel()
     end)
     followButton:SetScript("OnLeave", function() U.hideTip() end)
     followButton:Hide()
-    local track = S.fill(panel, "BACKGROUND", 0.11, 0.1, 0.08, 1)
+    local track = S.fill(panel, "BACKGROUND", unpack(S.palette.well))
     track:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 4)
     track:SetWidth(PLAN_WIDTH - 16); track:SetHeight(3)
-    guidePosition = S.fill(panel, "ARTWORK", 0.86, 0.64, 0.24, 1)
+    guidePosition = S.fill(panel, "ARTWORK", unpack(S.palette.selected))
     guidePosition:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 4)
     guidePosition:SetHeight(3); guidePosition:SetWidth(1)
     S.closeButton(panel, function() panelDismissed = true; panel:Hide() end, -2, -2)
@@ -1528,11 +1528,11 @@ showPlanRows = function()
         row:SetHeight(rowHeight)
         contentY = contentY + rowHeight + 3
         if row.current then
-            row.bg:SetVertexColor(0.23, 0.075, 0.045, 1)
-            row.edge:SetVertexColor(0.82, 0.54, 0.18, 1)
+            row.bg:SetVertexColor(unpack(S.palette.pressed))
+            row.edge:SetVertexColor(unpack(S.palette.selected))
         else
-            row.bg:SetVertexColor(0.065, 0.06, 0.052, 1)
-            row.edge:SetVertexColor(0.18, 0.16, 0.12, 1)
+            row.bg:SetVertexColor(unpack(S.palette.row))
+            row.edge:SetVertexColor(unpack(S.palette.edge))
         end
         local rowIndex = i
         -- One click action (any button, in or out of combat): select the step and set its waypoint.

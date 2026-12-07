@@ -17,9 +17,6 @@ ns.MODULES = {
     { id = "autoBuffs", addon = "QuestSharing_AutoBuffs", title = "Auto Buffs",
       switches = { "autoBuffsEnabled" },
       desc = "Prepare missing buffs for friendly players, with per-class alternatives and one-click casting out of combat." },
-    { id = "actionBars", addon = "QuestSharing_ActionBars", title = "Action Bars",
-      switches = { "actionBarsEnabled" }, commands = { "actionbars" },
-      desc = "Configure native spell rows, a small utility row and an optional combat swap." },
     { id = "chatVisibility", addon = "QuestSharing_ChatVisibility", title = "Chat Visibility",
       commands = { "hidechat" }, desc = "Hide or show the chat windows with one click." },
     { id = "dungeonPickups", addon = "QuestSharing_DungeonPickups", title = "Dungeon Quests",
@@ -71,7 +68,7 @@ ns.MODULES = {
 }
 
 -- settings rows / tabs that belong to one tool (Settings.lua dims them while it is not loaded)
-ns.MODULE_TABS = { autoBuffs = "autoBuffs", actionBars = "actionBars", chatVisibility = "chatVisibility", dungeonPickups = "dungeonPickups", zoneSuggestions = "zoneSuggestions", objectives = "markers", tracker = "tracker", dialogs = "automation",
+ns.MODULE_TABS = { autoBuffs = "autoBuffs", chatVisibility = "chatVisibility", dungeonPickups = "dungeonPickups", zoneSuggestions = "zoneSuggestions", objectives = "markers", tracker = "tracker", dialogs = "automation",
                    items = "items", bags = "bags", sharing = "sharing", party = "sharing", finder = "finder",
                    quick = "quick", maps = "maps", guide = "guide" }
 ns.MODULE_KEYS = { itemSources = "items", vendorSearch = "maps",
@@ -95,6 +92,7 @@ end
 
 -- is this tool's addon loaded? unknown ids and the core (nil) always are
 function ns.moduleOn(id)
+    if id == "actionBars" then return false end -- old folder may still be installed
     return not (id and ns.moduleById[id]) or loaded[id] == true
 end
 

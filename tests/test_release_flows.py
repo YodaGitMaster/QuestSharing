@@ -197,14 +197,14 @@ def test_retired_features_are_absent_from_clean_install(style):
     saved = ("autoSortBags=true, fishingMap=true, fishingWaters={[1]={name='saved'}}, "
              "chatLock=true, aggroPlates=true, betaWaypointNavigation=true, betaControlTelemetry=true")
     with installed(style, WORLD, saved) as g:
-        assert len(list(g.eval("NS.MODULES").values())) == 16
-        for module in ("combat", "dungeons", "rewards", "beta", "professions"):
+        assert len(list(g.eval("NS.MODULES").values())) == 15
+        for module in ("combat", "dungeons", "rewards", "beta", "professions", "actionBars"):
             assert g.eval(f"NS.moduleById.{module}") is None
         for api in ("aggro", "chatLock", "dungeonQuests", "loot", "rewards", "betaNavigation",
                     "betaTelemetry", "equipmentUI", "fishing", "bagTools.sort"):
             assert g.eval(f"NS.{api}") is None
         for cmd in ("sort on", "fishing on", "dungeonquests", "dungeons", "loot", "bossdump",
-                    "rewards", "chatlock on", "aggro on"):
+                    "rewards", "chatlock on", "aggro on", "actionbars"):
             g.run("PRINTED = {}")
             g.run(f'SlashCmdList.QUESTSHARING("{cmd}")')
             assert any("has been retired" in line for line in g.printed()), cmd
@@ -331,6 +331,107 @@ def test_zone_level_overlay_absent_with_existing_opt_in(style):
         g.slash("map")
         assert not any("zone questing level ranges" in line.lower() for line in g.printed())
 
+
+def test_party_quests_combat_preference_from_settings(style):
+    with installed(style, WORLD, "panel=true, panelSolo=true") as g:
+        g.advance(2)
+        g.run('''
+            assert(QuestSharingPanel:IsShown())
+            IN_COMBAT=true
+            FIRE("PLAYER_REGEN_DISABLED")
+            assert(not QuestSharingPanel:IsShown())
+            local setting
+            for i, row in ipairs(NS.settingRows) do
+                if row.label=="Keep the Party quests window open during combat" then setting=i end
+            end
+            NS.settingsClick(assert(setting))
+            assert(QuestSharingPanel:IsShown() and not NS.db.panelCombat)
+            FIRE("GROUP_ROSTER_UPDATE")
+        ''')
+        g.advance(2)
+        g.run('''
+            assert(QuestSharingPanel:IsShown())
+            IN_COMBAT=false
+            FIRE("PLAYER_REGEN_ENABLED")
+            IN_COMBAT=true
+            FIRE("PLAYER_REGEN_DISABLED")
+            assert(QuestSharingPanel:IsShown())
+        ''')
+
+
+def test_restore_native_extra_bars_on_action_bar_retirement(style):
+    setup = WORLD + """
+        IN_COMBAT=true
+        NATIVE_BARS={PROXY_SHOW_ACTIONBAR_2=true, PROXY_SHOW_ACTIONBAR_3=false}
+        Settings={
+            GetValue=function(key) return NATIVE_BARS[key] end,
+            SetValue=function(key,value) assert(not IN_COMBAT); NATIVE_BARS[key]=value end,
+        }
+    """
+    saved = "actionBarsEnabled=true, actionBar2Rows=2, actionBarsNativeVisibility={[2]=false,[3]=true}"
+    with installed(style, setup, saved) as g:
+        g.run('''
+            assert(not NS.moduleOn("actionBars") and not NS.actionBars)
+            assert(NS.db.actionBarsEnabled==nil and NS.db.actionBar2Rows==nil)
+            assert(NS.db.actionBarsNativeVisibility and NATIVE_BARS.PROXY_SHOW_ACTIONBAR_2)
+            IN_COMBAT=false
+            FIRE("PLAYER_REGEN_ENABLED")
+            assert(NATIVE_BARS.PROXY_SHOW_ACTIONBAR_2==false and NATIVE_BARS.PROXY_SHOW_ACTIONBAR_3==true)
+            assert(not NS.db.actionBarsNativeVisibility)
+        ''')
+
+
+
+WAY_MAPS = """
+    local maps = {
+        [1413] = {mapID=1413, name="The Barrens", mapType=3},
+        [9413] = {mapID=9413, name="The Barrens", mapType=3},
+        [9999] = {mapID=9999, name="New Forever Zone", mapType=3},
+    }
+    function C_Map.GetMapChildrenInfo(root, mapType, recursive)
+        assert(mapType==3 and recursive)
+        if root ~= 946 then return {} end
+        if DUPLICATE then return {maps[1413], maps[9413], maps[9999]} end
+        return {maps[1413], maps[9999]}
+    end
+    function C_Map.GetMapInfo(id) return maps[id] end
+    function C_Map.CanSetUserWaypointOnMap(id) return id ~= BLOCK_MAP end
+"""
+
+
+def test_waypoint_alias_pins_named_zones_and_preserves_pin_for_invalid_input(style):
+    with installed(style, WAY_MAPS) as g:
+        g.run('''
+            assert(SLASH_QUESTSHARINGWAY1 == "/way")
+            SlashCmdList.QUESTSHARINGWAY("The Barrens 49.0 94.9")
+            assert(WAYPOINT.map == 1413 and WAYPOINT.x == .49 and math.abs(WAYPOINT.y - .949) < 1e-9)
+            local previous = WAYPOINT
+            for _, input in ipairs({"The Barrens 101 40", "The Barrens -1 40", "The Barrens 49.",
+                "Imaginary Zone 40 50", "The Barrens 20 94..9"}) do
+                SlashCmdList.QUESTSHARINGWAY(input)
+                assert(WAYPOINT == previous, input)
+            end
+            BLOCK_MAP = 9999
+            SlashCmdList.QUESTSHARINGWAY("New Forever Zone 40 50")
+            assert(WAYPOINT == previous)
+            BLOCK_MAP = nil
+            DUPLICATE = true
+            SlashCmdList.QUESTSHARINGWAY("The Barrens 40 50")
+            assert(WAYPOINT == previous)
+            SlashCmdList.QUESTSHARINGWAY("9413 0 100")
+            assert(WAYPOINT.map == 9413 and WAYPOINT.x == 0 and WAYPOINT.y == 1)
+        ''')
+        g.slash("way NEW FOREVER ZONE 12.5 75")
+        assert g.eval("WAYPOINT.map == 9999 and WAYPOINT.x == .125 and WAYPOINT.y == .75")
+
+
+def test_waypoint_namespaced_command_preserves_another_addons_short_alias(style):
+    pre = WAY_MAPS + '\nSLASH_OTHERWAY1 = "/way"'
+    with installed(style, pre) as g:
+        assert g.eval("SLASH_QUESTSHARINGWAY1") is None
+        g.run("C_Map.GetMapChildrenInfo = nil")
+        g.slash("way Barrens 49 94.9")
+        assert g.eval("WAYPOINT.map == 1413")
 
 if __name__ == "__main__":
     passed = failed = 0

@@ -686,7 +686,7 @@ local function ensureUI(wm)
     suggestionBox:SetFrameStrata("TOOLTIP")
     suggestionBox:SetFrameLevel((call(wm.GetFrameLevel, wm) or 0) + 40)
     suggestionBox:EnableMouse(true); suggestionBox:SetClampedToScreen(true)
-    S.panel(suggestionBox)                             -- the same stone and bronze rim as the other map panels
+    S.panel(suggestionBox)
     suggestionBox:Hide()
     mapUI = { frame = panel, heading = heading, edit = edit, status = status, waypoint = waypoint,
         searchIcon = searchIcon, clearButton = clearButton,

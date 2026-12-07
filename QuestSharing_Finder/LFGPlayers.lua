@@ -101,10 +101,11 @@ function P.build(win)
         frame:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -93 - (i - 1) * 31)
         frame:SetWidth(350)
         frame:SetHeight(30)
-        local line = {frame = frame, name = U.text(frame, "", 2, 0, 282), area = U.text(frame, "", 2, 14, 282)}
+        S.fill(frame, "BACKGROUND", unpack(S.palette.row)):SetAllPoints(frame)
+        local line = {frame = frame, name = U.text(frame, "", 8, 1, 276), area = U.text(frame, "", 8, 15, 276)}
         line.who = S.button(frame, "Who", 60, function() openWho(line.row) end,
             "Open a Who command in chat for this row.")
-        line.who:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+        line.who:SetPoint("RIGHT", frame, "RIGHT", -4, 0)
         view.lines[i] = line
         frame:Hide()
     end

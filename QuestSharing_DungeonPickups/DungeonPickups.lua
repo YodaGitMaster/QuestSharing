@@ -1,10 +1,16 @@
 local ns = QuestSharingNS
 ns.inModule("dungeonPickups")
-local A, Q, U = ns.questCatalog, ns.questie, ns.optionalUI
+local A, Q, U, S = ns.questCatalog, ns.questie, ns.optionalUI, ns.style
 local D, data = {}, ns.dungeonQuestData
 ns.dungeonPickups = D
 local view, catalogVersion, memberships, lastAlertZone
-local destinations = false
+local destinations, status = false, nil
+local query = {}
+local STATUS_FILTERS = {
+    {"All"}, {"Available", "Can take"}, {"In progress", "In progress"},
+    {"Locked", "Locked"}, {"Completed", "Completed"},
+}
+local lower = strlower or string.lower
 
 local function index(records)
     local byID = {}
@@ -91,6 +97,86 @@ local function readyCount(rows)
     return count
 end
 
+local function matchingRows(rows, zone, requiredStatus)
+    local matches = {}
+    local zoneName = A.mapName(zone)
+    for _, row in ipairs(rows or {}) do
+        if not requiredStatus or row.status == requiredStatus then
+            local source = row.pickup.source
+            local item = source.startsFrom and (source.startsFrom.name or "Quest-start item")
+            local giver = source.name or "Pickup"
+            local where = item and (item .. " from " .. giver) or giver
+            local text = lower(table.concat({row.quest.name, row.dungeon, zoneName, where}, " "))
+            local matched = true
+            for _, word in ipairs(query) do
+                if not text:find(word, 1, true) then matched = false; break end
+            end
+            if matched then
+                matches[#matches + 1] = {row = row, where = where}
+            end
+        end
+    end
+    return matches
+end
+
+local function draw()
+    if not view.frame:IsShown() then return end
+    S.selectButton(view.localMode, not destinations)
+    S.selectButton(view.destinationMode, destinations)
+    for i, filter in ipairs(STATUS_FILTERS) do
+        local button = view.statusButtons[i]
+        button:SetShown(not destinations)
+        S.selectButton(button, filter[2] == status)
+    end
+    if not view.groups then A.draw(view, view.message or "", {}); return end
+    local zone, selected = view.zone, {}
+    if destinations then
+        for map, rows in pairs(view.groups) do
+            local matches = matchingRows(rows, map, "Can take")
+            if #matches > 0 then
+                local seen, count = {}, 0
+                for _, match in ipairs(matches) do
+                    local id = match.row.quest.id
+                    if not seen[id] then seen[id], count = true, count + 1 end
+                end
+                selected[#selected + 1] = {map = map, matches = matches, count = count}
+            end
+        end
+        table.sort(selected, function(a, b)
+            if a.count ~= b.count then return a.count > b.count end
+            return a.map < b.map
+        end)
+    else
+        selected[1] = {map = zone, matches = matchingRows(view.groups[zone], zone, status)}
+    end
+    local display = {}
+    for _, group in ipairs(selected) do
+        table.sort(group.matches, function(a, b)
+            local x, y = a.row, b.row
+            if x.dungeon ~= y.dungeon then return x.dungeon < y.dungeon end
+            if x.quest.name ~= y.quest.name then return x.quest.name < y.quest.name end
+            return x.quest.id < y.quest.id
+        end)
+        local prefix = destinations and A.mapName(group.map) .. "  ·  " or ""
+        for _, match in ipairs(group.matches) do
+            local row = match.row
+            local pickup = row.pickup
+            display[#display + 1] = {
+                title = row.quest.name,
+                metric = row.status,
+                detail = prefix .. row.dungeon .. "  ·  " .. match.where .. (row.reason and "  ·  " .. row.reason or ""),
+                action = "Click to pin this pickup",
+                click = function() A.pin(pickup) end,
+            }
+        end
+    end
+    local title = destinations and "Available pickups by destination" or A.mapName(zone)
+    local filtered = #query > 0 or (not destinations and status ~= nil)
+    local summary = #display == 0 and (filtered and "No matches. Try clearing the filters." or "No known pickups.")
+        or string.format("%d %s", #display, #display == 1 and "result" or "results")
+    A.draw(view, title .. "  ·  " .. summary, display)
+end
+
 function D.refresh()
     if not ns.db.enabled then
         if view then view.frame:Hide() end
@@ -105,7 +191,10 @@ function D.refresh()
     local records, message, version = A.get()
     if not records then
         ns.dungeonMinimapAlert(0)
-        if visible then A.draw(view, message, {}) end
+        if visible then
+            view.groups, view.message = nil, message
+            draw()
+        end
         return
     end
     if catalogVersion ~= version then memberships, catalogVersion = index(records), version end
@@ -123,58 +212,60 @@ function D.refresh()
     if attention and ns.db.dungeonArrivalAlerts then
         ns.print(string.format("%d dungeon quest pickup(s) available in %s. /qs dungeonpickups", count, A.mapName(zone)))
     end
-    if not visible then return end
-    local display = {}
-    local selected = {}
-    if destinations then
-        for map, rows in pairs(groups) do
-            local count = readyCount(rows)
-            if count > 0 then selected[#selected + 1] = {map = map, count = count, rows = rows} end
-        end
-        table.sort(selected, function(a, b)
-            if a.count ~= b.count then return a.count > b.count end
-            return a.map < b.map
-        end)
-    else
-        selected[1] = {map = zone, rows = localRows}
+    if visible then
+        view.zone, view.groups = zone, groups
+        draw()
     end
-    for _, group in ipairs(selected) do
-        table.sort(group.rows, function(a, b)
-            if a.dungeon ~= b.dungeon then return a.dungeon < b.dungeon end
-            if a.quest.name ~= b.quest.name then return a.quest.name < b.quest.name end
-            return a.quest.id < b.quest.id
-        end)
-        for _, row in ipairs(group.rows) do
-            if not destinations or row.status == "Can take" then
-                local p = row.pickup
-                local where = p.source.name or "Pickup"
-                if p.source.startsFrom then where = (p.source.startsFrom.name or "Quest-start item") .. " from " .. where end
-                display[#display + 1] = {
-                    label = (destinations and A.mapName(group.map) .. " · " or "") .. row.dungeon .. " · "
-                        .. row.quest.name .. " · " .. row.status .. (row.reason and " (" .. row.reason .. ")" or "")
-                        .. " · " .. where,
-                    click = function() A.pin(p) end,
-                }
-            end
-        end
-    end
-    local title = destinations and "Destinations with pickups you can take now" or A.mapName(zone)
-    A.draw(view, title .. (#display == 0 and " — No known matching pickups." or " — Click a pickup to pin it."), display)
 end
 
 function D.open()
     if not ns.db.enabled then ns.print("Switch Quest Sharing on in Settings first."); return end
     if not view then
-        view = A.window("QuestSharingDungeonPickups", "Dungeon Quests", D.refresh)
+        view = A.window("QuestSharingDungeonPickups", "Dungeon Quests", draw, 68)
         if not view then return end
         local function mode(label, x, value)
-            local b = ns.style.button(view.frame, label, 160, function() destinations = value; view.page = 1; D.refresh() end)
-            b:SetPoint("TOPLEFT", view.frame, "TOPLEFT", x, -39)
+            local b = A.control(view.frame, label, 126, function() destinations = value; view.page = 1; D.refresh() end)
+            b:SetPoint("TOPLEFT", view.frame, "TOPLEFT", x, -47)
+            return b
         end
-        mode("Current zone", 18, false)
-        mode("Where to go", 188, true)
-        local refresh = ns.style.button(view.frame, "Refresh data", 120, function() A.reset(); D.refresh() end)
-        refresh:SetPoint("TOPLEFT", view.frame, "TOPLEFT", 360, -39)
+        view.localMode = mode("Current zone", 20, false)
+        view.destinationMode = mode("Where to go", 152, true)
+        local refresh = A.control(view.frame, "Refresh data", 108, function() A.reset(); D.refresh() end)
+        refresh:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -20, -47)
+        local search = CreateFrame("EditBox", "QuestSharingDungeonPickupSearch", view.frame)
+        search:SetWidth(600); search:SetHeight(27)
+        search:SetPoint("TOPLEFT", view.frame, "TOPLEFT", 20, -79)
+        S.inset(search)
+        search:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "")
+        search:SetAutoFocus(false); search:SetMaxLetters(100)
+        if search.SetTextInsets then search:SetTextInsets(10, 8, 0, 0) end
+        local hint = U.text(search, S.GREY .. "Search quest, dungeon, zone, or quest giver|r", 10, 7)
+        local function refilter(self)
+            query = {}
+            for word in lower(self:GetText() or ""):gmatch("%S+") do query[#query + 1] = word end
+            hint:SetShown(#query == 0 and self:GetText() == "")
+            view.page = 1
+            draw()
+        end
+        search:SetScript("OnTextChanged", refilter)
+        search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+        search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        local clear = A.control(view.frame, "Clear filters", 90, function()
+            status = nil
+            if search:GetText() == "" then refilter(search) else search:SetText("") end
+            search:ClearFocus()
+        end)
+        clear:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -20, -80)
+        view.statusButtons = {}
+        for i, filter in ipairs(STATUS_FILTERS) do
+            local b = A.control(view.frame, filter[1], 96, function()
+                status = filter[2]
+                view.page = 1
+                draw()
+            end)
+            b:SetPoint("TOPLEFT", view.frame, "TOPLEFT", 20 + (i - 1) * 101, -113)
+            view.statusButtons[i] = b
+        end
     end
     view.frame:Show()
     D.refresh()

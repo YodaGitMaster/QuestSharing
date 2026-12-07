@@ -237,7 +237,8 @@ local function createButton()
     holder:SetWidth(240); holder:SetHeight(38)
     holder:SetPoint("CENTER", UIParent, "CENTER", 0, -160)
     RegisterStateDriver(holder, "visibility", "[combat] hide; show")
-    button = CreateFrame("Button", "QuestSharingAutoBuffButton", holder, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+    button = CreateFrame("Button", "QuestSharingAutoBuffButton", holder, "SecureActionButtonTemplate")
+    ns.style.skinButton(button, "", true)
     button:SetAllPoints(holder)
     button:RegisterForClicks("AnyUp", "AnyDown")
     button:SetAttribute("useOnKeyDown", false)
@@ -272,7 +273,7 @@ function B.refresh()
     if button:GetAttribute("macrotext") ~= macro then
         ns.trying("preparing a buff button", "autoBuffs")
         button:SetAttribute("macrotext", macro)
-        button:SetText("Buff: " .. spell.name)
+        button:SetLabel("Buff: " .. spell.name)
     end
     if ns.db.autoBuffFriendlyBar then button:Hide()
     elseif not button:IsShown() then button:Show() end

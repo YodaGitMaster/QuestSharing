@@ -1,12 +1,20 @@
--- Style.lua: one classic WoW menu look for every window of the addon (settings, Party quests, reports).
--- Only plain frames and textures that every client has, so it looks the same on the classic and the modern client.
+-- Shared window, control and overlay artwork for Quest Sharing.
 local ADDON, ns = ...
 ns.inModule(nil)          -- core: always on (Modules.lua)
 
 local S = {}
 ns.style = S
 
-S.GOLD, S.BLUE, S.GREY, S.GREEN, S.RED, S.WHITE = "|cffffd100", "|cff55ccff", "|cff9d9d9d", "|cff55ff55", "|cffff5555", "|cffffffff"
+S.GOLD, S.BLUE, S.GREY, S.GREEN, S.RED, S.WHITE = "|cffe7c694", "|cff87c7ed", "|cffb4aaa1", "|cff91d7ac", "|cffe99087", "|cfffff2e2"
+S.palette = {
+    ink = {0.034, 0.029, 0.026, 0.92},
+    well = {0.054, 0.045, 0.041, 0.95},
+    row = {0.13, 0.106, 0.092, 0.92},
+    pressed = {0.32, 0.145, 0.133, 1},
+    edge = {0.46, 0.385, 0.338, 0.8},
+    highlight = {0.88, 0.69, 0.56, 0.15},
+    selected = {0.66, 0.29, 0.25, 1},
+}
 S.WHITE8 = "Interface\\Buttons\\WHITE8X8"
 
 -- the colours the game uses for each chat channel, so the ring tells you at a glance where a message goes
@@ -30,85 +38,111 @@ function S.fill(frame, layer, r, g, b, a)
     return t
 end
 
--- Classic menu look (Esc Game Menu / Interface Options): fully opaque dark stone inside the gold dialog border.
-S.STONE = "Interface\\DialogFrame\\UI-DialogBox-Background"
-S.BORDER = "Interface\\DialogFrame\\UI-DialogBox-Border"
-
--- Opaque stone filling frame (inset px from each edge). A solid base sits under the tile so nothing shows through.
-function S.stone(frame, inset)
-    inset = inset or 0
-    local base = S.fill(frame, "BACKGROUND", 0.055, 0.05, 0.045, 1)
-    local tile = frame:CreateTexture(nil, "BACKGROUND")
-    if not pcall(tile.SetTexture, tile, S.STONE, "REPEAT", "REPEAT") then tile:SetTexture(S.STONE) end
-    if tile.SetHorizTile then tile:SetHorizTile(true); tile:SetVertTile(true) end
-    if base.SetDrawLayer then base:SetDrawLayer("BACKGROUND", -8); tile:SetDrawLayer("BACKGROUND", -7) end
-    for _, t in ipairs({ base, tile }) do
-        t:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
-        t:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+local GRAIN = "Interface\\AddOns\\QuestSharing\\ThemeGrain"
+local EDGE = "Interface\\AddOns\\QuestSharing\\ThemeEdge"
+local P = S.palette
+local function grain(frame, layer, color)
+    local texture = frame:CreateTexture(nil, layer)
+    if not pcall(texture.SetTexture, texture, GRAIN, "REPEAT", "REPEAT") then texture:SetTexture(GRAIN) end
+    if texture.SetHorizTile and texture.SetVertTile then
+        texture:SetHorizTile(true)
+        texture:SetVertTile(true)
     end
-    frame.stone = { base = base, tile = tile }
+    texture:SetVertexColor(unpack(color))
+    return texture
+end
+
+local function surface(frame, translucent)
+    local r, g, b, a = unpack(P.ink)
+    local base = S.fill(frame, "BACKGROUND", r, g, b, translucent and a or 1)
+    local tile = grain(frame, "BACKGROUND", {0.18, 0.138, 0.115, 0.37})
+    local inset = translucent and 5 or 0
+    for _, region in ipairs({base, tile}) do
+        region:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
+        region:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+    end
+    if base.SetDrawLayer then base:SetDrawLayer("BACKGROUND", -8); tile:SetDrawLayer("BACKGROUND", -7) end
+    frame.stone = {base = base, tile = tile}
     return base
 end
 
--- A recessed black box with a thin bronze rim: edit boxes, lists and side panels inside a window.
+function S.rim(owner, anchor, color)
+    anchor = anchor or owner
+    local edges = {}
+    for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
+        local edge = S.fill(owner, "BORDER", unpack(color or P.edge))
+        if side == "TOP" or side == "BOTTOM" then
+            edge:SetHeight(1)
+            edge:SetPoint(side .. "LEFT", anchor, side .. "LEFT")
+            edge:SetPoint(side .. "RIGHT", anchor, side .. "RIGHT")
+        else
+            edge:SetWidth(1)
+            edge:SetPoint("TOP" .. side, anchor, "TOP" .. side)
+            edge:SetPoint("BOTTOM" .. side, anchor, "BOTTOM" .. side)
+        end
+        edges[#edges + 1] = edge
+    end
+    return edges
+end
+
 function S.inset(frame)
-    local base = S.fill(frame, "BACKGROUND", 0.02, 0.018, 0.015, 1)
+    local base = S.fill(frame, "BACKGROUND", unpack(P.well))
     base:SetAllPoints(frame)
     S.rim(frame)
     return base
 end
 
--- Opaque stone with a thin bronze rim: small panels without the heavy dialog border (map overlays, overviews).
-function S.panel(frame)
-    local base = S.stone(frame)
-    S.rim(frame)
-    return base
-end
-function S.rim(frame)
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local edge = S.fill(frame, "BORDER", 0.42, 0.33, 0.18, 1)
+-- The strip's transparent side faces outward on each edge.
+local WEATHERED_EDGES = {
+    {"TOP",    0, 0, 0, 1, 1, 0, 1, 1},
+    {"BOTTOM", 1, 1, 1, 0, 0, 1, 0, 0},
+    {"LEFT",   1, 0, 0, 0, 1, 1, 0, 1},
+    {"RIGHT",  0, 1, 1, 1, 0, 0, 1, 0},
+}
+
+local function weatheredRim(frame)
+    for _, spec in ipairs(WEATHERED_EDGES) do
+        local side = spec[1]
+        local strip = frame:CreateTexture(nil, "BORDER")
+        strip:SetTexture(EDGE)
+        strip:SetTexCoord(unpack(spec, 2))
         if side == "TOP" or side == "BOTTOM" then
-            edge:SetHeight(1); edge:SetPoint(side .. "LEFT", frame, side .. "LEFT", 0, 0); edge:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", 0, 0)
+            strip:SetHeight(8)
+            strip:SetPoint(side .. "LEFT", frame, side .. "LEFT", 2, 0)
+            strip:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", -2, 0)
         else
-            edge:SetWidth(1); edge:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, 0); edge:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, 0, 0)
+            strip:SetWidth(8)
+            strip:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, -2)
+            strip:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, 0, 2)
         end
     end
 end
 
--- Gold dialog border plus opaque stone. kind "dialog": heavy border; anything else: the same border, thinner.
-function S.frame(f, kind)
-    local dialog = kind == "dialog"
-    local size, inset = dialog and 32 or 16, dialog and 11 or 5
-    pcall(function()
-        f:SetBackdrop({ edgeFile = S.BORDER, edgeSize = size, insets = { left = inset, right = inset, top = inset, bottom = inset } })
-        f:SetBackdropBorderColor(1, 1, 1, 1)
-    end)
-    return S.stone(f, dialog and 8 or 4)
+function S.panel(frame, translucent)
+    local base = surface(frame, translucent)
+    if translucent then weatheredRim(frame) else S.rim(frame) end
+    return base
 end
 
--- A movable window. kind "dialog": a classic menu with a title plate. kind "hud": something that stays on screen while
--- you play; same opaque stone and gold border, thinner, with the title inside.
 function S.window(name, w, h, title, kind)
-    local ok, f = pcall(CreateFrame, "Frame", name, UIParent, "BackdropTemplate")
-    if not (ok and f) then ok, f = pcall(CreateFrame, "Frame", name, UIParent) end
+    local ok, f = pcall(CreateFrame, "Frame", name, UIParent)
     if not (ok and f) then return nil end
     f:SetWidth(w)
     f:SetHeight(h)
-    S.frame(f, kind)
+    S.panel(f, true)
+    local hud = kind == "hud"
+    f:SetFrameStrata(hud and "MEDIUM" or "DIALOG")
+    if not hud then
+        local rule = S.fill(f, "ARTWORK", unpack(P.edge))
+        rule:SetHeight(1)
+        rule:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -42)
+        rule:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -42)
+    end
+    f.title = f:CreateFontString(nil, "OVERLAY", hud and "GameFontHighlight" or "GameFontHighlightLarge")
     if kind == "dialog" then
-        f:SetFrameStrata("DIALOG")
-        local plate = f:CreateTexture(nil, "ARTWORK")
-        plate:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
-        plate:SetWidth(300)
-        plate:SetHeight(64)
-        plate:SetPoint("TOP", f, "TOP", 0, 12)
-        f.plate = plate
-        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        f.title:SetPoint("TOP", f, "TOP", 0, -2)
+        f.title:SetPoint("TOP", f, "TOP", 0, -12)
     else
-        f:SetFrameStrata("MEDIUM")
-        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -9)
+        f.title:SetPoint("TOPLEFT", f, "TOPLEFT", hud and 12 or 20, hud and -9 or -13)
     end
     f.title:SetText(title or "")
     f:SetMovable(true)
@@ -120,52 +154,48 @@ function S.window(name, w, h, title, kind)
     return f
 end
 
--- the game's little round "x" in the corner
+-- Add the shared artwork to an existing button, including secure spell controls.
+function S.skinButton(b, text, floating)
+    b.bg = S.fill(b, "BACKGROUND", 0.035, 0.029, 0.026, floating and 0.96 or 0)
+    b.bg:SetAllPoints(b)
+    if floating then S.rim(b) end
+    b.pushedArt = S.fill(b, "BACKGROUND", 0.52, 0.35, 0.29, 0.21)
+    b.pushedArt:SetAllPoints(b)
+    b.pushedArt:Hide()
+    b.highlightArt = S.fill(b, "HIGHLIGHT", unpack(P.highlight))
+    b.highlightArt:SetHeight(1)
+    b.highlightArt:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 2)
+    b.highlightArt:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 2)
+    b:SetScript("OnMouseDown", function(self) if self.bg:IsShown() then self.pushedArt:Show() end end)
+    b:SetScript("OnMouseUp", function(self) self.pushedArt:Hide() end)
+    b.edge = S.fill(b, "BORDER", unpack(P.selected))
+    b.edge:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 2)
+    b.edge:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 2)
+    b.edge:SetHeight(2)
+    b.edge:Hide()
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.label:SetPoint("CENTER", b, "CENTER")
+    function b:SetLabel(t) self.text = t; self.label:SetText(t) end
+    b:SetLabel(text)
+end
+
+function S.selectButton(button, selected)
+    button.edge:SetShown(selected)
+end
+
 function S.closeButton(parent, onClick, x, y)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetWidth(28)
-    b:SetHeight(28)
-    b:SetPoint("TOPRIGHT", parent, "TOPRIGHT", x or -4, y or -4)
-    pcall(function()
-        b:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-        b:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-        b:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-    end)
+    local b = S.button(parent, "×", 22, onClick)
+    b:SetHeight(22)
+    b:SetPoint("TOPRIGHT", parent, "TOPRIGHT", x or -6, y or -7)
     b:RegisterForClicks("LeftButtonUp")
-    b:SetScript("OnClick", onClick)
     return b
 end
 
--- The game's red-and-gold panel button: gold text, white when the mouse is over it. tip: a tooltip line.
--- Plain textures (not SetNormalTexture), so a caller that hides b.bg for a text-only button stays hidden after clicks.
--- b.bg is the button art (callers tint it to mark the active one); b.edge is a thin gold rule, hidden unless shown.
-local function panelArt(b, layer, path)
-    local t = b:CreateTexture(nil, layer)
-    t:SetTexture(path); t:SetTexCoord(0, 0.625, 0, 0.6875); t:SetAllPoints(b)
-    return t
-end
 function S.button(parent, text, w, onClick, tip)
     local b = CreateFrame("Button", nil, parent)
     b:SetWidth(w)
     b:SetHeight(20)
-    b.bg = panelArt(b, "BACKGROUND", "Interface\\Buttons\\UI-Panel-Button-Up")
-    b.normalArt = b.bg
-    b.pushedArt = panelArt(b, "BACKGROUND", "Interface\\Buttons\\UI-Panel-Button-Down")
-    if b.pushedArt.SetDrawLayer then b.pushedArt:SetDrawLayer("BACKGROUND", 1) end
-    b.pushedArt:Hide()
-    b.highlightArt = panelArt(b, "HIGHLIGHT", "Interface\\Buttons\\UI-Panel-Button-Highlight")
-    b.highlightArt:SetBlendMode("ADD")
-    b:SetScript("OnMouseDown", function(self) if self.bg:IsShown() then self.pushedArt:Show() end end)
-    b:SetScript("OnMouseUp", function(self) self.pushedArt:Hide() end)
-    b.edge = S.fill(b, "BORDER", 1, 0.82, 0, 0.9)
-    b.edge:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 4, 2)
-    b.edge:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -4, 2)
-    b.edge:SetHeight(1)
-    b.edge:Hide()
-    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    b.label:SetPoint("CENTER", b, "CENTER", 0, 1)
-    b.label:SetText(text)
-    b.text = text
+    S.skinButton(b, text)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnClick", function(self, which) if onClick then onClick(self, which) end end)
     b:SetScript("OnEnter", function(self)
@@ -182,7 +212,6 @@ function S.button(parent, text, w, onClick, tip)
         self.label:SetText(self.text)
         if GameTooltip then pcall(function() GameTooltip:Hide() end) end
     end)
-    function b:SetLabel(t) self.text = t; self.label:SetText(t) end
     return b
 end
 
@@ -190,10 +219,12 @@ end
 function S.checkBox(parent)
     local box = parent:CreateTexture(nil, "ARTWORK")
     box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
+    box:SetVertexColor(0.66, 0.58, 0.51, 1)
     box:SetWidth(24)
     box:SetHeight(24)
     local tick = parent:CreateTexture(nil, "OVERLAY")
     tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    tick:SetVertexColor(1, 0.89, 0.76, 1)
     tick:SetWidth(24)
     tick:SetHeight(24)
     tick:SetPoint("CENTER", box, "CENTER", 0, 0)

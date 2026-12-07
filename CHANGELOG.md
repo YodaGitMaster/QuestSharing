@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.4.51
+
+- Added /way and /qs way for placing a map waypoint from a zone name and coordinates.
+
+- Dungeon Quests adds live search by quest, dungeon, zone or quest giver, plus status filters for the current zone.
+
+- Redesigned the addon interface with textured charcoal panels, weathered edges, warm lettering, and text-first controls. Dungeon Quests and Zone Suggestions keep their separate pickup status and XP columns.
+- Retired the custom Action Bars tool and restored saved native extra-bar visibility settings on upgrade.
+- Added a direct Keep the Party quests window open during combat setting while preserving the saved preference.
+
 ## 0.4.50
 
 - Auto Buffs can show learned friendly-target spells in an icon bar, with class-based buff priority and support spells such as Lay on Hands and Blessing of Protection.

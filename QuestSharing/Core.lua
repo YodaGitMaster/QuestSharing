@@ -12,19 +12,6 @@ BINDING_NAME_QUESTSHARING_QUICKCHAT = "Quick chat wheel (hold, point, release or
 BINDING_NAME_QUESTSHARING_LFGSCAN = "Party finder: search and invite"
 
 ns.defaults = {
-    actionBarsEnabled = false,
-    actionBarsHideMainOutOfCombat = true,
-    actionBarsUnlock = false,
-    actionBarsExtraDefaultsApplied = false,
-    actionBarsCompactXP = true,
-    actionBarsHideArt = true,
-    actionBarsHideBorders = true,
-    actionBarsOpacity = 85,
-    actionBarsSelected = 1,
-    actionBarsUtilityX = 0,
-    actionBarsUtilityY = 14,
-    actionBarsUtilityScale = 90,
-    actionBarsUtilityGap = 4,
     dungeonArrivalAlerts = false,
     dungeonPickupSound = false,
     dungeonMinimapAlerts = false,
@@ -118,18 +105,6 @@ ns.defaults = {
     lfgOrder = "balanced", -- party finder order: "balanced" (level and nearness), "level" or "near" (to the dungeon)
 }
 ns.db = {}
-for i = 1, 8 do
-    local key = "actionBar" .. i
-    local defaults = ns.defaults
-    defaults[key .. "Enabled"] = i == 1
-    defaults[key .. "Rows"] = 1
-    defaults[key .. "Columns"] = 12
-    defaults[key .. "Gap"] = 2
-    defaults[key .. "Scale"] = 80
-    defaults[key .. "X"] = 0
-    defaults[key .. "Y"] = 42 + (i - 1) * 42
-    defaults["actionBarsUtility" .. i] = true
-end
 for k, v in pairs(ns.defaults) do ns.db[k] = v end        -- until the saved variables are loaded
 
 -- Output -----------------------------------------------------------------------------------------
@@ -363,11 +338,12 @@ ns.on("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     ns.newInstall = (QuestSharingDB == nil) or (next(QuestSharingDB) == nil)
     QuestSharingDB = QuestSharingDB or {}
-    if QuestSharingDB.actionBarsHideMainOutOfCombat == nil then
-        QuestSharingDB.actionBarsHideMainOutOfCombat = QuestSharingDB.actionBarsCombatSwap ~= false
-            and QuestSharingDB.actionBarsShowMainOutOfCombat ~= true
+    for key in pairs(QuestSharingDB) do
+        if type(key) == "string" and key ~= "actionBarsNativeVisibility"
+            and (key:match("^actionBars") or key:match("^actionBar[1-8]")) then
+            QuestSharingDB[key] = nil
+        end
     end
-    QuestSharingDB.actionBarsCombatSwap, QuestSharingDB.actionBarsShowMainOutOfCombat = nil, nil
     for k, v in pairs(ns.defaults) do
         if QuestSharingDB[k] == nil then QuestSharingDB[k] = v end
     end
@@ -380,6 +356,32 @@ ns.on("ADDON_LOADED", function(_, name)
     for _, h in ipairs(onLoad) do runLoaded(h) end
     if ns.refreshSettings then ns.refreshSettings() end
 end)
+
+-- Older versions stored the native extra-bar flags before taking over their layout.
+local function restoreRetiredActionBarSettings()
+    local originals = ns.db.actionBarsNativeVisibility
+    if type(originals) ~= "table" or (InCombatLockdown and InCombatLockdown())
+        or not (Settings and Settings.GetValue and Settings.SetValue) then return end
+    for index = 2, 8 do
+        local value = originals[index]
+        if type(value) == "boolean" then
+            local key = "PROXY_SHOW_ACTIONBAR_" .. index
+            local ok, current = pcall(Settings.GetValue, key)
+            if ok and type(current) == "boolean" then
+                if current ~= value then
+                    pcall(Settings.SetValue, key, value)
+                    ok, current = pcall(Settings.GetValue, key)
+                end
+                if ok and current == value then originals[index] = nil end
+            end
+        end
+    end
+    if not next(originals) then ns.db.actionBarsNativeVisibility = nil end
+end
+
+for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "SETTINGS_LOADED", "PLAYER_REGEN_ENABLED"}) do
+    ns.on(event, restoreRetiredActionBarSettings)
+end
 
 -- A friendly hello the first time (and a short "what's new" after an update). Once per version, a few seconds after
 -- login so it is not buried under the login messages.
@@ -489,9 +491,6 @@ function ns.setSetting(key, value)
         ns.setNear(value)                         -- saves / restores the tracker list itself
     else
         d[key] = value
-        if ns.actionBars and (key == "enabled" or (type(key) == "string" and key:match("^actionBar") and key ~= "actionBarsSelected")) then
-            ns.actionBars.schedule()
-        end
         if ns.autoBuffs and (key == "enabled" or (type(key) == "string" and key:match("^autoBuff"))) then ns.autoBuffs.settingChanged() end
         if key == "enabled" and ns.chatVisibility then ns.chatVisibility.enabledChanged() end
         if ns.dungeonPickups and (key == "enabled" or key == "dungeonArrivalAlerts" or key == "dungeonPickupSound" or key == "dungeonMinimapAlerts" or key == "minimap") then ns.dungeonPickups.refresh() end
@@ -574,7 +573,6 @@ local function status()
 end
 
 local help = {
-    "/qs actionbars  open the Action Bars settings page",
     "/qs hidechat  toggle chat window visibility",
     "/qs dungeonpickups  dungeon quest pickups in your zone and available destinations",
     "/qs zonesuggestions  rank zones by estimated quest and mob XP",
@@ -629,6 +627,7 @@ local help = {
     "/qs doctor           setup, errors and debug log in one copyable report",
     "/qs errors [clear]   open all diagnostics (clear empties recorded errors)",
     "/qs minimap on|off   the minimap button",
+    "/qs way ZONE X Y     put a waypoint on the map, e.g. /way The Barrens 49.0 94.9",
     "/qs reset            put every setting and the quick chat messages back to their defaults",
     "/qs probe            show what this game client supports (send this to the author if something fails)",
 }
@@ -649,12 +648,12 @@ SlashCmdList["QUESTSHARING"] = function(msg)
     local d = ns.db
     if ns.commandAllowed and not ns.commandAllowed(cmd) then return end
     if cmd == "share" then ns.shareClick()
+    elseif cmd == "way" then ns.waypointCommand(arg)
     elseif cmd == "dungeonquests" or cmd == "dungeons" or cmd == "loot" or cmd == "bossdump"
         or cmd == "rewards" or cmd == "chatlock" or cmd == "aggro" or cmd == "sort" or cmd == "fishing"
         or cmd == "ping" or cmd == "pingkey" or cmd == "pingobjects"
-        or cmd == "ilvl" or cmd == "bagmarks" or cmd == "bookmarks" or cmd == "cleanup" then
+        or cmd == "ilvl" or cmd == "bagmarks" or cmd == "bookmarks" or cmd == "cleanup" or cmd == "actionbars" then
         ns.print("That Quest Sharing feature has been retired.")
-    elseif cmd == "actionbars" then ns.toggleSettings(true, "actionBars")
     elseif cmd == "hidechat" then ns.chatVisibility.toggle()
     elseif cmd == "dungeonpickups" then ns.dungeonPickups.open()
     elseif cmd == "zonesuggestions" then ns.zoneSuggestions.open()

@@ -139,13 +139,11 @@ end
 local CHANNELS = { { "Current chat", "current", 100 }, { "Say", "say", 56 }, { "Party", "party", 60 }, { "Raid", "raid", 56 },
                    { "Guild", "guild", 60 }, { "Channel 1", "1", 80 }, { "Whisper target", "target", 110 } }
 
--- the picked chat is lit with a gold rule; the others are dimmed
+-- Mark the selected chat route.
 local function showChannel()
     for _, b in ipairs(W.channels) do
         local on = b.route == W.route
-        local lit = on and 1 or 0.55
-        b.bg:SetVertexColor(lit, lit, lit)
-        if on then b.edge:Show() else b.edge:Hide() end
+        S.selectButton(b, on)
     end
 end
 

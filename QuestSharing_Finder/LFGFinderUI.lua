@@ -57,7 +57,7 @@ local function check(parent, x, y, width, small, onClick, class)
     b.label:SetJustifyH("LEFT")
     b:RegisterForClicks("LeftButtonUp")
     b:SetScript("OnClick", function() onClick(); F.refresh() end)
-    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    S.fill(b, "HIGHLIGHT", unpack(S.palette.highlight)):SetAllPoints(b)
     return b
 end
 
@@ -163,6 +163,9 @@ end
 function F.refresh()
     if not W then return end
     local L, d = ns.lfgInvite, ns.db
+    local players = W.players.pane:IsShown()
+    S.selectButton(W.invitesTab, not players)
+    S.selectButton(W.playersTab, players)
     local listing = L.listing()
     W.listing:SetText(listing and ("Listed for: " .. S.GREEN .. listing.name .. "|r")
         or (S.RED .. "Not listed.|r List your group in the party finder with a dungeon first."))
@@ -222,6 +225,7 @@ function F.showPlayers(search)
     w.pane:Hide()
     w.players.pane:Show()
     w.win:SetHeight(w.players.height)
+    F.refresh()
     w.win:Show()
     if search then ns.lfgPlayers.search() else ns.lfgPlayers.refresh() end
 end
