@@ -26,6 +26,8 @@ ns.defaults = {
     actionBarsUtilityScale = 90,
     actionBarsUtilityGap = 4,
     dungeonArrivalAlerts = false,
+    dungeonPickupSound = false,
+    dungeonMinimapAlerts = false,
     zoneIncludeDrops = true,
     zoneMaxFarm = 0,
     zoneMaxKills = 0,
@@ -71,6 +73,7 @@ ns.defaults = {
     nearCount = 5,      -- how many quests the tracker keeps while "near" is on
     nearPause = 10,     -- seconds the tracker and the pin leave your choice alone after you change the tracker yourself
     nearMode = "auto",  -- "auto" (distance if the client can measure it, else zone), "distance" or "zone"
+    autoBuffFriendlyBar = true,
     autoBuffsEnabled = false, -- opt-in: prepare missing target buffs for one-click casting
     autoSpellRanks = false, -- opt-in: highest learned ranks on existing player spell buttons
     itemSources = false, -- opt-in: QuestieDB source hints on item tooltips
@@ -491,7 +494,7 @@ function ns.setSetting(key, value)
         end
         if ns.autoBuffs and (key == "enabled" or (type(key) == "string" and key:match("^autoBuff"))) then ns.autoBuffs.settingChanged() end
         if key == "enabled" and ns.chatVisibility then ns.chatVisibility.enabledChanged() end
-        if ns.dungeonPickups and (key == "enabled" or key == "dungeonArrivalAlerts") then ns.dungeonPickups.refresh() end
+        if ns.dungeonPickups and (key == "enabled" or key == "dungeonArrivalAlerts" or key == "dungeonPickupSound" or key == "dungeonMinimapAlerts" or key == "minimap") then ns.dungeonPickups.refresh() end
         if ns.zoneSuggestions and (key == "enabled" or (type(key)=="string" and key:match("^zone"))) then
             ns.zoneSuggestions.invalidate()
         end

@@ -1,5 +1,12 @@
 # Insights
 
+## 2026-12-07 — Forever player area and chat frames
+- Blizzard LFGListInfoDocumentation.lua defines optional areaName. Cross-list deduplication retains areas when any listing reports one. The native Who command's z- prefix filters by zone.
+- Chat edit boxes have their own visibility. They can exist globally or as a frame's editBox member. Hiding chat history alone leaves them visible.
+
+## 2026-12-07 — 0.4.49 release verification
+- Anonymous ZIP download, remote tag and main, notes, asset metadata and online README matched the release inputs. The 16 new Zone Filters scenarios bring the focused test count to 500.
+
 ## 2026-12-06 — Action bar layout reproduction
 - The previous combat-swap flag mixed visibility, native frame ownership and positioning. With a low main Y position, the separate show-main option also allowed the always-on shortcut row to overlap the main action buttons.
 - A packaged integration test can verify both old preference combinations, effective parent visibility, visible text wrapping at narrow width, and that combat shows the original orbs and XP controls only.

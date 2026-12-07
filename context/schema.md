@@ -1,6 +1,9 @@
 # Schema
 Last updated: 2026-12-06
 
+## Friendly bar and dungeon feedback — 2026-12-07
+- `autoBuffFriendlyBar` defaults true within the opt-in Auto Buffs tool. `dungeonMinimapAlerts` and `dungeonPickupSound` default false. Chat edit-box hooks are session-only.
+
 ## Action bar visibility migration — 2026-12-06
 - New `actionBarsHideMainOutOfCombat` replaces `actionBarsCombatSwap` and `actionBarsShowMainOutOfCombat`. Either previous way of showing Bar 1 in exploration migrates to false. Existing new values win. Old keys are cleared.
 - All display holders retain their owners when the new setting changes. Only the main action bar visibility driver changes. The native layout is restored on full opt-out and for native special layouts.

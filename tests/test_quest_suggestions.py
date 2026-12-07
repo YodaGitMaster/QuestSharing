@@ -53,7 +53,7 @@ end
 '''
 
 def test_dungeon_pickups_update_alert_and_pin(style):
-    with installed(style, FIXTURE, "dungeonArrivalAlerts=true, minimap=true") as g:
+    with installed(style, FIXTURE + "\nfunction PlaySound() PICKUP_SOUND=(PICKUP_SOUND or 0)+1 end", "dungeonArrivalAlerts=true, dungeonPickupSound=true, minimap=true") as g:
         g.run('QuestSharingDungeonPickupsButton.scripts.OnClick(QuestSharingDungeonPickupsButton)')
         g.advance(4)
         g.run('''
@@ -77,11 +77,15 @@ def test_dungeon_pickups_update_alert_and_pin(style):
             assert(WAYPOINT.map==1454 and WAYPOINT.x==.45 and WAYPOINT.y==.55)
         ''')
         assert sum("available in Orgrimmar" in line for line in g.printed()) == 1
+        assert g.eval("QuestSharingDungeonPickupsButton.badge:IsShown()")
+        assert g.eval("PICKUP_SOUND") == 1
         g.run('MAP_ID = 1413')
         g.fire("ZONE_CHANGED_NEW_AREA")
         g.advance(2)
         assert g.eval('FIND_ROW(QuestSharingDungeonPickups, "Barrens Follow-up · Locked")')
         assert not any("available in The Barrens" in line for line in g.printed())
+        assert not g.eval("QuestSharingDungeonPickupsButton.badge:IsShown()")
+        assert g.eval("PICKUP_SOUND") == 1
         g.run('DONE[96403]=true; MAP_ID=1454')
         g.fire("ZONE_CHANGED_NEW_AREA")
         g.advance(1)

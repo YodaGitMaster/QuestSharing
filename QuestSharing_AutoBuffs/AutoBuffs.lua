@@ -4,7 +4,7 @@ local B = {}
 ns.autoBuffs = B
 local button, holder
 local message = "Auto Buffs is off."
-local books, families
+local books, families, learned
 
 -- Only targeted, persistent friendly buffs belong here. Shouts, totems, aspects,
 -- weapon enchants and self-only spells cannot buff an arbitrary selected player.
@@ -44,7 +44,7 @@ local function spellName(id)
 end
 
 local function buildBook()
-    books, families = {}, {}
+    books, families, learned = {}, {}, {}
     for _, ids in ipairs(catalogue[class("player")] or {}) do
         local family = {names = {}, castNames = {}, blessing = class("player") == "PALADIN"}
         families[#families + 1] = family
@@ -59,6 +59,7 @@ local function buildBook()
     end
     local function add(name, id, passive)
         if not name or not id or passive then return end
+        learned[name] = {name = name, id = id}
         for _, family in ipairs(families) do
             -- Group spells detect equivalent buffs but are never selected: they
             -- may require party membership and reagents, unlike the single buff.
@@ -94,6 +95,12 @@ local function buildBook()
             end
         end
     end
+end
+
+function B.learnedSpell(base)
+    if not books then buildBook() end
+    local name = spellName(base)
+    return name and learned[name]
 end
 
 function B.available()
@@ -247,6 +254,7 @@ local function clearButton()
     end
 end
 function B.refresh()
+    if B.refreshFriendlyBar then B.refreshFriendlyBar() end
     -- The secure visibility driver hides the holder on combat entry; the macro's
     -- nocombat condition also stops bound keys. No protected writes in combat.
     if combat() then message = "Auto Buffs pauses in combat."; return end
@@ -266,7 +274,8 @@ function B.refresh()
         button:SetAttribute("macrotext", macro)
         button:SetText("Buff: " .. spell.name)
     end
-    if not button:IsShown() then button:Show() end
+    if ns.db.autoBuffFriendlyBar then button:Hide()
+    elseif not button:IsShown() then button:Show() end
 end
 local function invalidate()
     books, families = nil, nil

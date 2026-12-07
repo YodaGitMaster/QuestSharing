@@ -257,6 +257,8 @@ def test_chat_visibility_toggle_keeps_untoggled_windows_closed(style):
         ChatFrame2 = CreateFrame("Frame", "ChatFrame2", UIParent)
         ChatFrame2:Hide()
         ChatFrame1Tab = CreateFrame("Frame", "ChatFrame1Tab", UIParent)
+        ChatFrame1EditBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
+        ChatFrame2.editBox = CreateFrame("EditBox", nil, UIParent)
         GeneralDockManager = CreateFrame("Frame", "GeneralDockManager", UIParent)
     """
     with installed(style, pre, "minimap=true") as g:
@@ -269,6 +271,10 @@ def test_chat_visibility_toggle_keeps_untoggled_windows_closed(style):
             assert(button.point[5] == 155 and button:GetText() == ">")
             assert(NS.chatVisibility.isHidden())
             assert(not ChatFrame1:IsShown() and not ChatFrame1Tab:IsShown() and not GeneralDockManager:IsShown())
+            assert(not ChatFrame1EditBox:IsShown() and not ChatFrame2.editBox:IsShown())
+            ChatFrame1EditBox:Show()
+            ChatFrame1EditBox.posthooks.OnShow[1](ChatFrame1EditBox)
+            assert(not ChatFrame1EditBox:IsShown())
             SlashCmdList.QUESTSHARING("hidechat")
             assert(ChatFrame1:IsShown() and ChatFrame1Tab:IsShown() and GeneralDockManager:IsShown())
             assert(not ChatFrame2:IsShown())

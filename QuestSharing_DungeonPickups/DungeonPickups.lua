@@ -54,7 +54,7 @@ local function index(records)
     return byID
 end
 
-function D.collect(records, areasByID, me)
+function D.collect(records, areasByID, me, onlyZone)
     local byZone = {}
     for id, areas in pairs(areasByID) do
         local q = records[id]
@@ -63,7 +63,7 @@ function D.collect(records, areasByID, me)
             local zones = {}
             for _, p in ipairs(A.pickups(q, me.faction)) do
                 local existing = zones[p.zone]
-                if not existing or (existing.source.startsFrom and not p.source.startsFrom) then zones[p.zone] = p end
+                if (not onlyZone or p.zone == onlyZone) and (not existing or (existing.source.startsFrom and not p.source.startsFrom)) then zones[p.zone] = p end
             end
             for zone, p in pairs(zones) do
                 local rows = byZone[zone] or {}
@@ -92,20 +92,36 @@ local function readyCount(rows)
 end
 
 function D.refresh()
-    if not ns.db.enabled then if view then view.frame:Hide() end; return end
+    if not ns.db.enabled then
+        if view then view.frame:Hide() end
+        ns.dungeonMinimapAlert(0)
+        lastAlertZone = nil
+        return
+    end
     local visible = view and view.frame:IsShown()
-    if not ns.db.dungeonArrivalAlerts then lastAlertZone = nil end
-    if not visible and not ns.db.dungeonArrivalAlerts then return end
+    local watch = ns.db.dungeonArrivalAlerts or (ns.db.minimap and (view or ns.db.dungeonMinimapAlerts))
+    if not visible and not watch then return end
     local zone = A.zone(C_Map and U.call(C_Map.GetBestMapForUnit, "player"))
     local records, message, version = A.get()
-    if not records then if visible then A.draw(view, message, {}) end; return end
+    if not records then
+        ns.dungeonMinimapAlert(0)
+        if visible then A.draw(view, message, {}) end
+        return
+    end
     if catalogVersion ~= version then memberships, catalogVersion = index(records), version end
-    local groups = D.collect(records, memberships, A.character())
+    local onlyZone
+    if not (visible and destinations) then onlyZone = zone or false end
+    local groups = (onlyZone == false) and {} or D.collect(records, memberships, A.character(), onlyZone)
     local localRows = groups[zone] or {}
-    if ns.db.dungeonArrivalAlerts and lastAlertZone ~= zone then
-        lastAlertZone = zone
-        local count = readyCount(localRows)
-        if zone and count > 0 then ns.print(string.format("%d dungeon quest pickup(s) available in %s. /qs dungeonpickups", count, A.mapName(zone))) end
+    local count = readyCount(localRows)
+    local attention = count > 0 and lastAlertZone ~= zone
+    lastAlertZone = count > 0 and zone or nil
+    ns.dungeonMinimapAlert(count, attention)
+    if attention and ns.db.dungeonPickupSound and PlaySound then
+        U.call(PlaySound, SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
+    end
+    if attention and ns.db.dungeonArrivalAlerts then
+        ns.print(string.format("%d dungeon quest pickup(s) available in %s. /qs dungeonpickups", count, A.mapName(zone)))
     end
     if not visible then return end
     local display = {}

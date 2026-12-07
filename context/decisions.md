@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-07 — Friendly tools and minimap alerts
+- Use learned localized spellbook entries and a supported target-spell allowlist. Sort class priority outside combat and bind actual casting to a hardware click.
+- Default to idle on startup. Opening Dungeon Quests activates passive monitoring for that session. A login option allows automatic catalogue work.
+- Treat absent Party Finder area as unknown. Preserve the user-selected Who command behavior.
+
+## 2026-12-07 — 0.4.49 public release
+- Tagged the complete combined candidate and published its only install ZIP. Updated README-only main in an isolated checkout. The distribution repository remains public.
+
 ## 2026-12-06 — HUD visibility and spacing
 - Separate visibility from frame ownership. One checkbox switches only the main spell row. Preserve the established combat-only orbs and XP in both checkbox states.
 - Reserve vertical space for wrapped exploration shortcuts and stack extra rows above the larger of the main row or orb. Use original muted metal artwork and a slim background rail, with the supplied screenshot guiding the arrangement.

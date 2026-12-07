@@ -49,7 +49,7 @@ C_UnitAuras={GetAuraDataByIndex=function(_,i) return AURAS[i] end}
 '''
 
 def setup(style, saved="autoBuffsEnabled=true"):
-    return installed(style, DATA + (MODERN if style == "modern" else ""), saved)
+    return installed(style, DATA + (MODERN if style == "modern" else ""), "autoBuffFriendlyBar=false," + saved)
 
 
 def test_primary_alternatives_and_no_unattended_cast(style):
@@ -260,10 +260,34 @@ def test_tool_can_be_disabled_independently(style):
         assert(#(NS.db.errors or {})==0)
     ''')
 
+def test_friendly_spell_bar_prepares_class_priority_and_emergency_spells(style):
+    with setup(style) as g:
+        g.run('''
+            CASTER="PALADIN"; TARGET_CLASS="WARRIOR"
+            SPELL_NAMES[633]="Lay on Hands"; SPELL_NAMES[1022]="Blessing of Protection"
+            BOOK={19740,19742,633,1022}
+            NS.setSetting("autoBuffFriendlyBar",true)
+            FIRE("SPELLS_CHANGED")
+            local choices=NS.autoBuffs.friendlyChoices("PALADIN","WARRIOR")
+            assert(#choices==4 and choices[1].name=="Might")
+            assert(NS.autoBuffs.friendlyChoices("PALADIN","MAGE")[1].name=="Wisdom")
+            local icons={}
+            for _, frame in ipairs(FRAMES) do
+                if frame.parent==QuestSharingFriendlySpellBar then
+                    icons[frame.spellName]=frame:GetAttribute("macrotext")
+                end
+            end
+            assert(icons["Lay on Hands"]=="/cast [@target,help,nodead] Lay on Hands")
+            assert(icons["Blessing of Protection"])
+            assert(not QuestSharingAutoBuffButton:IsShown())
+        ''')
+
+
 if __name__ == "__main__":
     count=0
     for style in ("modern", "classic"):
-        for test in (test_primary_alternatives_and_no_unattended_cast,
+        for test in (test_friendly_spell_bar_prepares_class_priority_and_emergency_spells,
+                     test_primary_alternatives_and_no_unattended_cast,
                      test_all_classes_spellbooks_and_caster_profiles,
                      test_invalid_targets_disable_and_combat_no_protected_writes,
                      test_unreadable_auras_unlearned_spells_and_blessing_preservation,

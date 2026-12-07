@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.4.50
+
+- Auto Buffs can show learned friendly-target spells in an icon bar, with class-based buff priority and support spells such as Lay on Hands and Blessing of Protection.
+- Dungeon Quests marks available pickups on its minimap button with a gold exclamation mark, a brief shake and an optional sound. Zone Suggestions has a distinct minimap compass.
+- Chat Visibility hides the text input alongside the chat window.
+
+180 focused checks passed. The data-budget suite has the same single failing case as 0.4.49. Live WoW Forever testing is pending.
+
+
 ## 0.4.49
 - Expanded Zone Suggestions with XP, money, reward-item, chain, objective, difficulty, effort, cost and reputation filters using checkboxes, sliders and paged selection lists, with no typed filter values.
 - Zone Suggestions adds an Include item-drop quests checkbox alongside the kill-count limit.
@@ -12,7 +21,6 @@
 The ZIP contains the core and 16 optional addons. In **Settings → Action Bars**, clear **Hide main spell bar while exploring** to show the same main bar out of combat.
 
 500 focused automated checks passed, including extracted installation and the new Zone Suggestions filters. The broader Settings and module suites retain the same failing tests as 0.4.48. Live WoW Forever testing is pending.
-
 
 ## 0.4.48
 - Added the optional Auto Buffs sub-addon: prepare learned missing buffs for selected friendly players, configure primaries and alternatives per target/caster class, and cast with one click or a chosen key out of combat.

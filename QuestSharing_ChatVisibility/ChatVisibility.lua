@@ -4,7 +4,7 @@ local chat = {}
 ns.chatVisibility = chat
 
 local hidden = false
-local previouslyShown = {}
+local previouslyShown, watchedInputs = {}, {}
 local controls = {"GeneralDockManager", "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
     "ChatFrameToggleVoiceMuteButton"}
 
@@ -45,13 +45,34 @@ local function hide(frame)
     end
 end
 
+local function hideInput(box)
+    if not box or not box.IsShown then return end
+    if not watchedInputs[box] and box.HookScript then
+        watchedInputs[box] = true
+        box:HookScript("OnShow", function(self)
+            if hidden then
+                if self.ClearFocus then self:ClearFocus() end
+                self:Hide()
+            end
+        end)
+    end
+    if box.ClearFocus then box:ClearFocus() end
+    box:Hide()
+end
+
 local function hideChat()
     for i = 1, NUM_CHAT_WINDOWS or 10 do
         local name = "ChatFrame" .. i
+        local frame = _G[name]
+        hideInput(_G[name .. "EditBox"])
+        if frame and frame.editBox ~= _G[name .. "EditBox"] then hideInput(frame.editBox) end
         hide(_G[name .. "Tab"])
         hide(_G[name .. "ButtonFrame"])
         hide(_G[name])
     end
+    local util = ChatFrameUtil
+    local active = util and util.GetActiveWindow and util.GetActiveWindow() or ACTIVE_CHAT_EDIT_BOX
+    hideInput(active)
     for _, name in ipairs(controls) do hide(_G[name]) end
 end
 
@@ -97,3 +118,12 @@ for _, event in ipairs({"PLAYER_ENTERING_WORLD", "UPDATE_CHAT_WINDOWS"}) do
         end)
     end)
 end
+
+ns.on("PLAYER_LOGIN", function()
+    if not hooksecurefunc then return end
+    if ChatFrameUtil and ChatFrameUtil.ActivateChat then
+        hooksecurefunc(ChatFrameUtil, "ActivateChat", function(box) if hidden then hideInput(box) end end)
+    elseif ChatEdit_ActivateChat then
+        hooksecurefunc("ChatEdit_ActivateChat", function(box) if hidden then hideInput(box) end end)
+    end
+end)

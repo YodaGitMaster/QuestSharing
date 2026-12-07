@@ -1,5 +1,19 @@
 # State
-Last updated: 2026-12-06
+Last updated: 2026-12-07
+
+## Friendly spell bar, dungeon alerts and chat input — 2026-12-07
+- Local 0.4.50 adds learned friendly-target support spell icons and class priority. The secure bar uses current friendly living target and keeps its prepared order during combat. Coverage is curated and native casts remain unverified.
+- Dungeon minimap shows ! for actionable local pickups and shakes when attention is needed. Sound and startup watching are opt-in. Opening Dungeon Quests starts monitoring for the session. Zone Suggestions uses a compass and has a discoverable tooltip path.
+- Chat Visibility now hides named, attached and active edit boxes. Mocked reproduction verified against 0.4.49 and corrected in local tests. Action Bars runtime is unchanged.
+- Forever LFGListInfoDocumentation.lua marks areaName nullable per listed player. Any missing value has no coordinates or alternate location field in the listing. No native sample measured.
+- Local ZIP 76 files, SHA256 `71b4fce7de61bc30a671230e33496c53429e34c279b54bce47e9de3d79ff8071`. Focused install tests passed. Data budget retains the same single failure as 0.4.49. Unpublished.
+
+## Release v0.4.49 — Published and verified — 2026-12-07
+- Latest stable: https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.49. GitHub publication date in Europe/Zurich: 2026-12-06. Anonymous download and latest metadata verified.
+- Source tag commit `cd0fb916248474a564ff67ee314f0162291f706a`, annotated tag `a9d70b9347e88cd93a1ff9cf50813fe1ce90bde5`, README-only main `3a04814ed45158c3d1efa4ff85f35ce9dd0ce9eb`.
+- Local, draft and public ZIPs match. 17 folders, 75 files, 379884 bytes, SHA256 `9ee87e6f585cbdff372c9486e72935d41a5d71516da41eba578b2cf074ad4ad9`. CRC, tagged bytes, 54 Lua chunks and three textures verified.
+- 500 focused checks across 11 suites passed. Broader Settings and modules suites have the same 22 and seven failing tests as 0.4.48. Live WoW Forever testing is pending.
+- Ships the single-layout HUD, Auto Buffs key and icon picker changes, and expanded Zone Suggestions filters. Checkouts and logs are in `/tmp/questsharing-0.4.49-release.6xvbsd`.
 
 ## One Action Bars layout in both visibility modes — 2026-12-06
 - Reproduced out-of-combat text overlapping a low main bar. Disabling the old combat-swap checkbox also restored PlayerFrame, moved XP and released the extra-bar stack.

@@ -1,5 +1,5 @@
 # Architecture
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 ## File tree
 <!-- bpmn:file-tree -->
@@ -86,6 +86,7 @@ questsharing-retirement/
 │   └── TravelData.lua # Static world data for the map overlay (TravelMap.lua): dungeon entrances, boat / zeppelin / tram links and the
 ├── QuestSharing_AutoBuffs/ # Opt-in friendly-player buff preparation and one-click casting
 │   ├── AutoBuffs.lua # Learned spell families, aura checks, caster/target profiles and secure cast button
+│   ├── FriendlySpells.lua # Learned target spell icons and secure casting
 │   ├── BuffPicker.lua # Per-target-class icon picker and ordered alternatives
 │   └── QuestSharing_AutoBuffs.toc # Optional addon metadata and core dependency
 ├── QuestSharing_Automation/ # Tool addon "Quest Sharing: Accept & turn in" (## Dependencies: QuestSharing)
@@ -273,7 +274,15 @@ Bug methodology: `context/BUGS/2026-12-06-zone-suggestions-xp-and-kill-count.md`
 
 ## Flowchart
 
-The v0.4.48 install ZIP is available without authentication in the public `YodaGitMaster/QuestSharing` repository.
+```mermaid
+flowchart LR
+    Target[Selected friendly unit] --> Spells[FriendlySpells.lua]
+    Spells --> Cast[Secure spell icon]
+    Dungeon[DungeonPickups.lua] --> Alert[MinimapButton.lua badge and sound]
+    Chat[ChatVisibility.lua] --> Input[Chat frames and independently shown edit boxes]
+```
+
+The v0.4.49 install ZIP is available without authentication in the public `YodaGitMaster/QuestSharing` repository.
 
 ```mermaid
 flowchart LR
@@ -321,7 +330,7 @@ flowchart LR
 ```
 
 
-### Install package coverage (v0.4.49 local candidate)
+### Install package coverage (v0.4.49)
 ```mermaid
 flowchart LR
     Builder[build_release.py: addon_dirs / plan] --> Zip[Core + 16 tool folders]
@@ -518,6 +527,16 @@ flowchart LR
 ```
 
 ## Sequence diagrams
+
+```mermaid
+sequenceDiagram
+    participant Player
+    participant Dungeon as DungeonPickups.lua
+    participant Minimap as MinimapButton.lua
+    Player->>Dungeon: Open or enable login watching
+    Dungeon->>Dungeon: Count available local pickups
+    Dungeon->>Minimap: Update badge and alert on availability
+```
 
 ```mermaid
 sequenceDiagram

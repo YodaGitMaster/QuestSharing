@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Quest markers
 ## Notes: The ! above quest enemies, and object highlights. Part of Quest Sharing; needs the Quest Sharing addon.
 ## Author: YodaGitMaster
-## Version: 0.4.49
+## Version: 0.4.50
 ## Dependencies: QuestSharing
 
 Highlight.lua

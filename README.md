@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.49)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.50)
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -567,15 +567,15 @@ You can enable or disable individual utility shortcuts and select extra bars und
 
 ## Chat Visibility
 
-Click the small **<** beside chat to hide it. Click **>** at the left edge of the screen to bring it back. The minimap button, **Settings > Chat Visibility**, and `/qs hidechat` also toggle chat for the session.
+Click the small **<** beside chat to hide the messages and input. Click **>** at the left edge of the screen to bring it back. The minimap button, **Settings > Chat Visibility**, and `/qs hidechat` also toggle chat for the session.
 
 ## Dungeon Quests and Zone Suggestions
 
-Both tools have their own minimap button and Settings page. They read the installed Forever edition of QuestieDB.
+Both tools have their own minimap button and Settings page. Zone Suggestions uses the compass icon. They read the installed Forever edition of QuestieDB.
 
-- **Dungeon Quests** (`/qs dungeonpickups`) lists pickups across dungeons in your current city or zone, including known prerequisites. **Where to go** lists places with pickups you can take now. Click a quest to pin its starter. Optional arrival alerts announce a zone with available pickups. Coverage depends on database records with usable locations and dungeon associations.
-- **Auto Buffs** is a separate `QuestSharing_AutoBuffs` tool. Enable **Settings → Auto Buffs → Prepare buffs for selected players** (off by default). Selecting a living friendly player prepares a missing buff; click the **Buff:** button near the lower center or bind an unused key in the same Settings page. Each click casts once, out of combat only. Nothing casts merely from changing target. Open **Choose buffs** beside a class profile and click a learned spell icon. Click alternative icons in the order you want. **Buff key status** shows whether WoW accepted the key.
-- **Buff configuration:** the page lists your learned targeted buffs. For each target class, enter a primary spell name from that list (or its spell ID) and optional comma-separated alternative names in priority order. Blank primary uses the caster's default; `none` disables that target class; blank alternatives means no fallback. Profiles are separate for each caster class. For example, a priest can set Mage primary to Power Word: Fortitude and alternatives to Divine Spirit, Shadow Protection. Spell names follow your client's language. Only learned, supported targeted buff families are offered; party buffs count as their single-target equivalents. Warrior shouts, hunter aspects, rogue poisons and shaman totems do not buff an arbitrary selected player, so those classes do not get invented target actions. Earth Shield appears only if learned. Your own paladin blessing and an existing Dampen/Amplify Magic are kept to avoid replacement loops. Unreadable aura data pauses suggestions. WoW controls mana, rank suitability, line of sight and cast success; native Forever verification is pending.
+- **Dungeon Quests** (`/qs dungeonpickups`) lists pickups across dungeons in your current city or zone, including known prerequisites. **Where to go** lists places with pickups you can take now. Click a quest to pin its starter. The minimap button shows a gold ! and shakes when a local pickup becomes available. Open Dungeon Quests once per session or enable **Watch for pickups from login**. Arrival messages and a short sound are optional. Coverage depends on database records with usable locations and dungeon associations.
+- **Auto Buffs** is a separate `QuestSharing_AutoBuffs` tool. After enabling it, select a friendly player to see learned heals, buffs and support spells you can click. Class profiles put a preferred buff first. The bar retains its prepared order in combat, so spells always act on the current friendly target. **Choose buffs** opens the class profile picker. Turn off **Show friendly spell bar** to use the single prepared buff button.
+
 - **Zone Suggestions** (`/qs zonesuggestions`) ranks pickup zones by estimated quest XP plus required mob XP. Click a zone for its quests and click a quest to pin its pickup. **Quest filters** has an **Include item-drop quests** checkbox to include or exclude quests requiring mob-dropped items. Direct kill quests and objectives with an object source stay eligible when it is off; completed drop objectives need no additional drops. You can also change maximum estimated kills for item drops, required kills and travel minutes, and whether to exclude unknown drop rates or kill counts. Quests with unknown reward XP are always excluded; known zero XP remains valid. A filtered-out prerequisite also removes dependent quests unless another prerequisite path is met. Shared kills in the same zone and prerequisite stage count once. Travel is a straight-line walking estimate. XP uses known quest rewards, mob levels, current character level and available objectives, with no rested, group, route or bonus assumptions. Unavailable data is flagged as partial.
 - **Expanded Quest filters:** XP and estimated XP/minute; guaranteed coin and reward-item vendor value; reward category, specific reward item, equipment slot, quality and class usability; standalone/chain and chain position; availability now and prerequisite presence; objective-type switches; quest levels, elite/dungeon exclusions and group size; objective count and estimated completion time; required money/items/purchases; reputation faction and gain; and one-time/repeatable selection.
 - **No typing:** every Zone Suggestions numeric limit uses a slider with −/+ fine adjustment. Categorical controls open paged lists with a browse slider, including item and faction selection. Zero disables numeric limits. The existing item-drop inclusion checkbox remains independent of the kill limit.
@@ -583,8 +583,8 @@ Both tools have their own minimap button and Settings page. They read the instal
 
 ## Install
 
-Version 0.4.49 includes the core and 16 optional tools in one ZIP. Action Bars, Auto Buffs, Party Finder, Dungeon Quests, Zone Suggestions, and Chat Visibility are configured in Quest Sharing Settings.
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.49), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+Version 0.4.50 includes the core and 16 optional tools in one ZIP. Action Bars, Auto Buffs, Party Finder, Dungeon Quests, Zone Suggestions, and Chat Visibility are configured in Quest Sharing Settings.
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.50), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the

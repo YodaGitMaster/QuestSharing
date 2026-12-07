@@ -92,7 +92,7 @@ local function buildShortcuts()
     shortcut(3, "QuestSharingDungeonPickupsButton", "Interface\\Icons\\INV_Misc_Key_03", "Dungeon Quests",
         "Click: see dungeon quest pickups and destinations.",
         function() ns.dungeonPickups.open(); return true end, "dungeonPickups")
-    shortcut(4, "QuestSharingZoneSuggestionsButton", "Interface\\Icons\\INV_Misc_Map_01", "Zone Suggestions",
+    shortcut(4, "QuestSharingZoneSuggestionsButton", "Interface\\Icons\\INV_Misc_Compass_01", "Zone Suggestions",
         "Click: rank zones by remaining quest and mob XP.",
         function() ns.zoneSuggestions.open(); return true end, "zoneSuggestions")
     shortcut(5, "QuestSharingChatVisibilityButton", "Interface\\Icons\\INV_Misc_Note_01", "Chat Visibility",
@@ -174,9 +174,37 @@ function ns.minimapLines()
         local errors = d.errors and #d.errors or 0
         if errors > 0 then lines[#lines + 1] = S.RED .. errors .. (errors == 1 and " problem" or " problems") .. " recorded|r - /qs errors" end
     end
+    if ns.moduleOn("zoneSuggestions") then
+        lines[#lines + 1] = "Zone Suggestions: compass shortcut or /qs zonesuggestions"
+    end
     lines[#lines + 1] = " "
     lines[#lines + 1] = S.GREY .. "Left click: settings   Right click: Party quests window   Drag: move|r"
     return lines
+end
+
+function ns.dungeonMinimapAlert(count, attention)
+    local b = QuestSharingDungeonPickupsButton
+    if not b then return end
+    if not b.badge then
+        b.badge = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        b.badge:SetText("|cffffd100!|r")
+        b.badge:SetPoint("TOPRIGHT", b, "TOPRIGHT", 2, 5)
+    end
+    if count > 0 then b.badge:Show() else b.badge:Hide() end
+    if attention and b:IsShown() and b.CreateAnimationGroup then
+        if not b.alertAnimation then
+            local group = b:CreateAnimationGroup()
+            for i, x in ipairs({3, -6, 6, -3}) do
+                local move = group:CreateAnimation("Translation")
+                move:SetOffset(x, 0)
+                move:SetDuration(0.075)
+                move:SetOrder(i)
+            end
+            b.alertAnimation = group
+        end
+        b.alertAnimation:Stop()
+        b.alertAnimation:Play()
+    end
 end
 
 function ns.syncMinimapButton()
