@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.53)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.54)
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -12,7 +12,7 @@ A World of Warcraft addon for playing quests together.
 3. **Group up.** Your quests of this area are offered to the newcomers (once each), and the
    **Party quests** window shows your nearest quests with a check or an X for every member. **Left click** a quest to
    offer it, **right click** to open its menu: tell the party your progress or choose **Ask in chat to do this quest** directly below it.
-   Click **Pin** beside a quest, then **Pick up**, an **Objective**, or **Turn in** to append a sentence and clickable map pin to your draft. Chat reopens on the last selected destination. Press **Enter** to send. If you have not selected a chat yet or your previous group is gone, Pin starts in group chat or Say when solo. Questie supplies the locations. Grey choices have no usable coordinates.
+   Click **Pin** beside a quest, then **Pick up**, an **Objective**, or **Turn in** to append a sentence and clickable map pin to your draft. Chat reopens on the last selected destination. Press **Enter** to send. If you have not selected a chat yet or your previous group is gone, Pin starts in group chat or Say when solo. Each choice replaces your personal world-map pin and shows chat if it was hidden. If WoW blocks waypoint placement, the chat draft still includes the location link. Questie supplies the locations. Grey choices have no usable coordinates.
 4. **Talk with one key:** hold it, point at *Hello*, *Team up?* ("Doing [your quest] here - anyone want to group up?"
    in /s), *What I need*... and let go. Each message's channel is yours to choose in the settings.
 
@@ -356,6 +356,7 @@ the game's tracker still tells the party you are done, because that is your own 
     - **The nearest quest is pinned in the world:** while "tracker follows me" is on, the game's own
       highlighted-quest marker (waypoint) follows the closest quest as you move. A quest only takes over after
       it has been the clear winner twice in a row, and if you pin a quest yourself it steps aside for 10 seconds.
+      A personal waypoint keeps the arrow until you clear it. Automatic quest tracking then resumes.
       Switching it off gives back the quest you had pinned.
     - **Optional game-settings helper** (`/qs highlight cvars on`, off by default because it changes game
       settings): turns on enemy nameplates (the icons need them) and the game's icons over objects you can
@@ -593,7 +594,7 @@ Both tools have their own minimap button and Settings page. Zone Suggestions use
 ## Install
 
 The addon ZIP includes the core and 15 optional tools. When upgrading, remove the retired `QuestSharing_ActionBars` folder from `Interface/AddOns`. To keep the Party quests window visible during fights, enable **Keep the Party quests window open during combat** on the **Party** settings page.
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.53), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.54), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the
