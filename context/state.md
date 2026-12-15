@@ -1,6 +1,8 @@
 # State
 Last updated: 2026-12-15
 
+- Prepared 0.4.53 with solo Pin drafts, chat selection, mana reminders, personal map pins and transparent tabs. Native WoW verification pending.
+
 - Prepared 0.4.52 with quest pins, /nav, minimap shortcuts and chat tools. 76 focused checks passed. Verify native WoW behavior.
 
 ## Friendly spell bar, dungeon alerts and chat input — 2026-12-07

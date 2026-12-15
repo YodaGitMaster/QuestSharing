@@ -360,14 +360,21 @@ def test_chat_style_tracks_native_windows_and_restores_art(style):
         end
         ChatFrame1Background=art(ChatFrame1)
         ChatFrame1TabSelectedMiddle=art(ChatFrame1Tab)
+        ChatFrame1Tab.Middle=art(ChatFrame1Tab)
+        ChatFrame1Tab.ActiveMiddle=art(ChatFrame1Tab)
+        ChatFrame1Tab.HighlightMiddle=art(ChatFrame1Tab)
+        ChatFrame1Tab.glow=art(ChatFrame1Tab)
         ChatFrame1EditBoxMid=art(ChatFrame1EditBox)
         ChatTypeInfo={CHANNEL4={r=.3,g=.7,b=.8}}
     """) as g:
         g.advance(1)
         g.run("""
-            local history, tab, input = ChatFrame1.children[2], ChatFrame1Tab.children[2], ChatFrame1EditBox.children[2]
+            local history, tab, input = ChatFrame1.children[2], ChatFrame1Tab.children[6], ChatFrame1EditBox.children[2]
             assert(history.stone.tile.texture:find("ThemeGrain"))
             assert(tab.edge:IsShown())
+            assert(#tab.children==1 and tab.children[1]==tab.edge, "unwanted tab background or border")
+            assert(not ChatFrame1Tab.Middle.texture and not ChatFrame1Tab.ActiveMiddle.texture)
+            assert(ChatFrame1Tab.HighlightMiddle.texture=="native" and ChatFrame1Tab.glow.texture=="native")
             ChatFrame1.posthooks.OnHide[1](); assert(not tab.edge:IsShown())
             ChatFrame1.posthooks.OnShow[1](); assert(tab.edge:IsShown())
             assert(not ChatFrame1Background.texture and not ChatFrame1TabSelectedMiddle.texture and not ChatFrame1EditBoxMid.texture)
@@ -377,8 +384,10 @@ def test_chat_style_tracks_native_windows_and_restores_art(style):
             assert(input.marker.vertex[2]==.7 and b:GetText()=="keep this draft")
             NS.setSetting("enabled",false)
             assert(not history:IsShown() and not tab:IsShown() and not input:IsShown())
+            assert(ChatFrame1Tab.Middle.texture=="native" and ChatFrame1Tab.ActiveMiddle.texture=="native")
             assert(ChatFrame1Background.texture=="native" and ChatFrame1TabSelectedMiddle.texture=="native" and ChatFrame1EditBoxMid.texture=="native")
             NS.setSetting("enabled",true)
+            assert(not ChatFrame1Tab.Middle.texture and not ChatFrame1Tab.ActiveMiddle.texture and #tab.children==1)
             assert(history:IsShown() and not ChatFrame1Background.texture and #b.children==2)
             ChatFrame3=CreateFrame("Frame","ChatFrame3",UIParent)
         """)
@@ -536,9 +545,108 @@ WAY_MAPS = """
 """
 
 
-def test_party_quest_pin_menu(style):
-    from test_menu import QUESTIE_12, row
-    with installed(style, QUESTIE_12 + """
+CHAT_INPUT = """
+    ChatFrame1EditBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
+    local b = ChatFrame1EditBox
+    b:SetAttribute("chatType","SAY")
+    b:SetAttribute("stickyType","SAY")
+    b:SetText("")
+    function b:UpdateHeader() end
+    function b:HasFocus() return ACTIVE_BOX==self end
+    function ChatFrame_OpenChat(text)
+        ACTIVE_BOX=b
+        b:SetAttribute("chatType",b:GetAttribute("stickyType"))
+        b:SetText(text)
+        b:UpdateHeader()
+    end
+    function closeInput()
+        ACTIVE_BOX=nil
+        b:SetText("")
+        b:SetAttribute("chatType",b:GetAttribute("stickyType"))
+    end
+"""
+
+
+def test_mana_bar_chat_draft(style):
+    layout = 'PlayerFrameManaBar=BAR' if style=='classic' else """
+        PlayerFrame={PlayerFrameContent={PlayerFrameContentMain={ManaBarArea={ManaBar=BAR}}}}
+    """
+    with installed(style, CHAT_INPUT + """
+        BAR=CreateFrame("StatusBar")
+        BAR:Show()
+        function BAR:IsMouseOver() return OVER end
+        function GetMouseFoci() return {FOCUS or BAR} end
+        function UnitPowerType() return POWER end
+        function UnitPower(unit,kind) assert(unit=="player" and kind==0); return MANA end
+        function UnitPowerMax() return MAXIMUM end
+        OVER,POWER,MANA,MAXIMUM=true,0,319,1000
+    """ + layout) as g:
+        def click(button="LeftButton", after=""):
+            g.fire("GLOBAL_MOUSE_DOWN",button)
+            if after: g.run(after)
+            g.fire("GLOBAL_MOUSE_UP",button)
+        g.join_party(["Anna"])
+        g.run('SENT={}; ChatFrame_OpenChat("Hold on"); ACTIVE_BOX:SetAttribute("chatType","PARTY"); ACTIVE_BOX:UpdateHeader()')
+        click(after="closeInput()")
+        g.run("""
+            assert(ACTIVE_BOX:GetAttribute("chatType")=="PARTY")
+            assert(ACTIVE_BOX:GetText()=="Hold on Wait, my mana is at 32%." and #SENT==0)
+            closeInput()
+        """)
+        click("RightButton")
+        click(after="OVER=false")
+        for setup in ["OVER=true; POWER=1", "POWER=0; SHIFT=true", "SHIFT=false; FOCUS=UIParent",
+                      "FOCUS=nil; MAXIMUM=0", "MAXIMUM=1000; BAR:Hide()"]:
+            g.run(setup)
+            click()
+            assert g.eval("ACTIVE_BOX==nil and #SENT==0")
+        g.run("BAR:Show(); MANA=0")
+        click()
+        assert g.eval('ACTIVE_BOX:GetText()=="Wait, my mana is at 0%." and #SENT==0')
+
+
+def test_sticky_chat_and_closed_pin(style):
+    with installed(style, CHAT_INPUT + WAY_MAPS) as g:
+        g.run("""
+            local b=ChatFrame1EditBox
+            GROUP.members={"Anna"}
+            ChatFrame_OpenChat("")
+            assert(ChatEdit_CustomTabPressed(b) and b:GetAttribute("chatType")=="PARTY")
+            closeInput()
+            ChatFrame_OpenChat("")
+            assert(b:GetAttribute("chatType")=="PARTY", "Party reverted to Say")
+            b:SetAttribute("chatType","WHISPER")
+            b:SetAttribute("tellTarget","Anna-Realm")
+            b:UpdateHeader()
+            closeInput()
+            GROUP.members={}
+            b:SetAttribute("tellTarget",nil)
+            SENT={}
+            function C_Map.GetUserWaypointHyperlink() return "|Hworldmap:1413|h[Map Pin]|h" end
+            local function pin() NS.shareQuestPin({map=1413,x=20,y=30},"Meet here. ") end
+            pin()
+            assert(ACTIVE_BOX==b and b:GetAttribute("chatType")=="WHISPER")
+            assert(b:GetAttribute("tellTarget")=="Anna-Realm" and b:GetText():find("Meet here"))
+            b:SetText(string.rep("x",250))
+            pin()
+            assert(#b:GetText()==250 and #SENT==0)
+            b:SetText("/g draft")
+            pin()
+            assert(b:GetText()=="/g draft" and #SENT==0)
+            b:SetAttribute("chatType","CHANNEL")
+            b:SetAttribute("channelTarget",4)
+            b:UpdateHeader()
+            closeInput()
+            b:SetAttribute("channelTarget",nil)
+            pin()
+            assert(b:GetAttribute("chatType")=="CHANNEL" and b:GetAttribute("channelTarget")==4)
+            assert(#SENT==0)
+        """)
+
+
+def quest_pin_setup():
+    from test_menu import QUESTIE_12
+    return CHAT_INPUT + QUESTIE_12 + """
         LibQuestieDB = {Support={Get=function(name)
             if name=="ZoneDB" then return {private={areaIdToUiMapId={[12]=1429}}} end
         end}}
@@ -547,7 +655,39 @@ def test_party_quest_pin_menu(style):
         function C_Map.GetUserWaypointHyperlink()
             return "|Hworldmap:" .. WAYPOINT.map .. ":pin|h[Map Pin]|h"
         end
-    """) as g:
+    """
+
+
+def test_solo_quest_pin_after_group_exit(style):
+    from test_menu import row
+    with installed(style, quest_pin_setup(), saved="panelSolo=true") as g:
+        g.slash("panel on")
+        g.advance(2)
+        def pick(expected):
+            r = row(g, "Wolves Among Us")
+            g.eval("""function(r,expected)
+                SENT={}
+                local b=r.pin
+                b.scripts.OnMouseDown(b,"LeftButton")
+                b.scripts.OnClick(b,"LeftButton")
+                NS.questMenuPick(1)
+                assert(ACTIVE_BOX and ACTIVE_BOX:GetAttribute("chatType")==expected, "unavailable chat selected")
+                assert(ACTIVE_BOX:GetText():find("pick up") and ACTIVE_BOX:GetText():find("|Hworldmap:1429"))
+                assert(#SENT==0 and ACTIVE_BOX:GetAttribute("stickyType")==expected)
+                closeInput()
+            end""")(r,expected)
+        pick("SAY")
+        for kind in ("PARTY","RAID","INSTANCE_CHAT","GUILD"):
+            g.join_party(["Anna"])
+            g.run(f'ChatFrame_OpenChat(""); ACTIVE_BOX:SetAttribute("chatType","{kind}"); ACTIVE_BOX:UpdateHeader(); closeInput()')
+            g.leave_party()
+            g.advance(2)
+            pick("GUILD" if kind=="GUILD" else "SAY")
+
+
+def test_party_quest_pin_menu(style):
+    from test_menu import row
+    with installed(style, quest_pin_setup()) as g:
         g.join_party(["Anna"])
         g.advance(3)
         g.slash("panel on")
@@ -555,33 +695,44 @@ def test_party_quest_pin_menu(style):
         g.eval("function(r) PIN_ROW = r end")(row(g, "Wolves Among Us"))
         g.run("""
             SENT = {}
+            local e = PIN_ROW.entry
+            PIN_ROW.scripts.OnClick(PIN_ROW, "RightButton")
+            NS.questMenuPick(7)
+            assert(WAYPOINT and WAYPOINT.map==1429 and math.abs(WAYPOINT.x-.401)<1e-7, "missing objective pin")
+            assert(not ACTIVE_BOX and #SENT==0)
+            assert(NS.focusQuest({questID=100,index=e.index,title=e.title,complete=true}))
+            assert(math.abs(WAYPOINT.x-.4817)<1e-7 and not ACTIVE_BOX and #SENT==0)
             local function pick(i)
                 local b = PIN_ROW.pin
+                for _, hook in ipairs(b.posthooks.OnEnter) do hook(b) end
+                if i == 2 then closeInput() end
+                b.scripts.OnMouseDown(b, "LeftButton")
+                closeInput()
                 b.scripts.OnClick(b, "LeftButton")
                 local menu, lines = NS._questMenu()
                 assert(menu:IsShown() and menu.entry.questID == 100)
-                assert(#SENT == i-1)
                 lines[i].scripts.OnClick(lines[i], "LeftButton")
+                assert(#SENT==0 and ACTIVE_BOX==ChatFrame1EditBox)
+                local msg=ACTIVE_BOX:GetText()
+                assert(msg:find("Wolves Among Us") and msg:find("|Hworldmap:1429") and #msg<=255)
+                return msg
             end
-            pick(1)
-            assert(#SENT==1 and SENT[1].channel=="PARTY" and SENT[1].msg:find("pick up"))
+            assert(pick(1):find("pick up") and ACTIVE_BOX:GetAttribute("chatType")=="PARTY")
             assert(math.abs(WAYPOINT.x-.4892)<1e-7)
-            ACTIVE_BOX = {GetAttribute=function(_,key) if key=="chatType" then return "GUILD" end end}
-            pick(2)
-            assert(SENT[2].channel=="GUILD" and SENT[2].msg:find("Kobold Vermin"))
+            ACTIVE_BOX:SetAttribute("chatType","GUILD")
+            ACTIVE_BOX:UpdateHeader()
+            ACTIVE_BOX:SetText("Come here")
+            assert(pick(2):find("^Come here .*Kobold Vermin") and ACTIVE_BOX:GetAttribute("chatType")=="GUILD")
             assert(math.abs(WAYPOINT.y-.802)<1e-7)
-            pick(3)
-            assert(SENT[3].msg:find("Deputy Willem"))
-            pick(4)
-            assert(SENT[4].msg:find("turn in") and math.abs(WAYPOINT.x-.4817)<1e-7)
-            for _, sent in ipairs(SENT) do
-                assert(sent.msg:find("Wolves Among Us") and sent.msg:find("|Hworldmap:1429") and #sent.msg<=255)
-            end
+            closeInput()
+            assert(pick(3):find("Deputy Willem") and ACTIVE_BOX:GetAttribute("chatType")=="GUILD")
+            closeInput()
+            assert(pick(4):find("turn in") and math.abs(WAYPOINT.x-.4817)<1e-7)
             QUESTIE_NPCS[197].spawns = {[12]={{-1,-1}}}
             local previous = WAYPOINT
             NS.openQuestPins(PIN_ROW.entry)
             NS.questMenuPick(1)
-            assert(#SENT==4 and WAYPOINT==previous)
+            assert(#SENT==0 and WAYPOINT==previous)
         """)
 
 

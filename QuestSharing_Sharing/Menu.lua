@@ -5,7 +5,7 @@
 --   Tell them where to get it        with Questie: "Bob: [quest] starts at Marshal Dughan in Elwynn Forest (42.1, 65.9)"
 --   Trace back the chain             with Questie, one line: every quest before it, where the first and this one start
 --   How to do it                     with Questie, one line: what is still open and where, then where to turn it in
---   Focus it on my map               the game's quest marker and arrow on this quest
+--   Focus it on my map               place a personal waypoint for the current step
 --   Open it in the quest log
 -- A line that cannot be used right now is grey and says why. Our own small frame (not the game's dropdown menus,
 -- which are known to cause "action blocked" problems for addons). Esc, a choice, or moving away closes it.
@@ -50,6 +50,31 @@ function ns.tellWhere(e)
     return true
 end
 
+local function nearestPin(q, spawns)
+    local valid = {}
+    for _, s in ipairs(spawns or {}) do
+        local map = s.map or (s.area and q.uiMapOf(s.area))
+        if map and map > 0 and not s.dungeon and s.x and s.y
+            and s.x >= 0 and s.x <= 100 and s.y >= 0 and s.y <= 100 then
+            valid[#valid + 1] = {map = map, x = s.x, y = s.y}
+        end
+    end
+    return q.nearest(valid, 1)[1]
+end
+
+local function finishedObjectives(e)
+    local finished = {}
+    for _, o in ipairs(not e.catalogue and C.objectives(e) or {}) do
+        if o.finished and o.text then finished[#finished + 1] = string.lower(o.text) end
+    end
+    local function done(name)
+        name = string.lower(name or "")
+        for _, txt in ipairs(finished) do if name ~= "" and string.find(txt, name, 1, true) then return true end end
+        return false
+    end
+    return done
+end
+
 -- "[Wolves Among Us] (level 5+): 2 quests before it: "A Threat Within" at ... > ... > then this one at ..." (one line)
 function ns.chainMessage(e)
     local q = ns.questie
@@ -77,15 +102,7 @@ end
 function ns.howMessage(e)
     local q = ns.questie
     if not (q and q.available() and q.howText) then return nil end
-    local finished = {}
-    for _, o in ipairs(not e.catalogue and C.objectives(e) or {}) do
-        if o.finished and o.text then finished[#finished + 1] = string.lower(o.text) end
-    end
-    local function done(name)
-        name = string.lower(name or "")
-        for _, txt in ipairs(finished) do if name ~= "" and string.find(txt, name, 1, true) then return true end end
-        return false
-    end
+    local done = finishedObjectives(e)
     local text = q.howText(e.questID, C.link(e), done, e.complete)
     return text and C.safeCut(text, 255) or nil
 end
@@ -105,15 +122,42 @@ function ns.howTo(e)
     return true
 end
 
-function ns.focusQuest(e)
-    if not (ns.canPin and ns.canPin()) then ns.print("this client cannot focus a quest on the map"); return false end
-    ns.trying("focusing the quest on your map")
-    local ok = pcall(C_SuperTrack.SetSuperTrackedQuestID, e.questID)
-    if ok then
-        if ns.pinPauseFor then ns.pinPauseFor(60) end           -- your choice: the "nearest quest" pin waits a minute
-        ns.print(C.link(e) .. " is now the focus on your map")
+local function focusPoint(e)
+    local q = ns.questie
+    if not q.available() then return end
+    if not C.doneByMe(e) then
+        local done, points, pending = finishedObjectives(e), {}, false
+        for _, target in ipairs(q.targets(e.questID)) do
+            if not done(target.name) then
+                pending = true
+                local point = nearestPin(q, target.spawns)
+                if point then points[#points + 1] = point end
+            end
+        end
+        if pending then return q.nearest(points, 1)[1] end
     end
-    return ok
+    local finish = q.turnIn(e.questID)
+    return finish and nearestPin(q, finish.spawns)
+end
+
+function ns.focusQuest(e)
+    local point = focusPoint(e)
+    if point then
+        if not C.setWaypoint(point.map, point.x / 100, point.y / 100) then
+            ns.print("The game could not place this quest pin.")
+            return false
+        end
+        ns.print(string.format("%s pinned on the world map at %.1f, %.1f.", C.link(e), point.x, point.y))
+    elseif ns.canPin and ns.canPin() then
+        ns.trying("focusing the quest on your map")
+        if not pcall(C_SuperTrack.SetSuperTrackedQuestID, e.questID) then return false end
+        ns.print(C.link(e) .. " is now the focus on your map. Questie has no coordinates for a separate pin.")
+    else
+        ns.print("Questie has no usable coordinates for this quest step.")
+        return false
+    end
+    if ns.pinPauseFor then ns.pinPauseFor(60) end
+    return true
 end
 
 -- The old quest log window is opened at the quest. A quest log that lives inside the WORLD MAP is never opened from
@@ -159,7 +203,7 @@ function ns.questMenuItems(e)
         (not qOk and ns.questie.whyMissing()) or (not ns.howMessage(e) and "Questie does not know this quest") or nil)
     add("Trace back the chain", function() ns.traceBack(e) end,
         (not qOk and ns.questie.whyMissing()) or (not ns.chainMessage(e) and "Questie does not know this quest") or nil)
-    add("Focus it on my map", function() ns.focusQuest(e) end, notInLog or (not (ns.canPin and ns.canPin())) and "not on this client" or nil)
+    add("Focus it on my map", function() ns.focusQuest(e) end, notInLog or (not qOk and not (ns.canPin and ns.canPin())) and "not on this client" or nil)
     add(ns.mapQuestLog() and "Select it in the quest log" or "Open it in the quest log", function() ns.openInLog(e) end, notInLog)
     return items
 end
@@ -236,20 +280,12 @@ function ns.openQuestMenu(e, items)
 end
 
 -- Resolve only on click. Party members may still need a step the sender finished.
-function ns.openQuestPins(e)
+function ns.openQuestPins(e, captured)
     local q = ns.questie
     if not q.available() then ns.print(q.whyMissing()); return end
     local items = {}
     local function add(label, sentence, spawns, objective)
-        local valid = {}
-        for _, s in ipairs(spawns or {}) do
-            local map = s.map or (s.area and q.uiMapOf(s.area))
-            if map and map > 0 and not s.dungeon and s.x and s.y
-                and s.x >= 0 and s.x <= 100 and s.y >= 0 and s.y <= 100 then
-                valid[#valid + 1] = {map = map, x = s.x, y = s.y}
-            end
-        end
-        local point = q.nearest(valid, 1)[1]
+        local point = nearestPin(q, spawns)
         items[#items + 1] = {
             text = C.safeCut(label, 32),
             why = not point and "Questie has no usable map coordinates for this step." or nil,
@@ -257,7 +293,7 @@ function ns.openQuestPins(e)
                 local quest = C.link(e)
                 if #quest > 95 then quest = C.safeCut(e.title, 65) end
                 local detail = objective and (" (" .. C.safeCut(objective, 40) .. ")") or ""
-                ns.shareQuestPin(point, sentence .. quest .. detail .. ". ")
+                ns.shareQuestPin(point, sentence .. quest .. detail .. ". ", captured)
             end,
         }
     end

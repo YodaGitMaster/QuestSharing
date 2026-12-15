@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.53
+
+- Quest pins now open an editable draft, including when solo with chat closed. Press Enter to send. An unavailable group chat falls back to Say when solo.
+- Chat remembers the selected destination. Left-click your mana bar to prepare a mana percentage message.
+- Focus it on my map places a personal waypoint at an objective or turn-in using Questie coordinates.
+- Chat tabs have transparent backgrounds and a thin selection underline.
+
 ## 0.4.52
 
 - In Party Quests, click Pin and choose a pickup, objective or turn-in. Questie supplies the location. The message and clickable pin go directly to your active chat, or to your group when chat is closed.

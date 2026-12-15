@@ -2,6 +2,12 @@
 Last updated: 2026-12-15
 
 ## File tree
+
+`context/BUGS/2026-12-15-chat-tab-background.md` covers transparent chat tab styling.
+
+`context/BUGS/2026-12-15-focus-world-pin.md` covers personal quest waypoints.
+
+`context/BUGS/2026-12-15-sticky-chat-pin.md` documents native chat focus loss and the Pin regression test.
 <!-- bpmn:file-tree -->
 ```
 questsharing-retirement/
@@ -109,7 +115,7 @@ questsharing-retirement/
 │   └── QuestSharing_Finder.toc # Addon metadata; lists this tool's files and depends on the core
 ├── QuestSharing_ChatVisibility/ # Optional chat styling and visibility
 │   ├── ChatTools.lua # Shift scroll, arrow mode and on-demand text selection
-│   ├── ChatStyle.lua # Native chat backdrops, tab selection, channel color and restoration
+│   ├── ChatStyle.lua # Native chat backdrops, transparent tabs with active underline, channel color and restoration
 │   ├── ChatVisibility.lua # Chat-edge arrow and native chat visibility snapshot
 │   └── QuestSharing_ChatVisibility.toc # Optional addon load order
 ├── QuestSharing_DungeonPickups/ # Dungeon quest pickup and destination lists
@@ -531,6 +537,7 @@ Manual waypoints
 
 ```mermaid
 flowchart LR
+    Focus[Menu.lua focusQuest] --> Step[Questie.lua targets or turnIn] --> Personal[Compat.lua setWaypoint]
     RowPin[Panel.lua Pin] --> Choices[Menu.lua openQuestPins]
     Choices --> Coords[Questie.lua starter, targets, turnIn]
     Choices --> SendPin[WaypointCommand.lua shareQuestPin]
@@ -538,12 +545,15 @@ flowchart LR
     CMD --> Lookup[C_Map.GetMapChildrenInfo and TravelData.lua]
     Lookup --> Pin[Compat.lua setWaypoint]
     Pin --> Game[C_Map.SetUserWaypoint]
-    Game --> Share[sharePin to selected chat for nav and quest locations]
+    Game --> Share[sharePin to selected chat for nav]
 ```
 
 ```mermaid
 flowchart LR
+    Mana[Player mana bar click] --> Read[ChatCycle.lua hoveredManaBar and UnitPower] --> Draft
+    SendPin --> Draft[ChatCycle.lua appendChatDraft] --> Editor[Native chat input]
     Tab[ChatEdit_CustomTabPressed] --> Cycle[ChatCycle.lua]
+    Cycle --> Sticky[stickyType and session destination] --> Draft
     Cycle --> Dest[destinations]
     Dest --> Box[Native chat header]
 ```
@@ -561,6 +571,26 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
+    WoW->>ChatCycle.lua: GLOBAL_MOUSE_DOWN on player mana bar
+    ChatCycle.lua->>ChatCycle.lua: captureChatDraft
+    WoW->>ChatCycle.lua: GLOBAL_MOUSE_UP on same bar
+    ChatCycle.lua->>WoW: UnitPower and UnitPowerMax
+    ChatCycle.lua->>ChatCycle.lua: appendChatDraft with rounded percentage
+```
+
+```mermaid
+sequenceDiagram
+    Player->>Menu.lua: Focus it on my map
+    Menu.lua->>Questie.lua: Find current step
+    alt Coordinates available
+        Menu.lua->>Compat.lua: setWaypoint
+    else Tracking supported
+        Menu.lua->>WoW: SetSuperTrackedQuestID
+    end
+```
+
+```mermaid
+sequenceDiagram
     Settings.lua->>ChatCycle.lua: toggleChatTab by type or channel name
     ChatCycle.lua->>QuestSharingDB: Update exclusions for next Tab
     ChatVisibility.lua->>ChatTools.lua: syncTools on login or setting changes
@@ -575,7 +605,10 @@ sequenceDiagram
     Menu.lua->>Questie.lua: Resolve pickup, objectives and turn-in
     Menu.lua->>WaypointCommand.lua: Selected point and sentence
     WaypointCommand.lua->>Compat.lua: setWaypoint
-    WaypointCommand.lua->>WoW: Send sentence and pin to active chat or group
+    WaypointCommand.lua->>ChatCycle.lua: appendChatDraft with captured chat and draft
+    ChatCycle.lua->>ChatCycle.lua: Resolve unavailable group to Say when solo
+    ChatCycle.lua->>WoW: Restore destination and editable text
+    Player->>WoW: Enter sends
 ```
 
 ```mermaid
@@ -1239,6 +1272,20 @@ sequenceDiagram
 ```
 
 ## Class diagram
+
+```mermaid
+classDiagram
+    ChatCycle --> ChatDestination
+    class ChatDestination {
+        kind
+        frame
+        channelTarget
+        tellTarget
+        clubId
+        streamId
+        draft
+    }
+```
 
 ```mermaid
 classDiagram

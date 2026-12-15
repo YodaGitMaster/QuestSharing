@@ -44,19 +44,11 @@ local function findMap(zone)
     end
 end
 
-local function sharePin(box, prefix, groupChannel)
-    local kind
-    if box and box.GetAttribute then
-        kind = box:GetAttribute("chatType")
-    elseif not box then
-        kind = groupChannel
-    end
+local function sharePin(box)
+    if not box or not box.GetAttribute then return false end
+    local kind = box:GetAttribute("chatType")
     local link = U.call(C_Map.GetUserWaypointHyperlink)
     if not kind or kind == "" or not link or link == "" then return false end
-    if prefix then
-        if #prefix + #link > 255 then return false end
-        link = prefix .. link
-    end
     local target
     if kind == "WHISPER" or kind == "BN_WHISPER" then
         target = box:GetAttribute("tellTarget")
@@ -78,15 +70,14 @@ local function sharePin(box, prefix, groupChannel)
     return pcall(send, link, kind, box and box.languageID, target)
 end
 
-function ns.shareQuestPin(point, prefix)
-    local box = U.call(ChatEdit_GetActiveWindow) or (ChatFrameUtil and U.call(ChatFrameUtil.GetActiveWindow))
-    local group = not box and C.inGroup() and C.channel()
-    if not box and not group then
-        ns.print("Select a chat before sharing a quest pin.")
-    elseif not C.setWaypoint(point.map, point.x / 100, point.y / 100) then
+function ns.shareQuestPin(point, prefix, captured)
+    if not C.setWaypoint(point.map, point.x / 100, point.y / 100) then
         ns.print("The game could not place this quest pin.")
-    elseif not sharePin(box, prefix, group) then
-        ns.print("Pin placed, but the quest location could not be sent to chat.")
+        return
+    end
+    local link = U.call(C_Map.GetUserWaypointHyperlink)
+    if not link or link == "" or not ns.appendChatDraft(prefix .. link, captured) then
+        ns.print("Pin placed, but the chat draft could not be prepared.")
     end
 end
 

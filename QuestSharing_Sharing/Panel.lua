@@ -280,8 +280,17 @@ local function buildRow(f, i)
     row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.title:SetJustifyH("LEFT")
     row.pin = S.button(row, "Pin", 34, function()
-        if row.entry then ns.openQuestPins(row.entry) end
-    end, "Share a pickup, objective or turn-in pin in the active chat, or group chat if closed.")
+        local captured = row.pin.captured
+        row.pin.captured = nil
+        if row.entry then ns.openQuestPins(row.entry, captured) end
+    end, "Add a quest pin to your last chat. Press Enter to send.")
+    -- Some clients deactivate chat before dispatching the button's mouse-down.
+    row.pin:HookScript("OnEnter", function(self) self.hoverChat = ns.captureChatDraft() end)
+    row.pin:HookScript("OnLeave", function(self) self.hoverChat, self.captured = nil, nil end)
+    row.pin:SetScript("OnMouseDown", function(self)
+        self.captured = ns.captureChatDraft() or self.hoverChat
+        self.hoverChat = nil
+    end)
     row.pin:SetHeight(18)
     row.pin:SetPoint("LEFT", row, "LEFT", 2, 0)
     row.title:SetPoint("LEFT", row, "LEFT", 42, 0)

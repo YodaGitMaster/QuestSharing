@@ -2,7 +2,7 @@
 ## Title: Quest Sharing: Chat Visibility
 ## Notes: Style, hide and show the chat windows.
 ## Author: YodaGitMaster
-## Version: 0.4.52
+## Version: 0.4.53
 ## Dependencies: QuestSharing
 
 ChatVisibility.lua

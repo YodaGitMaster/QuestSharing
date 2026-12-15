@@ -5,14 +5,16 @@ local S, chat = ns.style, ns.chatVisibility
 local panels, originals = {}, {}
 local historyArt = {"Background", "TopLeftTexture", "TopRightTexture", "BottomLeftTexture",
     "BottomRightTexture", "LeftTexture", "RightTexture", "TopTexture", "BottomTexture"}
-local tabArt = {"Left", "Middle", "Right", "SelectedLeft", "SelectedMiddle", "SelectedRight"}
+local tabArt = {"Left", "Middle", "Right", "SelectedLeft", "SelectedMiddle", "SelectedRight",
+    "ActiveLeft", "ActiveMiddle", "ActiveRight"}
 local inputArt = {"Left", "Mid", "Right"}
 
 local function backdrop(owner, name, parts, x, y)
     if not owner then return end
     -- Blizzard animates the alpha of these regions on hover. Leave that state intact.
     for _, suffix in ipairs(parts) do
-        local region = _G[name .. suffix]
+        -- Newer chat tabs expose their artwork as parent keys instead of global names.
+        local region = (parts == tabArt and owner[suffix]) or _G[name .. suffix]
         if region and region.GetTexture and not originals[region] then
             local file = region:GetTexture()
             if file and not (region.GetAtlas and region:GetAtlas()) then
@@ -31,7 +33,7 @@ local function backdrop(owner, name, parts, x, y)
         if parts == historyArt then
             S.panel(panel, true)
             panel:SetAlpha(0.76)
-        else
+        elseif parts == inputArt then
             S.inset(panel)
         end
     end

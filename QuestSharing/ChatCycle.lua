@@ -65,6 +65,123 @@ local function destinations()
     return list
 end
 
+-- The input can lose focus before a button click. Keep the destination, never a global draft.
+local lastChat
+local function activeBox()
+    return ACTIVE_CHAT_EDIT_BOX or (ChatFrameUtil and ChatFrameUtil.GetActiveWindow and ChatFrameUtil.GetActiveWindow())
+        or (ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow())
+end
+
+local function destination(box)
+    if not box or box.isGM or not box.GetAttribute then return end
+    local kind = box:GetAttribute("chatType")
+    if not kind or kind == "" then return end
+    local route = {kind=kind, frame=box.chatFrame}
+    if kind == "CHANNEL" then
+        route.channelTarget = box:GetAttribute("channelTarget")
+    elseif kind == "WHISPER" or kind == "BN_WHISPER" then
+        route.tellTarget = box:GetAttribute("tellTarget")
+    elseif kind == "COMMUNITIES_CHANNEL" then
+        route.clubId, route.streamId = box:GetAttribute("clubId"), box:GetAttribute("streamId")
+    end
+    return route
+end
+
+local function remember(box)
+    if not ns.db or not ns.db.enabled then return end
+    local route = destination(box)
+    if not route then return end
+    lastChat = route
+    -- WoW normally updates stickyType only after sending. Tab and slash selection can be cancelled earlier.
+    if box:GetAttribute("stickyType") ~= route.kind then box:SetAttribute("stickyType", route.kind) end
+end
+
+local function headerChanged(box)
+    if box and (box == activeBox() or (box.HasFocus and box:HasFocus())) then remember(box) end
+end
+
+function ns.captureChatDraft()
+    local box = activeBox()
+    local route = destination(box)
+    if route then route.draft = box:GetText() end
+    return route
+end
+
+function ns.appendChatDraft(message, captured)
+    local box = activeBox()
+    local route = ns.captureChatDraft() or captured or lastChat or destination(LAST_ACTIVE_CHAT_EDIT_BOX)
+        or {kind=C.inGroup() and C.channel() or "SAY"}
+    -- A remembered group can disappear while the editor is closed. Resolve it before WoW resets the header.
+    if (route.kind == "PARTY" and not C.inGroup())
+        or (route.kind == "RAID" and not C.inRaid())
+        or (route.kind == "INSTANCE_CHAT" and not C.inInstanceGroup()) then
+        route = {kind=C.inGroup() and C.channel() or "SAY", draft=route.draft}
+    end
+    if ((route.kind == "WHISPER" or route.kind == "BN_WHISPER") and (not route.tellTarget or route.tellTarget == ""))
+        or (route.kind == "CHANNEL" and not route.channelTarget) then return false end
+    local draft = route.draft or ""
+    local text = draft .. (draft:find("%S$") and " " or "") .. message
+    if draft:match("^%s*/") or #text > 255 then
+        ns.print("Send or shorten your draft before adding this message.")
+        text = draft
+    end
+    if not box then
+        local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
+        if open then open("", route.frame) end
+        box = activeBox()
+    end
+    if not box or box.isGM or not box.SetAttribute then return false end
+    for _, key in ipairs({"channelTarget","tellTarget","clubId","streamId"}) do
+        if route[key] then box:SetAttribute(key, route[key]) end
+    end
+    box:SetAttribute("chatType", route.kind)
+    if box.UpdateHeader then box:UpdateHeader() elseif ChatEdit_UpdateHeader then ChatEdit_UpdateHeader(box) end
+    if box:GetAttribute("chatType") ~= route.kind then return false end
+    remember(box)
+    box:SetText(text)
+    if box.SetCursorPosition then box:SetCursorPosition(#text) end
+    if box.SetFocus then box:SetFocus() end
+    return true
+end
+
+-- Observe clicks without replacing the secure player frame's mouse handlers.
+local function hoveredManaBar()
+    local content = PlayerFrame and PlayerFrame.PlayerFrameContent
+    local main = content and content.PlayerFrameContentMain
+    local area = main and main.ManaBarArea
+    local bar = (area and area.ManaBar) or PlayerFrameManaBar or (PlayerFrame and PlayerFrame.manabar)
+    if not bar or not bar:IsVisible() or not bar:IsMouseOver() then return end
+    local focus = GetMouseFoci and GetMouseFoci()[1] or (GetMouseFocus and GetMouseFocus())
+    if focus and focus ~= bar and focus ~= PlayerFrame and focus ~= area and focus ~= main then return end
+    if UnitPowerType and UnitPowerType("player") ~= 0 then return end
+    return bar
+end
+
+local pressedBar, manaDraft
+ns.on("GLOBAL_MOUSE_DOWN", function(_, button)
+    pressedBar, manaDraft = nil, nil
+    if button ~= "LeftButton" or not ns.db.enabled or IsControlKeyDown() or IsShiftKeyDown() or IsAltKeyDown() then return end
+    pressedBar = hoveredManaBar()
+    if pressedBar then manaDraft = ns.captureChatDraft() end
+end)
+
+ns.on("GLOBAL_MOUSE_UP", function(_, button)
+    local bar, draft = pressedBar, manaDraft
+    pressedBar, manaDraft = nil, nil
+    if not bar or button ~= "LeftButton" or not ns.db.enabled or hoveredManaBar() ~= bar then return end
+    local power, maxPower = UnitPower or UnitMana, UnitPowerMax or UnitManaMax
+    if not power or not maxPower then return end
+    local current, maximum = power("player", 0), maxPower("player", 0)
+    if (issecretvalue and (issecretvalue(current) or issecretvalue(maximum))) or not current or not maximum or maximum <= 0 then
+        ns.print("Mana is unavailable right now.")
+        return
+    end
+    local percent = math.floor(current * 100 / maximum + 0.5)
+    if not ns.appendChatDraft(string.format("Wait, my mana is at %d%%.", percent), draft) then
+        ns.print("Could not open chat for the mana message.")
+    end
+end)
+
 local function cycle(box)
     if not ns.db or not ns.db.enabled or not box or box.isGM or not box.GetAttribute
         or not box.SetAttribute or not (box.UpdateHeader or ChatEdit_UpdateHeader)
@@ -91,11 +208,21 @@ local function cycle(box)
     end
     -- Reopening chat would replace the draft and move its cursor.
     box:SetAttribute("chatType", nextChat)
+    remember(box)
     if box.UpdateHeader then box:UpdateHeader() else ChatEdit_UpdateHeader(box) end
     return true
 end
 
 ns.on("PLAYER_LOGIN", function()
+    if hooksecurefunc then
+        if ChatEdit_UpdateHeader then hooksecurefunc("ChatEdit_UpdateHeader", headerChanged) end
+        for i = 1, NUM_CHAT_WINDOWS or 10 do
+            local name = "ChatFrame" .. i
+            local box = _G[name] and _G[name].editBox or _G[name .. "EditBox"]
+            if box and box.UpdateHeader then hooksecurefunc(box, "UpdateHeader", headerChanged) end
+            if box and box.HookScript then box:HookScript("OnEditFocusGained", remember) end
+        end
+    end
     local previous = ChatEdit_CustomTabPressed
     ChatEdit_CustomTabPressed = function(box)
         if previous and previous(box) then return true end
