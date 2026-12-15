@@ -159,6 +159,27 @@ def test_choosing_another_quest_yourself_pauses_the_pin_for_ten_seconds():
     assert g.eval("SUPER") == 100
 
 
+def test_active_waypoint_does_not_trigger_a_quest_pause_or_get_replaced():
+    g = following()
+    g.run("""
+        SUPER=nil
+        HAS_WAYPOINT=true
+        function C_SuperTrack.IsSuperTrackingUserWaypoint() return HAS_WAYPOINT end
+    """)
+    g.advance(20)
+    assert g.eval("NS.pauseCounts.pin")==0 and g.super_log()==[100]
+    g.run("HAS_WAYPOINT=false")
+    g.advance(5)
+    assert g.eval("SUPER")==100 and g.eval("NS.pauseCounts.pin")==0
+
+
+def test_missing_highlight_is_not_a_different_quest():
+    g = following()
+    g.run("SUPER=0")
+    g.advance(5)
+    assert g.eval("SUPER")==100 and g.eval("NS.pauseCounts.pin")==0
+
+
 def test_resume_ends_a_pin_pause_early():
     g = following()
     g.run("SUPER = 200")

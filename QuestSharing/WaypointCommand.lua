@@ -71,13 +71,24 @@ local function sharePin(box)
 end
 
 function ns.shareQuestPin(point, prefix, captured)
-    if not C.setWaypoint(point.map, point.x / 100, point.y / 100) then
-        ns.print("The game could not place this quest pin.")
-        return
+    local link
+    if C.setWaypoint(point.map, point.x / 100, point.y / 100) then
+        link = U.call(C_Map.GetUserWaypointHyperlink)
+    else
+        ns.print("WoW could not place the world-map pin. The location is still available in chat.")
     end
-    local link = U.call(C_Map.GetUserWaypointHyperlink)
-    if not link or link == "" or not ns.appendChatDraft(prefix .. link, captured) then
-        ns.print("Pin placed, but the chat draft could not be prepared.")
+    if not link or link == "" then
+        -- Drafts still work when map placement is paused. Questie uses percentages,
+        -- whereas worldmap links store hundredths of a percent.
+        link = string.format("|cffffff00|Hworldmap:%d:%d:%d|h[%s]|h|r", point.map,
+            math.floor(point.x * 100 + 0.5), math.floor(point.y * 100 + 0.5),
+            MAP_PIN_HYPERLINK or "Map Pin Location")
+    end
+    -- Hidden chat immediately closes an editor opened by the game.
+    local chat = ns.chatVisibility
+    if chat and chat.isHidden and chat.isHidden() then chat.show() end
+    if not ns.appendChatDraft(prefix .. link, captured) then
+        ns.print("Could not open chat for the quest pin.")
     end
 end
 

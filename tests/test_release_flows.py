@@ -658,6 +658,68 @@ def quest_pin_setup():
     """
 
 
+def test_closed_solo_pin_survives_native_chat_update(style):
+    from test_menu import row
+    with installed(style, quest_pin_setup(), saved="panelSolo=true") as g:
+        g.slash("panel on")
+        g.advance(2)
+        g.eval("function(r) PIN_ROW=r end")(row(g,"Wolves Among Us"))
+        g.run("""
+            local b=ChatFrame1EditBox
+            local queued
+            ChatFrameUtil = {OpenChat=function(text)
+                ACTIVE_BOX=b
+                queued=text
+                return b
+            end}
+            local calls=0
+            local set=C_Map.SetUserWaypoint
+            C_Map.SetUserWaypoint=function(point) calls=calls+1; set(point) end
+            C_Map.GetUserWaypointHyperlink=nil
+            PRINTED,SENT,PUSHED={},{},{}
+            for i,coords in ipairs({"4892:4161","4010:8020","4817:4294","4817:4294"}) do
+                local button=PIN_ROW.pin
+                button.scripts.OnMouseDown(button,"LeftButton")
+                button.scripts.OnClick(button,"LeftButton")
+                local menu,lines=NS._questMenu()
+                lines[i].scripts.OnClick(lines[i],"LeftButton")
+                -- OpenChat queues non-nil text for the editor's next OnUpdate.
+                if queued then b:SetText(queued) end
+                assert(ACTIVE_BOX==b and b:GetText()~="", "empty pin after native update")
+                assert(calls==i and WAYPOINT and WAYPOINT.map==1429,"missing solo world-map pin")
+                local xy=string.format("%d:%d",math.floor(WAYPOINT.x*10000+.5),math.floor(WAYPOINT.y*10000+.5))
+                assert(xy==coords and b:GetText():find("|Hworldmap:1429:"..xy.."|h",1,true),b:GetText())
+                assert(b:GetAttribute("chatType")=="SAY" and #b:GetText()<=255)
+                closeInput()
+            end
+            assert(calls==4 and #SENT==0 and #PUSHED==0 and #PRINTED==0)
+        """)
+
+
+def test_solo_pin_reopens_hidden_chat_and_uses_native_link(style):
+    from test_menu import row
+    with installed(style, quest_pin_setup()+"""
+        ChatFrame1=CreateFrame("Frame","ChatFrame1",UIParent)
+        function ChatFrame1:GetCenter() return 140,155 end
+        function C_Map.GetUserWaypointHyperlink()
+            assert(WAYPOINT.map==1429 and math.abs(WAYPOINT.x-.4892)<1e-7)
+            return "|Hworldmap:1429:4892:4161|h[Native Pin]|h"
+        end
+    """,saved="panelSolo=true") as g:
+        g.slash("panel on")
+        g.advance(2)
+        g.eval("function(r) PIN_ROW=r end")(row(g,"Wolves Among Us"))
+        g.run("""
+            SENT={}
+            NS.chatVisibility.toggle()
+            assert(NS.chatVisibility.isHidden())
+            PIN_ROW.pin.scripts.OnClick(PIN_ROW.pin,"LeftButton")
+            NS.questMenuPick(1)
+            assert(not NS.chatVisibility.isHidden(), "chat still hidden")
+            assert(ACTIVE_BOX:GetText():find("[Native Pin]",1,true) and #SENT==0)
+        """)
+
+
 def test_solo_quest_pin_after_group_exit(style):
     from test_menu import row
     with installed(style, quest_pin_setup(), saved="panelSolo=true") as g:
@@ -683,6 +745,48 @@ def test_solo_quest_pin_after_group_exit(style):
             g.leave_party()
             g.advance(2)
             pick("GUILD" if kind=="GUILD" else "SAY")
+
+
+def test_pin_draft_survives_paused_waypoints_and_tracking(style):
+    from test_menu import row
+    with installed(style, quest_pin_setup()) as g:
+        g.slash("auto off")
+        g.join_party(["Anna"])
+        g.set_dist(q100=400,q101=900,q102=2500,q200=10000)
+        g.slash("near on")
+        g.slash("panel on")
+        g.advance(12)
+        g.eval("function(r) PIN_ROW=r end")(row(g,"Wolves Among Us"))
+        g.run("""
+            PRINTED,SENT={},{}
+            NS.blockedFeatures.waypoint=true
+            local count=0
+            function C_Map.SetUserWaypoint(p)
+                count=count+1
+                WAYPOINT=p
+                SUPER=nil
+            end
+            if C_SuperTrack then
+                function C_SuperTrack.IsSuperTrackingUserWaypoint() return WAYPOINT~=nil and not SUPER end
+            end
+            local function pick()
+                local b=PIN_ROW.pin
+                b.scripts.OnClick(b,"LeftButton")
+                NS.questMenuPick(1)
+                assert(ACTIVE_BOX and ACTIVE_BOX:GetText():find("|Hworldmap:1429"), "missing chat draft")
+                assert(ACTIVE_BOX:GetAttribute("chatType")=="PARTY" and #SENT==0)
+                closeInput()
+            end
+            pick()
+            assert(count==0 and NS.blockedFeatures.waypoint)
+            NS.blockedFeatures.waypoint=nil
+            C_Map.GetUserWaypointHyperlink=nil
+            pick()
+            assert(count==1 and WAYPOINT.map==1429)
+        """)
+        g.advance(16)
+        assert g.eval("NS.pauseCounts.pin==0 and #SENT==0")
+        if style=="modern": assert g.eval("SUPER==nil")
 
 
 def test_party_quest_pin_menu(style):

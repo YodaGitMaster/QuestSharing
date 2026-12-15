@@ -180,9 +180,15 @@ evaluatePin = function(entries, force)
     local now = GetTime()
     if now < state.pinPausedUntil then return end
     local cur = C_SuperTrack.GetSuperTrackedQuestID() or 0
+    -- A user waypoint can take over the arrow without selecting a different quest.
+    if (C_SuperTrack.IsSuperTrackingUserWaypoint and C_SuperTrack.IsSuperTrackingUserWaypoint())
+        or (cur == 0 and C_SuperTrack.IsSuperTrackingAnything and C_SuperTrack.IsSuperTrackingAnything()) then
+        state.pinned, state.pinSeen = nil, nil
+        return
+    end
     if state.pinned and cur ~= state.pinned then
-        if now - state.lastAccept < 10 then
-            state.pinned = nil                                    -- the game pins a quest you just accepted: that is fine
+        if cur == 0 or now - state.lastAccept < 10 then
+            state.pinned = nil
         else
             state.pinPausedUntil, state.pinned, state.pinSeen = now + PAUSE(), nil, nil
             ns.notePause("pin")

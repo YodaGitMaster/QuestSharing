@@ -283,7 +283,7 @@ local function buildRow(f, i)
         local captured = row.pin.captured
         row.pin.captured = nil
         if row.entry then ns.openQuestPins(row.entry, captured) end
-    end, "Add a quest pin to your last chat. Press Enter to send.")
+    end, "Place a world-map pin and add its link to chat. Press Enter to send.")
     -- Some clients deactivate chat before dispatching the button's mouse-down.
     row.pin:HookScript("OnEnter", function(self) self.hoverChat = ns.captureChatDraft() end)
     row.pin:HookScript("OnLeave", function(self) self.hoverChat, self.captured = nil, nil end)

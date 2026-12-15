@@ -541,6 +541,8 @@ flowchart LR
     RowPin[Panel.lua Pin] --> Choices[Menu.lua openQuestPins]
     Choices --> Coords[Questie.lua starter, targets, turnIn]
     Choices --> SendPin[WaypointCommand.lua shareQuestPin]
+    SendPin --> Personal
+    SendPin --> Reveal[ChatVisibility.lua show if hidden]
     Slash["/nav or /qs nav or local /qs way"] --> CMD[WaypointCommand.lua]
     CMD --> Lookup[C_Map.GetMapChildrenInfo and TravelData.lua]
     Lookup --> Pin[Compat.lua setWaypoint]
@@ -551,7 +553,8 @@ flowchart LR
 ```mermaid
 flowchart LR
     Mana[Player mana bar click] --> Read[ChatCycle.lua hoveredManaBar and UnitPower] --> Draft
-    SendPin --> Draft[ChatCycle.lua appendChatDraft] --> Editor[Native chat input]
+    AutoPin[Track.lua evaluatePin] --> FocusCheck[C_SuperTrack user waypoint or active destination]
+    SendPin -->|Native link or coordinate fallback| Draft[ChatCycle.lua appendChatDraft] --> Editor[Native chat input]
     Tab[ChatEdit_CustomTabPressed] --> Cycle[ChatCycle.lua]
     Cycle --> Sticky[stickyType and session destination] --> Draft
     Cycle --> Dest[destinations]
@@ -568,6 +571,18 @@ flowchart LR
 ```
 
 ## Sequence diagrams
+
+```mermaid
+sequenceDiagram
+    Track.lua->>C_SuperTrack: Read quest ID and active destination
+    alt Personal waypoint or another non-quest destination
+        Track.lua->>Track.lua: Leave the arrow alone
+    else Different quest selected
+        Track.lua->>Track.lua: Respect manual pause
+    else No destination
+        Track.lua->>Track.lua: Evaluate nearest quest normally
+    end
+```
 
 ```mermaid
 sequenceDiagram
@@ -604,7 +619,13 @@ sequenceDiagram
     Panel.lua->>Menu.lua: openQuestPins for current row
     Menu.lua->>Questie.lua: Resolve pickup, objectives and turn-in
     Menu.lua->>WaypointCommand.lua: Selected point and sentence
-    WaypointCommand.lua->>Compat.lua: setWaypoint
+    WaypointCommand.lua->>Compat.lua: setWaypoint for solo and grouped players
+    opt No native link
+        WaypointCommand.lua->>WaypointCommand.lua: Format worldmap link from point
+    end
+    opt Chat hidden
+        WaypointCommand.lua->>ChatVisibility.lua: show
+    end
     WaypointCommand.lua->>ChatCycle.lua: appendChatDraft with captured chat and draft
     ChatCycle.lua->>ChatCycle.lua: Resolve unavailable group to Say when solo
     ChatCycle.lua->>WoW: Restore destination and editable text

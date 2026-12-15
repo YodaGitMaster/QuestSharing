@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.4.54
+
+- Quest pins can still open a chat draft when waypoint placement is paused or the game supplies no link.
+- Automatic quest tracking now respects personal waypoints and resumes after they clear, without treating an empty quest selection as a manual switch.
+
+- Pin places a personal world-map waypoint and adds the location link to your selected chat, solo or grouped. Hidden chat reopens. Press Enter to send.
+- Fixed a timing issue that could clear a new draft on the next frame when chat was closed.
+
 ## 0.4.53
 
 - Quest pins now open an editable draft, including when solo with chat closed. Press Enter to send. An unavailable group chat falls back to Say when solo.

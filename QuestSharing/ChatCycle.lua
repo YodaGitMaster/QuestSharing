@@ -126,8 +126,12 @@ function ns.appendChatDraft(message, captured)
         text = draft
     end
     if not box then
-        local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
-        if open then open("", route.frame) end
+        -- OpenChat queues even an empty string for the next frame, overwriting SetText below.
+        if ChatFrameUtil and ChatFrameUtil.OpenChat then
+            ChatFrameUtil.OpenChat(nil, route.frame)
+        elseif ChatFrame_OpenChat then
+            ChatFrame_OpenChat(text, route.frame)
+        end
         box = activeBox()
     end
     if not box or box.isGM or not box.SetAttribute then return false end
