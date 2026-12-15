@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.51)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.52)
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -12,6 +12,7 @@ A World of Warcraft addon for playing quests together.
 3. **Group up.** Your quests of this area are offered to the newcomers (once each), and the
    **Party quests** window shows your nearest quests with a check or an X for every member. **Left click** a quest to
    offer it, **right click** to open its menu: tell the party your progress or choose **Ask in chat to do this quest** directly below it.
+   Click **Pin** beside a quest, then **Pick up**, an **Objective**, or **Turn in** to send a sentence and clickable map pin to the active chat. With chat closed, it goes to your group. Questie supplies the locations. Grey choices have no usable coordinates.
 4. **Talk with one key:** hold it, point at *Hello*, *Team up?* ("Doing [your quest] here - anyone want to group up?"
    in /s), *What I need*... and let go. Each message's channel is yours to choose in the settings.
 
@@ -557,7 +558,21 @@ draft is kept and the invitation is appended only if it fits; changing channels 
 first. Completed/abandoned quests cannot be advertised. Generated invitations fit the 255-byte chat limit; unusually
 long quest links fall back to a shortened plain title. This works without a party or Questie.
 
+## Switching chat channels
+
+With chat open, press **Tab** to cycle forward or **Shift+Tab** to go back. Your draft and cursor stay in place. Check the destination in the chat header before pressing Enter. The cycle includes Say, available group and guild chats, Yell and joined numbered channels. Whispers and slash commands keep their usual Tab behavior.
+
+Open **Settings > Chat Visibility > Tab channels** and click any destination to include or skip it. Joined channels are remembered by name when their numbers change. All destinations start enabled.
+
+- **Shift + scroll up/down** jumps to the oldest/newest message in the window.
+- **Left/right arrows** move the cursor without Alt while typing.
+- **Ctrl + left-click** message text with the input closed, then **Cmd+C** (Mac) or **Ctrl+C** (Windows) to copy the selected text. Escape closes the copy window. No message history is saved.
+
+Each shortcut has its own switch under **Chat Visibility**.
+
 ## Chat Visibility
+
+The chat window uses QuestSharing’s textured panel, a red underline on the active tab and a channel-colored strip beside the message draft. Disable the Chat Visibility addon to keep the original artwork while retaining Tab cycling.
 
 Click the small **<** beside chat to hide the messages and input. Click **>** at the left edge of the screen to bring it back. The minimap button, **Settings > Chat Visibility**, and `/qs hidechat` also toggle chat for the session.
 
@@ -565,7 +580,7 @@ Click the small **<** beside chat to hide the messages and input. Click **>** at
 
 Both tools have their own minimap button and Settings page. Zone Suggestions uses the compass icon. They read the installed Forever edition of QuestieDB.
 
-- **Dungeon Quests** (`/qs dungeonpickups`) lists pickups across dungeons in your current city or zone, including known prerequisites. Search by quest, dungeon, zone or quest giver. Filter current-zone pickups by status. **Where to go** lists places with pickups you can take now. Click a quest to pin its starter. The minimap button shows a gold ! and shakes when a local pickup becomes available. Open Dungeon Quests once per session or enable **Watch for pickups from login**. Arrival messages and a short sound are optional. Coverage depends on database records with usable locations and dungeon associations.
+- **Dungeon Quests** (`/qs dungeonpickups`) lists pickups across dungeons in your current city or zone, including known prerequisites. **Where to go** lists places with pickups you can take now. Click a quest to pin its starter. The minimap button shows a gold ! and shakes when a local pickup becomes available. Open Dungeon Quests once per session or enable **Watch for pickups from login**. Arrival messages and a short sound are optional. Coverage depends on database records with usable locations and dungeon associations.
 - **Auto Buffs** is a separate `QuestSharing_AutoBuffs` tool. After enabling it, select a friendly player to see learned heals, buffs and support spells you can click. Class profiles put a preferred buff first. The bar retains its prepared order in combat, so spells always act on the current friendly target. **Choose buffs** opens the class profile picker. Turn off **Show friendly spell bar** to use the single prepared buff button.
 
 - **Zone Suggestions** (`/qs zonesuggestions`) ranks pickup zones by estimated quest XP plus required mob XP. Click a zone for its quests and click a quest to pin its pickup. **Quest filters** has an **Include item-drop quests** checkbox to include or exclude quests requiring mob-dropped items. Direct kill quests and objectives with an object source stay eligible when it is off; completed drop objectives need no additional drops. You can also change maximum estimated kills for item drops, required kills and travel minutes, and whether to exclude unknown drop rates or kill counts. Quests with unknown reward XP are always excluded; known zero XP remains valid. A filtered-out prerequisite also removes dependent quests unless another prerequisite path is met. Shared kills in the same zone and prerequisite stage count once. Travel is a straight-line walking estimate. XP uses known quest rewards, mob levels, current character level and available objectives, with no rested, group, route or bonus assumptions. Unavailable data is flagged as partial.
@@ -576,7 +591,7 @@ Both tools have their own minimap button and Settings page. Zone Suggestions use
 ## Install
 
 The addon ZIP includes the core and 15 optional tools. When upgrading, remove the retired `QuestSharing_ActionBars` folder from `Interface/AddOns`. To keep the Party quests window visible during fights, enable **Keep the Party quests window open during combat** on the **Party** settings page.
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.51), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.52), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the
@@ -670,7 +685,8 @@ in the game's AddOns list, **Quest Sharing: &lt;tool&gt;**, and you load only wh
 | `/qs settings` | open the settings window |
 | `/qs tools` | open the in-game tool and feature switches |
 | `/qs map` | the world map switches and where they are in the settings |
-| `/way The Barrens 49.0 94.9` | set a waypoint at zone coordinates and open that zone on your map to see it; use `/qs way` if another addon owns `/way` |
+| `/nav 42.15, 31,50` | Place a current-zone pin and send its clickable link to the selected chat. Also accepts `/nav The Barrens 49.0 94.9` or `/qs nav` if the alias is taken. |
+| `/qs way The Barrens 49.0 94.9` | Place a local pin without sharing. |
 | `/qs adventure [quest ID or exact title]` | preview a role-play invitation for an unfinished quest, then prepare it in any chosen chat |
 | `/qs friends` | (beta) add everybody in your party to your friends list now |
 | `/qs friends on\|off` | (beta) do it automatically when a party forms or someone joins (default off) |
