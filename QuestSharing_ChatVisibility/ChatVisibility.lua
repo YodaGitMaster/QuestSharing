@@ -91,6 +91,8 @@ function chat.show()
 end
 
 function chat.enabledChanged()
+    chat.syncStyle()
+    chat.syncTools()
     if not ns.db.enabled then chat.show() end
     syncButton()
 end
@@ -105,6 +107,7 @@ function chat.toggle()
     local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or UIParent:GetEffectiveScale()
     edgeY = y and y * scale / UIParent:GetEffectiveScale() or nil
     hidden = true
+    chat.syncTools()
     hideChat()
     syncButton()
     ns.optionalUI.hideTip()
@@ -115,12 +118,16 @@ for _, event in ipairs({"PLAYER_ENTERING_WORLD", "UPDATE_CHAT_WINDOWS"}) do
     ns.on(event, function()
         ns.after(0, function()
             if hidden then hideChat() end
+            chat.syncStyle()
+            chat.syncTools()
             syncButton()
         end)
     end)
 end
 
 ns.on("PLAYER_LOGIN", function()
+    chat.syncStyle()
+    chat.syncTools()
     if not hooksecurefunc then return end
     if ChatFrameUtil and ChatFrameUtil.ActivateChat then
         hooksecurefunc(ChatFrameUtil, "ActivateChat", function(box) if hidden then hideInput(box) end end)

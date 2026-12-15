@@ -1,5 +1,7 @@
 # State
-Last updated: 2026-12-07
+Last updated: 2026-12-15
+
+- Prepared 0.4.52 with quest pins, /nav, minimap shortcuts and chat tools. 76 focused checks passed. Verify native WoW behavior.
 
 ## Friendly spell bar, dungeon alerts and chat input — 2026-12-07
 - Local 0.4.50 adds learned friendly-target support spell icons and class priority. The secure bar uses current friendly living target and keeps its prepared order during combat. Coverage is curated and native casts remain unverified.

@@ -1,8 +1,10 @@
 ## Interface: 16001
 ## Title: Quest Sharing: Chat Visibility
-## Notes: Hide and show the chat windows.
+## Notes: Style, hide and show the chat windows.
 ## Author: YodaGitMaster
-## Version: 0.4.51
+## Version: 0.4.52
 ## Dependencies: QuestSharing
 
 ChatVisibility.lua
+ChatStyle.lua
+ChatTools.lua

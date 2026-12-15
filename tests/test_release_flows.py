@@ -250,6 +250,143 @@ def test_quest_ping_retirement_keeps_markers_and_other_ring_slots(style):
         """)
 
 
+def test_chat_picker_uses_channel_names_and_handles_empty_cycle(style):
+    with installed(style, """
+        TRADE_ID=2
+        function GetChannelList() return TRADE_ID,"Trade",false end
+    """) as g:
+        g.run("""
+            for i,row in ipairs(NS.settingRows) do
+                if row.toggleOption then NS.settingsClick(i,"LeftButton") end
+            end
+            local picker=assert(QuestSharingFilterChoices)
+            local function toggle(key)
+                for _,b in ipairs(picker.children) do
+                    if b.option and b.option.value==key then
+                        b.scripts.OnClick(b)
+                        assert(picker:IsShown())
+                        return
+                    end
+                end
+                error("Missing "..key)
+            end
+            toggle("channel:Trade")
+            TRADE_ID=4
+            local b=CreateFrame("EditBox")
+            b:SetAttribute("chatType","YELL")
+            b:SetText("draft")
+            function b:UpdateHeader() end
+            assert(ChatEdit_CustomTabPressed(b) and b:GetAttribute("chatType")=="SAY")
+            toggle("YELL"); toggle("SAY")
+            assert(not ChatEdit_CustomTabPressed(b) and b:GetText()=="draft")
+            toggle("channel:Trade")
+            assert(ChatEdit_CustomTabPressed(b) and b:GetAttribute("channelTarget")==4)
+            NS.resetSettings()
+            assert(not NS.db.chatTabSkip)
+        """)
+
+
+def test_chat_shortcuts_restore_and_copy_only_clicked_text(style):
+    with installed(style, """
+        ChatFrame1=CreateFrame("Frame","ChatFrame1",UIParent)
+        function ChatFrame1:IsMouseOver() return true end
+        function ChatFrame1:GetEffectiveScale() return 2 end
+        function ChatFrame1:ScrollToTop() self.pos="top" end
+        function ChatFrame1:ScrollToBottom() self.pos="bottom" end
+        local line=ChatFrame1:CreateFontString()
+        function line:GetTop() return 275 end
+        function line:GetBottom() return 260 end
+        function line:GetAlpha() return 1 end
+        line:SetText("|cff123456Bob|r: |Hitem:123|h[Flower]|h hello")
+        ChatFrame1.visibleLines={line}
+        function ChatFrame1:GetRegions() return line end
+        ChatFrame1EditBox=CreateFrame("EditBox","ChatFrame1EditBox",UIParent)
+        ChatFrame1EditBox.alt=true
+        function ChatFrame1EditBox:GetAltArrowKeyMode() return self.alt end
+        function ChatFrame1EditBox:SetAltArrowKeyMode(v) self.alt=v end
+    """) as g:
+        g.advance(1)
+        g.run("""
+            local f=ChatFrame1
+            assert(not ChatFrame1EditBox.alt and #f.posthooks.OnMouseWheel==1)
+            local wheel=f.posthooks.OnMouseWheel[1]
+            wheel(f,1); assert(not f.pos)
+            SHIFT=true; wheel(f,1); assert(f.pos=="top")
+            wheel(f,-1); assert(f.pos=="bottom")
+            NS.setSetting("chatFastScroll",false)
+            wheel(f,1); assert(f.pos=="bottom")
+            NS.setSetting("chatArrows",false); assert(ChatFrame1EditBox.alt)
+            NS.setSetting("chatArrows",true); assert(not ChatFrame1EditBox.alt)
+            SHIFT=false; CTRL=true
+            ACTIVE_BOX=ChatFrame1EditBox
+            ACTIVE_BOX:SetText("private draft")
+        """)
+        g.fire("GLOBAL_MOUSE_DOWN","LeftButton")
+        g.run('assert(not QuestSharingChatCopy and ACTIVE_BOX:GetText()=="private draft"); ACTIVE_BOX=nil')
+        for fallback in (False, True):
+            if fallback:
+                g.run('ChatFrame1.visibleLines=nil')
+            g.fire("GLOBAL_MOUSE_DOWN","LeftButton")
+            g.run("""
+                assert(QuestSharingChatCopy:IsShown())
+                for _,c in ipairs(QuestSharingChatCopy.children) do if c.kind=="EditBox" then COPY_EDIT=c end end
+                assert(COPY_EDIT:GetText()=="Bob: [Flower] hello")
+                COPY_EDIT.scripts.OnEscapePressed()
+                assert(not QuestSharingChatCopy:IsShown())
+            """)
+        g.run('NS.setSetting("enabled",false); assert(ChatFrame1EditBox.alt)')
+        g.fire("GLOBAL_MOUSE_DOWN","LeftButton")
+        g.run("assert(not QuestSharingChatCopy:IsShown())")
+
+
+def test_chat_style_tracks_native_windows_and_restores_art(style):
+    with installed(style, """
+        ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
+        ChatFrame1Tab = CreateFrame("Button", "ChatFrame1Tab", UIParent)
+        ChatFrame1EditBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
+        function ChatFrame1EditBox:UpdateHeader() end
+        function ChatFrame1EditBox:SetAttribute(k,v)
+            self[k]=v
+            for _, hook in ipairs(self.posthooks and self.posthooks.OnAttributeChanged or {}) do hook(self,k,v) end
+        end
+        function ChatFrame1EditBox:GetAttribute(k) return self[k] end
+        ChatFrame1EditBox:SetAttribute("chatType","SAY")
+        ChatFrame1EditBox:SetText("keep this draft")
+        function art(owner)
+            local t=owner:CreateTexture()
+            function t:GetTexture() return self.texture end
+            t:SetTexture("native")
+            return t
+        end
+        ChatFrame1Background=art(ChatFrame1)
+        ChatFrame1TabSelectedMiddle=art(ChatFrame1Tab)
+        ChatFrame1EditBoxMid=art(ChatFrame1EditBox)
+        ChatTypeInfo={CHANNEL4={r=.3,g=.7,b=.8}}
+    """) as g:
+        g.advance(1)
+        g.run("""
+            local history, tab, input = ChatFrame1.children[2], ChatFrame1Tab.children[2], ChatFrame1EditBox.children[2]
+            assert(history.stone.tile.texture:find("ThemeGrain"))
+            assert(tab.edge:IsShown())
+            ChatFrame1.posthooks.OnHide[1](); assert(not tab.edge:IsShown())
+            ChatFrame1.posthooks.OnShow[1](); assert(tab.edge:IsShown())
+            assert(not ChatFrame1Background.texture and not ChatFrame1TabSelectedMiddle.texture and not ChatFrame1EditBoxMid.texture)
+            local b=ChatFrame1EditBox
+            assert(ChatEdit_CustomTabPressed(b) and b.chatType=="YELL" and input.marker.vertex[2]==.25)
+            b:SetAttribute("channelTarget",4); b:SetAttribute("chatType","CHANNEL")
+            assert(input.marker.vertex[2]==.7 and b:GetText()=="keep this draft")
+            NS.setSetting("enabled",false)
+            assert(not history:IsShown() and not tab:IsShown() and not input:IsShown())
+            assert(ChatFrame1Background.texture=="native" and ChatFrame1TabSelectedMiddle.texture=="native" and ChatFrame1EditBoxMid.texture=="native")
+            NS.setSetting("enabled",true)
+            assert(history:IsShown() and not ChatFrame1Background.texture and #b.children==2)
+            ChatFrame3=CreateFrame("Frame","ChatFrame3",UIParent)
+        """)
+        g.fire("UPDATE_CHAT_WINDOWS")
+        g.advance(1)
+        g.run("assert(ChatFrame3.children[1].stone and #ChatFrame1.children==2)")
+
+
 def test_chat_visibility_toggle_keeps_untoggled_windows_closed(style):
     pre = """
         ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
@@ -273,7 +410,7 @@ def test_chat_visibility_toggle_keeps_untoggled_windows_closed(style):
             assert(not ChatFrame1:IsShown() and not ChatFrame1Tab:IsShown() and not GeneralDockManager:IsShown())
             assert(not ChatFrame1EditBox:IsShown() and not ChatFrame2.editBox:IsShown())
             ChatFrame1EditBox:Show()
-            ChatFrame1EditBox.posthooks.OnShow[1](ChatFrame1EditBox)
+            for _, hook in ipairs(ChatFrame1EditBox.posthooks.OnShow) do hook(ChatFrame1EditBox) end
             assert(not ChatFrame1EditBox:IsShown())
             SlashCmdList.QUESTSHARING("hidechat")
             assert(ChatFrame1:IsShown() and ChatFrame1Tab:IsShown() and GeneralDockManager:IsShown())
@@ -399,26 +536,111 @@ WAY_MAPS = """
 """
 
 
+def test_party_quest_pin_menu(style):
+    from test_menu import QUESTIE_12, row
+    with installed(style, QUESTIE_12 + """
+        LibQuestieDB = {Support={Get=function(name)
+            if name=="ZoneDB" then return {private={areaIdToUiMapId={[12]=1429}}} end
+        end}}
+        QUESTIE_QUESTS[100].objectives = {{{6},{823}}}
+        QUESTIE_QUESTS[100].finishedBy = {{823}}
+        function C_Map.GetUserWaypointHyperlink()
+            return "|Hworldmap:" .. WAYPOINT.map .. ":pin|h[Map Pin]|h"
+        end
+    """) as g:
+        g.join_party(["Anna"])
+        g.advance(3)
+        g.slash("panel on")
+        g.advance(1)
+        g.eval("function(r) PIN_ROW = r end")(row(g, "Wolves Among Us"))
+        g.run("""
+            SENT = {}
+            local function pick(i)
+                local b = PIN_ROW.pin
+                b.scripts.OnClick(b, "LeftButton")
+                local menu, lines = NS._questMenu()
+                assert(menu:IsShown() and menu.entry.questID == 100)
+                assert(#SENT == i-1)
+                lines[i].scripts.OnClick(lines[i], "LeftButton")
+            end
+            pick(1)
+            assert(#SENT==1 and SENT[1].channel=="PARTY" and SENT[1].msg:find("pick up"))
+            assert(math.abs(WAYPOINT.x-.4892)<1e-7)
+            ACTIVE_BOX = {GetAttribute=function(_,key) if key=="chatType" then return "GUILD" end end}
+            pick(2)
+            assert(SENT[2].channel=="GUILD" and SENT[2].msg:find("Kobold Vermin"))
+            assert(math.abs(WAYPOINT.y-.802)<1e-7)
+            pick(3)
+            assert(SENT[3].msg:find("Deputy Willem"))
+            pick(4)
+            assert(SENT[4].msg:find("turn in") and math.abs(WAYPOINT.x-.4817)<1e-7)
+            for _, sent in ipairs(SENT) do
+                assert(sent.msg:find("Wolves Among Us") and sent.msg:find("|Hworldmap:1429") and #sent.msg<=255)
+            end
+            QUESTIE_NPCS[197].spawns = {[12]={{-1,-1}}}
+            local previous = WAYPOINT
+            NS.openQuestPins(PIN_ROW.entry)
+            NS.questMenuPick(1)
+            assert(#SENT==4 and WAYPOINT==previous)
+        """)
+
+
+def test_nav_shares_only_to_selected_destination(style):
+    with installed(style, WAY_MAPS + '\nSLASH_PATHFINDER1 = "/way"') as g:
+        g.run("""
+            assert(SLASH_PATHFINDER1 == "/way" and SLASH_QUESTSHARINGNAV1 == "/nav")
+            MAP_ID = 1413
+            local box = {chatType="PARTY", GetAttribute=function(self,k) return self[k] end}
+            local link = "|Hworldmap:1413:4215:3150|h[Map Pin]|h"
+            function C_Map.GetUserWaypointHyperlink()
+                assert(WAYPOINT.map == 1413 and math.abs(WAYPOINT.x-.4215)<1e-8 and WAYPOINT.y==.315)
+                return link
+            end
+            SENT = {}
+            local nav = SlashCmdList.QUESTSHARINGNAV
+            nav("42.15, 31,50", box)
+            assert(#SENT==1 and SENT[1].msg==link and SENT[1].channel=="PARTY")
+            box.chatType, box.channelTarget = "CHANNEL", "Trade"
+            function box:GetChannelTarget() return 4 end
+            SlashCmdList.QUESTSHARING("nav 42,15 31.50", box)
+            assert(#SENT==2 and SENT[2].channel=="CHANNEL" and SENT[2].target==4)
+            box.chatType, box.tellTarget = "WHISPER", "Player-Realm"
+            nav("42.15,31.50", box)
+            assert(#SENT==3 and SENT[3].target=="Player-Realm")
+            box.tellTarget = nil
+            nav("42.15, 31,50", box)
+            nav("42.15, 31,50")
+            box.chatType = "GUILD"
+            nav("101, 30", box)
+            BLOCK_MAP = 1413
+            nav("42.15, 31,50", box)
+            BLOCK_MAP = nil
+            C_Map.GetUserWaypointHyperlink = nil
+            nav("00.00, 00,00", box)
+            assert(#SENT==3 and WAYPOINT.x==0 and WAYPOINT.y==0)
+        """)
+
+
 def test_waypoint_alias_pins_named_zones_and_preserves_pin_for_invalid_input(style):
     with installed(style, WAY_MAPS) as g:
         g.run('''
-            assert(SLASH_QUESTSHARINGWAY1 == "/way")
-            SlashCmdList.QUESTSHARINGWAY("The Barrens 49.0 94.9")
+            assert(SLASH_QUESTSHARINGNAV1 == "/nav")
+            SlashCmdList.QUESTSHARINGNAV("The Barrens 49.0 94.9")
             assert(WAYPOINT.map == 1413 and WAYPOINT.x == .49 and math.abs(WAYPOINT.y - .949) < 1e-9)
             local previous = WAYPOINT
             for _, input in ipairs({"The Barrens 101 40", "The Barrens -1 40", "The Barrens 49.",
                 "Imaginary Zone 40 50", "The Barrens 20 94..9"}) do
-                SlashCmdList.QUESTSHARINGWAY(input)
+                SlashCmdList.QUESTSHARINGNAV(input)
                 assert(WAYPOINT == previous, input)
             end
             BLOCK_MAP = 9999
-            SlashCmdList.QUESTSHARINGWAY("New Forever Zone 40 50")
+            SlashCmdList.QUESTSHARINGNAV("New Forever Zone 40 50")
             assert(WAYPOINT == previous)
             BLOCK_MAP = nil
             DUPLICATE = true
-            SlashCmdList.QUESTSHARINGWAY("The Barrens 40 50")
+            SlashCmdList.QUESTSHARINGNAV("The Barrens 40 50")
             assert(WAYPOINT == previous)
-            SlashCmdList.QUESTSHARINGWAY("9413 0 100")
+            SlashCmdList.QUESTSHARINGNAV("9413 0 100")
             assert(WAYPOINT.map == 9413 and WAYPOINT.x == 0 and WAYPOINT.y == 1)
         ''')
         g.slash("way NEW FOREVER ZONE 12.5 75")
@@ -426,12 +648,114 @@ def test_waypoint_alias_pins_named_zones_and_preserves_pin_for_invalid_input(sty
 
 
 def test_waypoint_namespaced_command_preserves_another_addons_short_alias(style):
-    pre = WAY_MAPS + '\nSLASH_OTHERWAY1 = "/way"'
+    pre = WAY_MAPS + '\nSLASH_OTHERWAY1 = "/nav"'
     with installed(style, pre) as g:
-        assert g.eval("SLASH_QUESTSHARINGWAY1") is None
+        assert g.eval("SLASH_QUESTSHARINGNAV1") is None
         g.run("C_Map.GetMapChildrenInfo = nil")
         g.slash("way Barrens 49 94.9")
         assert g.eval("WAYPOINT.map == 1413")
+
+def test_minimap_bucket_starts_closed_and_toggles_horizontal_row(style):
+    with installed(style, saved="minimap=true") as g:
+        g.run("""
+            local main = NS._minimapButton()
+            assert(main:IsShown() and not main.stone)
+            assert(#NS._minimapShortcuts() == 6)
+            for _, b in ipairs(NS._minimapShortcuts()) do
+                assert(not b:IsShown() and not b.stone)
+                assert(b.icon:GetWidth() == 20 and b.icon:GetHeight() == 20)
+            end
+            main.scripts.OnClick(main, "LeftButton")
+            for _, b in ipairs(NS._minimapShortcuts()) do
+                assert(b:IsShown() and b.point[2] == main and b.point[5] == 0)
+                assert(math.abs(b.point[4]) == b.slot * 32)
+            end
+            NS.syncMinimapButton()
+            assert(QuestSharingSettingsButton:IsShown())
+            local shortcut = QuestSharingSettingsButton
+            local originalCursor = GetCursorPosition
+            GetCursorPosition = function() return 900, 450 end
+            main.scripts.OnDragStart(main)
+            main.scripts.OnUpdate(main)
+            local angle = NS.db.minimapAngle
+            GetCursorPosition = function() return 900 + shortcut.rowOffset, 450 end
+            shortcut.scripts.OnDragStart(shortcut)
+            shortcut.scripts.OnUpdate(shortcut)
+            assert(math.abs(NS.db.minimapAngle - angle) < 0.0001)
+            main.scripts.OnDragStop(main)
+            shortcut.scripts.OnDragStop(shortcut)
+            GetCursorPosition = originalCursor
+            main.scripts.OnClick(main, "LeftButton")
+            for _, b in ipairs(NS._minimapShortcuts()) do assert(not b:IsShown()) end
+        """)
+
+
+def test_minimap_bucket_hides_row_and_keeps_alert_and_settings_access(style):
+    with installed(style, saved="minimap=true") as g:
+        g.run("""
+            local main = NS._minimapButton()
+            NS.dungeonMinimapAlert(2, true)
+            assert(main.badge:IsShown() and QuestSharingDungeonPickupsButton.badge:IsShown())
+            main.scripts.OnClick(main, "LeftButton")
+            QuestSharingSettingsButton.scripts.OnClick(QuestSharingSettingsButton)
+            assert(QuestSharingSettings:IsShown())
+            NS.db.minimap = false; NS.syncMinimapButton()
+            assert(not main:IsShown())
+            for _, b in ipairs(NS._minimapShortcuts()) do assert(not b:IsShown()) end
+            NS.db.minimap = true; NS.syncMinimapButton()
+            assert(main:IsShown() and not QuestSharingSettingsButton:IsShown())
+            NS.dungeonMinimapAlert(0, false)
+            assert(not main.badge:IsShown() and not QuestSharingDungeonPickupsButton.badge:IsShown())
+            Minimap.GetCenter = function() return -100, 400 end
+            NS.syncMinimapButton()
+            assert(QuestSharingSettingsButton.point[4] > 0)
+            Minimap.GetCenter = function() return 5000, 400 end
+            NS.syncMinimapButton()
+            assert(QuestSharingSettingsButton.point[4] < 0)
+        """)
+
+
+def test_chat_cycle_keeps_draft_and_refreshes_membership(style):
+    with installed(style, """
+        function ChatEdit_CustomTabPressed(box) return box.claimed end
+        function IsInGuild() return GUILD_MEMBER end
+        function GetChannelList() return 1,"General",false, 2,"Trade",true, 4,"LookingForGroup",false end
+        function GetChannelName(name) if name == "General" then return 1 end end
+    """) as g:
+        g.run("""
+            local draft = "Meet at |Hitem:123|h[Item]|h  "
+            local b = {chatType="SAY", text=draft, cursor=5, updates=0}
+            function b:GetText() return self.text end
+            function b:GetAttribute(k) return self[k] end
+            function b:SetAttribute(k,v) self[k]=v end
+            function b:UpdateHeader() self.updates=self.updates+1 end
+            local function tab(kind,id)
+                local before = b.updates
+                assert(ChatEdit_CustomTabPressed(b))
+                assert(b.chatType == kind and (not id or id == b.channelTarget), b.chatType)
+                assert(b.text == draft and b.cursor == 5 and b.updates == before+1)
+            end
+            tab("YELL"); tab("CHANNEL",1)
+            b.channelTarget = "General"
+            tab("CHANNEL",4); tab("SAY")
+            SHIFT=true; tab("CHANNEL",4); tab("CHANNEL",1)
+            GUILD_MEMBER=true; INSTANCE_GROUP=true
+            tab("YELL"); tab("GUILD"); tab("INSTANCE_CHAT")
+            SHIFT=false; INSTANCE_GROUP=false; GUILD_MEMBER=false
+            tab("SAY")
+            LE_PARTY_CATEGORY_HOME=1; GROUP.members={"Bob"}; RAID=true
+            tab("PARTY"); tab("RAID")
+            GROUP.members={}; RAID=false
+            ChatEdit_UpdateHeader=b.UpdateHeader; b.UpdateHeader=nil
+            tab("SAY")
+            b.text="/na"; assert(not ChatEdit_CustomTabPressed(b))
+            b.text=draft; b.chatType="WHISPER"; assert(not ChatEdit_CustomTabPressed(b))
+            b.chatType="SAY"; b.claimed=true
+            assert(ChatEdit_CustomTabPressed(b) and b.chatType=="SAY")
+            b.claimed=false; NS.db.enabled=false
+            assert(not ChatEdit_CustomTabPressed(b) and b.chatType=="SAY")
+        """)
+
 
 if __name__ == "__main__":
     passed = failed = 0

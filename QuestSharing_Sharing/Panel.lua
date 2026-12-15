@@ -235,7 +235,7 @@ end
 local S = ns.style
 local panel, cols, qrows, notes
 local MAX_MEMBERS = 4
-local ROW_H, QUEST_W, COL_W, CELL = 20, 230, 70, 16
+local ROW_H, QUEST_W, COL_W, CELL = 20, 268, 70, 16
 local MIN_W = 410
 local CLASS_ICONS = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES"
 local UNKNOWN_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
@@ -279,8 +279,13 @@ local function buildRow(f, i)
     end
     row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.title:SetJustifyH("LEFT")
-    row.title:SetPoint("LEFT", row, "LEFT", 4, 0)
-    row.title:SetWidth(QUEST_W - 56)
+    row.pin = S.button(row, "Pin", 34, function()
+        if row.entry then ns.openQuestPins(row.entry) end
+    end, "Share a pickup, objective or turn-in pin in the active chat, or group chat if closed.")
+    row.pin:SetHeight(18)
+    row.pin:SetPoint("LEFT", row, "LEFT", 2, 0)
+    row.title:SetPoint("LEFT", row, "LEFT", 42, 0)
+    row.title:SetWidth(QUEST_W - 94)
     row.mine = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.mine:SetJustifyH("RIGHT")
     row.mine:SetWidth(48)

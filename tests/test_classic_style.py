@@ -17,7 +17,6 @@ def test_windows_share_the_packaged_surface(style):
         for name in (
             "QuestSharingSettings", "QuestSharingPanel", "QuestSharingFinder",
             "QuestSharingReport", "QuestSharingDungeonPickups", "QuestSharingZoneSuggestions",
-            "QuestSharingDungeonPickupsButton", "QuestSharingZoneSuggestionsButton",
         ):
             frame = g.eval(name)
             assert frame is not None and frame.stone is not None, name

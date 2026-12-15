@@ -235,6 +235,43 @@ function ns.openQuestMenu(e, items)
     f:Show()
 end
 
+-- Resolve only on click. Party members may still need a step the sender finished.
+function ns.openQuestPins(e)
+    local q = ns.questie
+    if not q.available() then ns.print(q.whyMissing()); return end
+    local items = {}
+    local function add(label, sentence, spawns, objective)
+        local valid = {}
+        for _, s in ipairs(spawns or {}) do
+            local map = s.map or (s.area and q.uiMapOf(s.area))
+            if map and map > 0 and not s.dungeon and s.x and s.y
+                and s.x >= 0 and s.x <= 100 and s.y >= 0 and s.y <= 100 then
+                valid[#valid + 1] = {map = map, x = s.x, y = s.y}
+            end
+        end
+        local point = q.nearest(valid, 1)[1]
+        items[#items + 1] = {
+            text = C.safeCut(label, 32),
+            why = not point and "Questie has no usable map coordinates for this step." or nil,
+            run = function()
+                local quest = C.link(e)
+                if #quest > 95 then quest = C.safeCut(e.title, 65) end
+                local detail = objective and (" (" .. C.safeCut(objective, 40) .. ")") or ""
+                ns.shareQuestPin(point, sentence .. quest .. detail .. ". ")
+            end,
+        }
+    end
+    add("Pick up", "This is where you pick up ", {q.starter(e.questID)})
+    local targets = q.targets(e.questID)
+    if #targets == 0 then add("Objective", "This is where you do ") end
+    for i, target in ipairs(targets) do
+        add("Objective " .. i .. " - " .. target.name, "This is where you do ", target.spawns, target.name)
+    end
+    local finish = q.turnIn(e.questID)
+    add("Turn in", "This is where you turn in ", finish and finish.spawns)
+    ns.openQuestMenu(e, items)
+end
+
 function ns.questMenuPick(i)
     local it = menu and menu.items and menu.items[i]
     if not it then return end

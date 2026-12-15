@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.52
+
+- In Party Quests, click Pin and choose a pickup, objective or turn-in. Questie supplies the location. The message and clickable pin go directly to your active chat, or to your group when chat is closed.
+- Use `/nav 42.15, 31,50` to share a map pin in the selected chat. Pathfinder can keep `/way`. Use `/qs way` for a private waypoint.
+- Click the minimap bag to expand six shortcuts. Right-click it for Party Quests.
+- Chat Visibility adds chat styling and configurable shortcuts for switching channels, scrolling, editing and copying text.
+
 ## 0.4.51
 
 - Added /way and /qs way for placing a map waypoint from a zone name and coordinates.

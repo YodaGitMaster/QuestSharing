@@ -33,6 +33,7 @@ ns.defaults = {
     zoneFilterObjective_delivery=true, zoneFilterObjective_explore=true, zoneFilterObjective_other=true,
     dbVersion = 3,
     enabled = true,     -- master switch
+    chatArrows = true, chatFastScroll = true, chatCopy = true,
     auto = true,        -- share automatically when you join / form a party, or a new member joins
     shareNew = true,    -- also share a quest once when you accept it while in a party
     area = "zone",      -- which quests to share: "zone" (the zone you are in) or "all"
@@ -492,6 +493,7 @@ function ns.setSetting(key, value)
     else
         d[key] = value
         if ns.autoBuffs and (key == "enabled" or (type(key) == "string" and key:match("^autoBuff"))) then ns.autoBuffs.settingChanged() end
+        if ns.chatVisibility and (key == "chatArrows" or key == "chatCopy") then ns.chatVisibility.syncTools() end
         if key == "enabled" and ns.chatVisibility then ns.chatVisibility.enabledChanged() end
         if ns.dungeonPickups and (key == "enabled" or key == "dungeonArrivalAlerts" or key == "dungeonPickupSound" or key == "dungeonMinimapAlerts" or key == "minimap") then ns.dungeonPickups.refresh() end
         if ns.zoneSuggestions and (key == "enabled" or (type(key)=="string" and key:match("^zone"))) then
@@ -543,6 +545,7 @@ function ns.resetSettings()
     ns.db.panelPos, ns.db.panelCollapsed = nil, nil
     if ns.resetPanelPosition then ns.resetPanelPosition(true) end
     if ns.defaultQuickItems then ns.db.quickItems = ns.defaultQuickItems() end
+    ns.db.chatTabSkip = nil
     ns.db.quickPages, ns.db.quickPage = nil, nil
     ns.print("all settings and the quick chat messages are back to their defaults")
     if ns.refreshSettings then ns.refreshSettings() end
@@ -627,7 +630,8 @@ local help = {
     "/qs doctor           setup, errors and debug log in one copyable report",
     "/qs errors [clear]   open all diagnostics (clear empties recorded errors)",
     "/qs minimap on|off   the minimap button",
-    "/qs way ZONE X Y     put a waypoint on the map, e.g. /way The Barrens 49.0 94.9",
+    "/nav 42.15, 31,50    set a pin and send it to selected chat (also /qs nav)",
+    "/qs way ZONE X Y     set a local waypoint",
     "/qs reset            put every setting and the quick chat messages back to their defaults",
     "/qs probe            show what this game client supports (send this to the author if something fails)",
 }
@@ -641,13 +645,14 @@ local MAP_SWITCHES = { "travelMap", "travelFaction", "myTrainers", "mapPins", "t
 -- after a command changed a setting: one line naming it as the Settings window does
 local function said(key) ns.print(ns.settingLine(key)) end
 SLASH_QUESTSHARING1, SLASH_QUESTSHARING2 = "/qs", "/questsharing"
-SlashCmdList["QUESTSHARING"] = function(msg)
+SlashCmdList["QUESTSHARING"] = function(msg, editBox)
     ns.log("command", "/qs " .. tostring(msg or ""))
     local cmd, arg = string.match(msg or "", "^(%S*)%s*(.-)%s*$")
     cmd = string.lower(cmd or "")
     local d = ns.db
     if ns.commandAllowed and not ns.commandAllowed(cmd) then return end
     if cmd == "share" then ns.shareClick()
+    elseif cmd == "nav" then ns.navCommand(arg, editBox)
     elseif cmd == "way" then ns.waypointCommand(arg)
     elseif cmd == "dungeonquests" or cmd == "dungeons" or cmd == "loot" or cmd == "bossdump"
         or cmd == "rewards" or cmd == "chatlock" or cmd == "aggro" or cmd == "sort" or cmd == "fishing"

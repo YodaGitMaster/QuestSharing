@@ -1,5 +1,5 @@
 # Architecture
-Last updated: 2026-12-07
+Last updated: 2026-12-15
 
 ## File tree
 <!-- bpmn:file-tree -->
@@ -25,6 +25,7 @@ questsharing-retirement/
 │   ├── architecture.md                               # Live source map and runtime diagrams
 │   ├── bpmn/                                         # BPMN plugin run index + last run per process (process.json/.bpmn, diagram.mmd) (49 files, collapsed)
 │   ├── BUGS/                                         # Verified bug methodology and regressions (collapsed)
+│   │   ├── 2026-12-12-minimap-black-icon-margins.md # Minimap panel margin diagnosis and expandable-row verification
 │   │   ├── 2026-12-06-hud-visibility-restores-stock-layout.md # Keep one custom HUD when changing visibility
 │   │   ├── 2026-12-06-auto-buff-key-capture-feedback.md # Buff key capture and binding readback
 │   │   ├── 2026-12-06-native-micro-menu-escapes-combat-holder.md # Stable native menu container during combat swap
@@ -64,7 +65,8 @@ questsharing-retirement/
 │   ├── QuestSharing_Bags/ # Former bag marks and bookmark controls
 │   ├── QuestSharing_Cleanup/ # Former leftover quest-item review and deletion
 │   ├── QuestSharing_Finder/ # Archived item-level inspection and sharing
-│   ├── tests/ # Archived item-level test suite
+│   ├── QuestSharing_ActionBars/ # Former custom spell bars, player HUD, and assets
+│   ├── tests/ # Archived item-level and Action Bars tests
 │   ├── ZoneLevels.lua # Former world-map level badges and panel
 │   ├── Ping.lua # Archived quest-target ping action and button
 │   ├── EquipmentUI.lua # Archived equipment browser
@@ -75,15 +77,19 @@ questsharing-retirement/
 │   ├── Core.lua # Core.lua: settings, timers, events, chat helpers and the /qs commands.
 │   ├── DataWork.lua # Cooperative guide/map database work: one small shared slice, and nothing polls when idle.
 │   ├── Diagnostics.lua # Diagnostics.lua: /qs log, /qs errors and /qs doctor open one complete copyable diagnostic snapshot.
-│   ├── MinimapButton.lua # MinimapButton.lua: a small button on the minimap.
+│   ├── MinimapButton.lua # Collapsible minimap shortcut row, inward layout and shared alert badge
 │   ├── Modules.lua # Tool registry (ns.MODULES), which tool addons are loaded, ns.inModule/moduleOn/moduleState, /qs command gating
 │   ├── OptionalUI.lua # Small shared controls for the optional tools; no dependency on client-specific dropdown templates.
-│   ├── QuestCatalog.lua # Async quest snapshot, character gates, pickup pins and list window
+│   ├── QuestCatalog.lua # Async quest snapshot, character gates, pickup pins and shared two-line quest list
 │   ├── Questie.lua # Questie.lua: if the Questie addon is installed, its quest database tells us where a quest starts and which que
 │   ├── QuestSharing.toc # Client metadata, optional dependencies and runtime load order
 │   ├── Settings.lua # Settings.lua: plain-language settings grouped by the thing the player wants to change.
-│   ├── Style.lua # Style.lua: one classic WoW menu look for every window of the addon (settings, Party quests, reports).
-│   └── TravelData.lua # Static world data for the map overlay (TravelMap.lua): dungeon entrances, boat / zeppelin / tram links and the
+│   ├── Style.lua # Shared textured window, overlay, button and selection theme
+│   ├── ThemeEdge.tga # Transparent edge strip for the weathered window rim
+│   ├── ThemeGrain.tga # Original tintable artwork, bundled from the core TOC
+│   ├── TravelData.lua # Static world data for map overlays and known Classic zone names
+│   ├── ChatCycle.lua # Cycle native chat destinations while preserving the draft
+│   └── WaypointCommand.lua # Resolve /nav chat pins and local /qs way commands and place a native map waypoint
 ├── QuestSharing_AutoBuffs/ # Opt-in friendly-player buff preparation and one-click casting
 │   ├── AutoBuffs.lua # Learned spell families, aura checks, caster/target profiles and secure cast button
 │   ├── FriendlySpells.lua # Learned target spell icons and secure casting
@@ -101,19 +107,14 @@ questsharing-retirement/
 │   ├── LFGInvite.lua # Activity search, browse response isolation and invite rules.
 │   ├── LFGPlayers.lua # Players tab rows, page navigation and Who chat input.
 │   └── QuestSharing_Finder.toc # Addon metadata; lists this tool's files and depends on the core
-├── QuestSharing_ActionBars/ # Opt-in spell bars and orb combat HUD
-│   ├── ActionBars.lua # One movable layout, stacked bars, wrapped exploration text and compact XP
-│   ├── OrbGlass.tga # Original cool-metal housing and glass overlay
-│   ├── OrbLiquid.tga # Original tinted status-bar fill texture
-│   ├── OrbMask.tga # Circular alpha mask for the orb fill
-│   ├── PlayerHUD.lua # Masked native status bars and player health and power event handling
-│   └── QuestSharing_ActionBars.toc # Optional addon load order and texture manifest
-├── QuestSharing_ChatVisibility/ # Optional in-game chat toggle
+├── QuestSharing_ChatVisibility/ # Optional chat styling and visibility
+│   ├── ChatTools.lua # Shift scroll, arrow mode and on-demand text selection
+│   ├── ChatStyle.lua # Native chat backdrops, tab selection, channel color and restoration
 │   ├── ChatVisibility.lua # Chat-edge arrow and native chat visibility snapshot
 │   └── QuestSharing_ChatVisibility.toc # Optional addon load order
 ├── QuestSharing_DungeonPickups/ # Dungeon quest pickup and destination lists
 │   ├── DungeonQuestData.lua # Classic and Forever dungeon names and known quest associations
-│   ├── DungeonPickups.lua # Live zone pickup rows, prerequisite associations and arrival alerts
+│   ├── DungeonPickups.lua # Live pickup eligibility and alerts, cached list filters and destination search
 │   └── QuestSharing_DungeonPickups.toc # Optional addon load order
 ├── QuestSharing_ZoneSuggestions/ # Zone rankings and quest XP breakdown
 │   ├── ZoneFilters.lua # Cooperative chain/reward indexes, cached metadata and data-aware criteria
@@ -148,7 +149,7 @@ questsharing-retirement/
 │   ├── Adventure.lua # Player-triggered quest invitations: a direct chat question, plus an optional role-play editor.
 │   ├── Friends.lua # Friends.lua (BETA): add the people you group with to your friends list.
 │   ├── Marker.lua # Marker.lua: showing each other where you are.
-│   ├── Menu.lua # Menu.lua: the small menu a right click on a quest in the Party quests window opens.
+│   ├── Menu.lua # Quest actions and location choices
 │   ├── Panel.lua # Panel.lua: shows which party members share your quests.
 │   ├── Progress.lua # Progress.lua: notices when the objectives of one of your quests are all done, tells the party
 │   ├── QuestSharing_Sharing.toc # Addon metadata; lists this tool's files and depends on the core
@@ -175,7 +176,7 @@ questsharing-retirement/
 │   ├── test_boss_portrait_resolver.py # In-game boss display resolver (BossPortraitResolver.lua) and its use by the Bosses page (DungeonBossesUI.lua).
 │   ├── test_box.py # Messages go into the chat box (you press Enter), because some game clients do not let addons send chat message
 │   ├── test_camp_map.py # Shared camps: the Quest guide's planned camps as circles on the world map, and the camps table.
-│   ├── test_classic_style.py # Classic WoW menu look: every addon window is opaque stone inside the gold dialog border, buttons use the red p
+│   ├── test_classic_style.py # Installed shared theme, covered windows, control behavior and text-only art
 │   ├── test_coldridge_valley.py # Golden use case: a level-1 gnome mage in Coldridge Valley (Dun Morogh), on the real Classic QuestieDB rows.
 │   ├── test_data_budget.py # Optional database tools must stay idle at login and share a cooperative work budget.
 │   ├── test_done.py # A quest I have finished is never shared, announced, listed or marked as something to do together.
@@ -217,7 +218,6 @@ questsharing-retirement/
 │   ├── test_quest_planner_path.py # SPF's optional Follow adapter. The quest guide never asks SPF for walking estimates to plan.
 │   ├── test_quest_planner_ui.py # Quest planner panel movement, readable pickup rows, level bands, and map actions.
 │   ├── test_quest_planner_zone_steps.py # Westfall-only quest plans and readable grouped travel/work instructions.
-│   ├── test_action_bars.py # Extracted install layout, secure driver mock, and restoration
 │   ├── test_zone_filters.py # Installed-package reward, chain, effort, objective and slider/picker checks
 │   ├── test_quest_suggestions.py # Extracted ZIP tests for pins, alerts, shared kills and filter propagation
 │   ├── test_questmap.py # How-to quest text, plus guards that retired quest symbols cannot return to either map.
@@ -278,11 +278,12 @@ Bug methodology: `context/BUGS/2026-12-06-zone-suggestions-xp-and-kill-count.md`
 flowchart LR
     Target[Selected friendly unit] --> Spells[FriendlySpells.lua]
     Spells --> Cast[Secure spell icon]
-    Dungeon[DungeonPickups.lua] --> Alert[MinimapButton.lua badge and sound]
+    Dungeon[DungeonPickups.lua] --> Alert[MinimapButton.lua main and dungeon badges]
+    Bucket[MinimapButton.lua main button] --> Row[Collapsible six-shortcut row]
     Chat[ChatVisibility.lua] --> Input[Chat frames and independently shown edit boxes]
 ```
 
-The v0.4.49 install ZIP is available without authentication in the public `YodaGitMaster/QuestSharing` repository.
+The v0.4.51 install ZIP is available without authentication in the public `YodaGitMaster/QuestSharing` repository.
 
 ```mermaid
 flowchart LR
@@ -296,18 +297,10 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Settings[Settings.lua Action Bars] --> Core[Core.lua ns.setSetting]
-    Core --> Bar[ActionBars.lua]
-    Bar --> Native[MainActionBar and enabled MultiBar frames]
-    Bar --> Utility[QuestSharingActionBarUtility]
-    Utility --> Text[Wrapped exploration utility shortcuts]
-    Bar --> HUD[PlayerHUD.lua]
-    HUD --> Orbs[Masked native player status bars]
-    Bar --> XP[QuestSharingCompactXP]
-    Bar --> Menu[Native MicroMenuContainer and PlayerFrame]
-    Bar --> State[Secure visibility drivers]
-    State --> Main[Main bar visibility independent of layout]
-    Bar --> Drag[Out-of-combat drag handle]
+    Settings[Settings.lua: Keep the Party quests window open during combat] --> Core[Core.lua: ns.setSetting panelCombat]
+    Core --> Panel[Panel.lua: syncPanelVisibility]
+    Combat[Combat transitions] --> Panel
+    Migration[Core.lua: restoreRetiredActionBarSettings] --> Native[Native extra-bar visibility settings]
 ```
 
 
@@ -318,8 +311,11 @@ flowchart LR
     Controls --> F[ZoneFilters.lua: data-aware criteria]
     F --> Native[Cached native quest rewards and item metadata]
     Z --> F
-    D --> C[QuestCatalog.lua]
+    Search[Dungeon Quests search and status controls] --> Filter[DungeonPickups.lua: matchingRows]
+    D --> Filter
+    Filter --> C[QuestCatalog.lua: snapshot and two-line quest list]
     Z --> C
+    C --> S[Style.lua: shared textured window shell]
     Z --> Filter[evaluate: known XP, include item drops, kill cap]
     Filter --> Rank[rank: reachable prerequisite waves]
     C --> Q[Questie.lua / installed Forever QuestieDB]
@@ -330,10 +326,10 @@ flowchart LR
 ```
 
 
-### Install package coverage (v0.4.49)
+### Install package coverage (v0.4.51)
 ```mermaid
 flowchart LR
-    Builder[build_release.py: addon_dirs / plan] --> Zip[Core + 16 tool folders]
+    Builder[build_release.py: addon_dirs / plan] --> Zip[Core + 15 tool folders]
     Zip --> Install[Interface/AddOns]
     Install --> Maps[QuestSharing_Maps: VendorMap.lua search]
     Install --> Bags[QuestSharing_Bags: BagTools.lua autosell]
@@ -502,14 +498,19 @@ flowchart TD
     RoutePage --> Route[DungeonRoute.lua]
 ```
 
-Shared classic menu look (2026-11-17): every window and panel draws through `Style.lua`.
+Shared Quest Sharing theme
 ```mermaid
 flowchart TD
-    Style[Style.lua] --> Frame[S.frame / S.window: opaque S.stone inside UI-DialogBox-Border; dialog 32px + title plate, hud 16px]
-    Style --> Button[S.button: plain-texture UI-Panel-Button Up/Down/Highlight art, gold label, white on hover]
-    Style --> Panel[S.panel = S.stone + S.rim; S.inset = recessed black box + bronze rim]
-    Frame --> Windows[Settings, OptionalUI U.window journal/cleanup/adventure, Diagnostics report, Panel, Menu, QuestPlanner guide]
-    Panel --> Overlays[VendorMap search, QuestGuidance legend, U.box / Settings edit boxes]
+    TOC[QuestSharing.toc: texture manifest] --> Grain[ThemeGrain.tga]
+    TOC --> Edge[ThemeEdge.tga]
+    Grain --> Style[Style.lua]
+    Edge --> Style
+    Style --> Window[S.window: textured translucent shell, weathered rim, title and drag behavior]
+    Style --> Button[S.button and S.skinButton: text controls with underline and press feedback]
+    Style --> Panel[S.panel and S.rim: opaque panel and overlay treatment]
+    Window --> Windows[Settings, quest lists, Party windows, invitations and guide]
+    Panel --> Overlays[Minimap, VendorMap, QuestGuidance legend and reports]
+    Button --> Controls[Window controls, chat toggle and secure Auto Buffs button]
 ```
 
 ```mermaid
@@ -526,7 +527,104 @@ flowchart LR
     Button --> Cast[WoW: one friendly target buff outside combat]
 ```
 
+Manual waypoints
+
+```mermaid
+flowchart LR
+    RowPin[Panel.lua Pin] --> Choices[Menu.lua openQuestPins]
+    Choices --> Coords[Questie.lua starter, targets, turnIn]
+    Choices --> SendPin[WaypointCommand.lua shareQuestPin]
+    Slash["/nav or /qs nav or local /qs way"] --> CMD[WaypointCommand.lua]
+    CMD --> Lookup[C_Map.GetMapChildrenInfo and TravelData.lua]
+    Lookup --> Pin[Compat.lua setWaypoint]
+    Pin --> Game[C_Map.SetUserWaypoint]
+    Game --> Share[sharePin to selected chat for nav and quest locations]
+```
+
+```mermaid
+flowchart LR
+    Tab[ChatEdit_CustomTabPressed] --> Cycle[ChatCycle.lua]
+    Cycle --> Dest[destinations]
+    Dest --> Box[Native chat header]
+```
+
+```mermaid
+flowchart LR
+    V[ChatVisibility.lua] --> C[ChatStyle.lua]
+    V --> T[ChatTools.lua] --> N
+    Settings[Settings.lua] --> Picker[ChatCycle.lua] --> D[(QuestSharingDB)]
+    C --> S[Style.lua]
+    C --> N[Native history, tabs and edit boxes]
+```
+
 ## Sequence diagrams
+
+```mermaid
+sequenceDiagram
+    Settings.lua->>ChatCycle.lua: toggleChatTab by type or channel name
+    ChatCycle.lua->>QuestSharingDB: Update exclusions for next Tab
+    ChatVisibility.lua->>ChatTools.lua: syncTools on login or setting changes
+    ChatTools.lua->>ChatFrame: Apply arrow mode and hook wheel once
+    ChatFrame->>ChatTools.lua: Ctrl + click while editor closed
+    ChatTools.lua->>QuestSharingChatCopy: Select clicked text for manual copy
+```
+
+```mermaid
+sequenceDiagram
+    Panel.lua->>Menu.lua: openQuestPins for current row
+    Menu.lua->>Questie.lua: Resolve pickup, objectives and turn-in
+    Menu.lua->>WaypointCommand.lua: Selected point and sentence
+    WaypointCommand.lua->>Compat.lua: setWaypoint
+    WaypointCommand.lua->>WoW: Send sentence and pin to active chat or group
+```
+
+```mermaid
+sequenceDiagram
+    participant V as ChatVisibility.lua
+    participant S as ChatStyle.lua
+    participant W as Native chat
+    V->>S: syncStyle on login, window update or master toggle
+    S->>W: Attach or reuse panels, restore textures when disabled
+    W-->>S: Selection and destination changes update accents
+```
+
+```mermaid
+sequenceDiagram
+    participant Box as ChatFrameEditBox
+    participant Cycle as ChatCycle.lua
+    Box->>Cycle: Tab after autocomplete
+    Cycle->>Cycle: Check prior handler, draft and live membership
+    Cycle-->>Box: Set destination and refresh header, or defer to WoW
+```
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Main as MinimapButton.lua main button
+    participant Row as Six shortcut buttons
+    User->>Main: Left click
+    Main->>Main: Toggle session expanded state
+    Main->>Row: Show horizontal row toward screen centre
+    User->>Row: Click Settings or a tool
+    Row->>Row: Run existing tool action
+    User->>Main: Left click again
+    Main->>Row: Hide shortcuts
+```
+
+
+```mermaid
+sequenceDiagram
+    participant Player
+    participant Command as WaypointCommand.lua
+    participant Game as WoW Map API
+    Player->>Command: /nav The Barrens 49.0 94.9
+    Command->>Game: Look up the zone map ID
+    Game-->>Command: Zone map
+    Command->>Game: Compat.setWaypoint with normalized map coordinates
+    Command->>Game: On nav success send GetUserWaypointHyperlink to selected chat
+    Command-->>Player: Show map confirmation or error
+```
+
 
 ```mermaid
 sequenceDiagram
@@ -553,25 +651,7 @@ sequenceDiagram
     Settings->>Buffs: Store primary and ordered alternative spell IDs
 ```
 
-```mermaid
-sequenceDiagram
-    participant Player
-    participant Bar as ActionBars.lua
-    participant Native as Native action bars and PlayerFrame
-    participant HUD as PlayerHUD.lua
-    participant Secure as WoW visibility driver
-    Player->>Bar: Enable layout and combat swap
-    Bar->>Native: Restore configured position and stack extra bars above the main row
-    Bar->>HUD: Build health and power orbs
-    Bar->>Secure: Register native frame, main bar, HUD and utility visibility
-    Secure->>HUD: Show orbs and compact XP only in combat
-    Secure->>Bar: Show wrapped text shortcuts while exploring and toggle only the main row visibility
-    Player->>Bar: Drag unlocked handle outside combat
-    Bar->>Native: Save the main row position and reposition the extra rows
-    Native-->>HUD: Player health, max health and power events
-    Player->>Bar: Disable layout
-    Bar->>Native: Restore frame snapshots, XP artwork and extra-bar settings
-```
+
 
 
 ```mermaid
@@ -588,6 +668,9 @@ sequenceDiagram
     Tool->>Tool: Apply XP, reward, chain, objective, difficulty, cost and effort filters
     Tool->>Tool: Exclude unknown reward XP; apply item-drop checkbox and kill-count limits
     Tool->>Tool: Build pickup rows or rank reachable prerequisite waves
+    Game->>Tool: Search or choose a dungeon quest status
+    Tool->>Tool: Filter the cached dungeon pickups
+    Tool->>Catalog: Draw titled rows with details and status or XP
     Game->>Tool: Click a quest
     Tool->>Catalog: Set a map waypoint at the pickup
 ```
@@ -1159,19 +1242,33 @@ sequenceDiagram
 
 ```mermaid
 classDiagram
-    class ActionBars {
-        native snapshots
-        secure holders
-        compact XP
+    class QuestSharingDB {
+        table chatTabSkip
+        bool chatFastScroll
+        bool chatArrows
+        bool chatCopy
     }
-    class PlayerHUD {
-        layout(parent, mainBar)
-        reset()
-        health status bar
-        power status bar
-    }
-    ActionBars --> PlayerHUD
+    ChatCycle --> QuestSharingDB
+    ChatTools --> QuestSharingDB
 ```
+
+```mermaid
+classDiagram
+    class QuestListView {
+        page
+        rows
+    }
+    class QuestListRow {
+        title
+        detail
+        metric
+        action
+        click()
+    }
+    QuestListView o-- QuestListRow
+```
+
+
 
 ```mermaid
 classDiagram

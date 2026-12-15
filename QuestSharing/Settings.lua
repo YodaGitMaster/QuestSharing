@@ -83,7 +83,7 @@ ns.settingTabs = {
     { id = "party", title = "Party window", intro = "Show who has each quest, choose what clicks do, and manage party friends." },
     { id = "finder", title = "Party finder", intro = "List your group in the game's party finder first; then the addon invites solo players who fit what you choose here. The minimap spyglass or the key below opens the picker." },
     { id = "autoBuffs", title = "Auto Buffs", intro = "Select a friendly player to see learned spells you can cast. Choose a spell icon to cast once. Profiles are separate for each caster class." },
-    { id = "chatVisibility", title = "Chat Visibility", intro = "Hide or show your chat windows." },
+    { id = "chatVisibility", title = "Chat Visibility", intro = "Manage chat windows, Tab destinations and shortcuts." },
     { id = "quick", title = "Quick chat", intro = "Send a saved message from a ring of choices. Set the key and edit messages below." },
     { id = "maps", group = "Map & route", title = "Map", intro = "Show dungeon entrances, boats, zeppelins, your trainers and party members on the world map. Map search and gathering marks are in Item lookup." },
     { id = "guide", title = "Quest guide", intro = "Turn on the quest route guide and choose what it plans. Changes reach the open guide at once." },
@@ -125,6 +125,15 @@ ns.settingRows = {
     { tab = "chatVisibility", kind = "action", label = "Chat windows", button = "Hide / show",
       desc = "Toggle the chat windows for this session.",
       action = function() ns.chatVisibility.toggle() end },
+    { tab = "chatVisibility", kind = "picker", label = "Tab channels", button = "Choose channels",
+      options = ns.chatTabOptions, toggleOption = ns.toggleChatTab,
+      desc = "Click a channel to include or skip it. Tab moves forward, Shift+Tab goes back. Whispers stay private." },
+    { tab = "chatVisibility", kind = "bool", key = "chatArrows", label = "Edit with arrow keys",
+      desc = "Move the cursor in chat without holding Alt." },
+    { tab = "chatVisibility", kind = "bool", key = "chatFastScroll", label = "Shift + scroll to jump",
+      desc = "Scroll up with Shift for the oldest message or down for the newest." },
+    { tab = "chatVisibility", kind = "bool", key = "chatCopy", label = "Ctrl + click to select a message",
+      desc = "With chat input closed, Ctrl + click message text, then press Ctrl+C or Cmd+C." },
     { tab = "dungeonPickups", kind = "action", label = "Dungeon quest pickups", button = "Open list",
       action = function() ns.dungeonPickups.open() end },
     { tab = "dungeonPickups", kind = "bool", key = "dungeonArrivalAlerts", label = "Announce available pickups on arrival",
@@ -149,7 +158,7 @@ ns.settingRows = {
     { tab = "general", kind = "bool", key = "enabled", label = "Turn on Quest Sharing",
       desc = "Turn on to enable the addon. Each feature in the other categories still uses its own setting." },
     { tab = "general", kind = "bool", key = "minimap", label = "Show the minimap button",
-      desc = "Turn on to add a button beside the minimap. Left-click: settings. Right-click: Party quests window. Drag to move it." },
+      desc = "Turn on to add a button beside the minimap. Left-click: show or hide shortcuts. Right-click: Party quests window. Drag to move it." },
     { tab = "general", kind = "action", label = "Choose which tools are on", button = "Tools",
       desc = "Open the switches for individual tools and features without turning the whole addon off.", action = function() ns.settingsTab("tools") end },
     { tab = "general", kind = "header", label = "Messages and sounds" },
@@ -586,6 +595,7 @@ local function pickerOptions(row)
     return out
 end
 local function pickerLabel(row)
+    if row.toggleOption then return row.button end
     for _,item in ipairs(pickerOptions(row)) do if item.value==ns.db[row.key] then return item.label end end
     return "Selected value unavailable"
 end
@@ -614,7 +624,16 @@ function ns.openSettingPicker(index)
         p.paint=paint
         for i=1,12 do
             local b=S.button(f,"",370,function(self)
-                if self.option then ns.setSetting(ns.settingRows[p.index].key,self.option.value); f:Hide(); ns.refreshSettings() end
+                if not self.option then return end
+                local active = ns.settingRows[p.index]
+                if active.toggleOption then
+                    active.toggleOption(self.option.value)
+                    paint()
+                else
+                    ns.setSetting(active.key, self.option.value)
+                    f:Hide()
+                end
+                ns.refreshSettings()
             end)
             b:SetPoint("TOPLEFT",f,"TOPLEFT",25,-45-(i-1)*29); b:SetHeight(25)
             p.buttons[i]=b
@@ -722,6 +741,7 @@ function ns.settingsClick(i, button)
         idx = back and (idx - 2) % #row.values + 1 or idx % #row.values + 1
         ns.setSetting(row.key, row.values[idx])
     elseif row.kind == "picker" then
+        if row.toggleOption then return ns.openSettingPicker(i) end
         local options=pickerOptions(row)
         if #options>0 then
             local index=1
@@ -1605,7 +1625,7 @@ local function registerOptionsEntry()
     open:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -44)
     local hint = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     hint:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -72)
-    hint:SetText("or type /qs settings, or left-click the minimap button")
+    hint:SetText("or type /qs settings, or open Settings in the minimap shortcuts")
     ns.hooks = ns.hooks or {}
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
         local good, category = pcall(Settings.RegisterCanvasLayoutCategory, f, "Quest Sharing")
