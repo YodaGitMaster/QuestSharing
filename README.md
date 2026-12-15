@@ -2,7 +2,7 @@
 
 A World of Warcraft addon for playing quests together.
 
-[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.52)
+[Download the latest release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.53)
 
 ## Your first party, in four steps
 1. **Install it** (see [Install](#install)) and log in. A short welcome in chat tells you it is ready. Everything is
@@ -12,13 +12,15 @@ A World of Warcraft addon for playing quests together.
 3. **Group up.** Your quests of this area are offered to the newcomers (once each), and the
    **Party quests** window shows your nearest quests with a check or an X for every member. **Left click** a quest to
    offer it, **right click** to open its menu: tell the party your progress or choose **Ask in chat to do this quest** directly below it.
-   Click **Pin** beside a quest, then **Pick up**, an **Objective**, or **Turn in** to send a sentence and clickable map pin to the active chat. With chat closed, it goes to your group. Questie supplies the locations. Grey choices have no usable coordinates.
+   Click **Pin** beside a quest, then **Pick up**, an **Objective**, or **Turn in** to append a sentence and clickable map pin to your draft. Chat reopens on the last selected destination. Press **Enter** to send. If you have not selected a chat yet or your previous group is gone, Pin starts in group chat or Say when solo. Questie supplies the locations. Grey choices have no usable coordinates.
 4. **Talk with one key:** hold it, point at *Hello*, *Team up?* ("Doing [your quest] here - anyone want to group up?"
    in /s), *What I need*... and let go. Each message's channel is yours to choose in the settings.
 
 Hover the map button any time for a quick status (party, tracker, your key, problems). `/qs doctor` checks your setup.
 
 ## What it does
+
+**Mana reminder.** Left-click your player mana bar to append “Wait, my mana is at 32%.” with your current percentage to the last selected chat. Press Enter to send.
 
 **Your messages go into the chat box, and you press Enter.** Some game clients do not let addons send chat messages
 at all (the game says "tried to call the protected function UNKNOWN()"), but typing into the chat box always works.
@@ -168,7 +170,7 @@ the game's tracker still tells the party you are done, because that is your own 
        long chain the middle steps become "(5 more)", the first one stays. In a party it goes to the party (sent at
        once or into the chat box, like your other messages); alone it is shown only to you. Use it when a party member
        does not have a quest you have: they see which quest they still need first and where to get it.
-     - **Focus it on my map** (the game's quest marker and arrow; the nearest-quest pin waits a minute),
+     - **Focus it on my map** (places a personal world-map pin at the nearest unfinished objective or turn-in. Without Questie coordinates, WoW tracks the quest where supported),
      - **Open it in the quest log** (the old quest log window). Where the quest log is inside the world map, this is
        **Select it in the quest log**: the addon never opens the map itself (the game would refuse part of that in the
        addon's name: "protected function SetPassThroughButtons()"), so you press L or M.
@@ -591,7 +593,7 @@ Both tools have their own minimap button and Settings page. Zone Suggestions use
 ## Install
 
 The addon ZIP includes the core and 15 optional tools. When upgrading, remove the retired `QuestSharing_ActionBars` folder from `Interface/AddOns`. To keep the Party quests window visible during fights, enable **Keep the Party quests window open during combat** on the **Party** settings page.
-**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.52), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
+**Easiest:** download the [latest Quest Sharing release](https://github.com/YodaGitMaster/QuestSharing/releases/tag/v0.4.53), unzip `QuestSharing-<version>.zip` and drop **all the folders inside it**
 (`QuestSharing` and the `QuestSharing_<Tool>` folders) into `Interface\AddOns`. Quest Sharing is modular: see
 [Modular addon](#modular-addon-one-addon-per-tool) to load only the tools you want. Or:
 1. Copy the folder `QuestSharing` (the core, the one containing `QuestSharing.toc`, not this README's folder) and the
